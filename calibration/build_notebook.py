@@ -30,7 +30,7 @@ It makes two checks on the 3,355 training plays of 2025:
 1. Choose a runtime with a processor only: Runtime, then Change runtime type, then CPU.
 2. Put the three input files into the Google Drive folder `MyDrive/decision-model-experiments/data`: `pbp2025.parquet`, `pre_computed_go_boost.rds` and `components_2025.csv`.
 3. Type the compute-unit rate from Colab's Resources panel into the settings cell.
-4. Run the cells in order. The last cell ends the runtime.
+4. Run the cells in order. The report opens best as the HTML file in Google Drive, with its plots inside. The last cell ends the runtime.
 
 The notebook checks each file's SHA-256 fingerprint and stops if one differs. It also stops if the training plays differ from the earlier study's. It installs nothing. If it cannot read the R file, it stops, and you ask Claude before installing anything.
 
@@ -99,8 +99,6 @@ run = {
     "pandas": pd.__version__,
     "numpy": np.__version__,
 }
-text = cal.report(checks, counts, reproduced, run)
-
 out = Path(OUT_DIR)
 out.mkdir(parents=True, exist_ok=True)
 stamp = STARTED_UTC.strftime("%m-%d-%Y")
@@ -108,14 +106,36 @@ rev = 1
 while (out / f"nfl4th_calibration_2025_{stamp}-rev{rev:02d}.md").exists():
     rev += 1
 name = f"nfl4th_calibration_2025_{stamp}-rev{rev:02d}"
-(out / f"{name}.md").write_text(text)
+
+# The tables are saved first, so that a plotting failure cannot lose them.
+(out / f"{name}.md").write_text(cal.report(checks, counts, reproduced, run))
 for check, c in checks.items():
     c["rows"].to_csv(out / f"{name}_{check.replace(' ', '_')}_rows.csv", index=False)
-print("saved to", out / f"{name}.md")
-print()
+
+main_panels, action_panels = cal.figure_panels(checks)
+biggest = max(b["plays"] for _, _, bins in main_panels for b in bins)  # one dot scale for both
+figures = {
+    "main": cal.plot_calibration(
+        main_panels, out / f"{name}_plot.png", "nfl4th's numbers against what happened: 2025 training plays",
+        biggest=biggest,
+    ),
+    "by action": cal.plot_calibration(
+        action_panels, out / f"{name}_plot_by_action.png", "Win probability of the action taken, by action: 2025",
+        biggest=biggest,
+    ),
+}
+text = cal.report(checks, counts, reproduced, run, figures)
+(out / f"{name}.md").write_text(text)
+(out / f"{name}.html").write_text(cal.report_html(checks, counts, reproduced, run, figures))
+print("saved to", out / f"{name}.html", "and", out / f"{name}.md")
+
+from IPython.display import Image, display
+
+display(Image(str(figures["main"])))
+display(Image(str(figures["by action"])))
 print(text)"""
 
-END_NOTE = "Run this last, after the previous cell saves the report in Google Drive. It ends the session and frees the runtime."
+END_NOTE = "Run this last, after the previous cell saves the report and the plots in Google Drive. It ends the session and frees the runtime."
 
 END = """from google.colab import runtime
 

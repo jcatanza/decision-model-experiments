@@ -1,6 +1,6 @@
 """Tests for the nfl4th calibration check. They use small made-up tables and call no model.
 
-    uvx --offline --with pandas --with numpy python -I -m unittest discover -s tests
+    uvx --offline --with pandas --with numpy --with matplotlib python -I -m unittest discover -s tests
 """
 
 import json
@@ -243,6 +243,43 @@ class TestCalibration(unittest.TestCase):
         self.assertIn("No 2026 play was used", text)
         for title in cal.TITLES.values():
             self.assertIn(title, text)
+
+
+class TestPlotsAndReport(unittest.TestCase):
+    def setUp(self):
+        plays, self.counts = made_up_plays()
+        self.reproduced = cal.reproduction_counts(plays)
+        self.checks = cal.run_checks(plays, n_boot=100)
+
+    def test_bins_carry_the_range_of_the_share_that_came_true(self):
+        for b in self.checks["win"]["bins"]:
+            self.assertLessEqual(b["came true low"], b["came true high"])
+
+    def test_verdicts(self):
+        s = {"plays": 100, "games": 10, "nfl4th said": 0.5, "came true": 0.6, "difference": 0.1,
+             "range low": 0.02, "range high": 0.18}
+        self.assertIn("more often than nfl4th said", cal.verdict("first down", s))
+        self.assertIn("less often", cal.verdict("win", dict(s, difference=-0.1, **{"range low": -0.18, "range high": -0.02})))
+        self.assertIn("no clear overall bias", cal.verdict("field goal", dict(s, **{"range low": -0.01})))
+        # the side comes from the range, not from the point difference
+        self.assertIn("more often", cal.verdict("win", dict(s, difference=-0.001)))
+
+    def test_plots_and_both_reports(self):
+        main, by_action = cal.figure_panels(self.checks)
+        self.assertEqual(len(main), 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            figures = {
+                "main": cal.plot_calibration(main, Path(tmp, "a.png"), "made-up", note="MADE-UP DATA"),
+                "by action": cal.plot_calibration(by_action, Path(tmp, "b.png"), "made-up"),
+            }
+            self.assertEqual(Path(tmp, "a.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            page = cal.report_html(self.checks, self.counts, self.reproduced, {"started_utc": "x"}, figures)
+            text = cal.report(self.checks, self.counts, self.reproduced, {"started_utc": "x"}, figures)
+        self.assertEqual(page.count("data:image/png;base64,"), 2)
+        self.assertIn("What we found", page)
+        self.assertIn("<table>", page)
+        self.assertIn("](a.png)", text)
+        self.assertIn("No 2026 play was used", page)
 
 
 class TestFiles(unittest.TestCase):

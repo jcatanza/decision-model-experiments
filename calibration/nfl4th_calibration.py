@@ -388,8 +388,10 @@ def calibrate(rows, edges=BIN_EDGES, n_boot=N_BOOT, seed=SEED):
         if plays == 0:
             continue
         with np.errstate(invalid="ignore", divide="ignore"):
-            diff = bo[:, j] / bn[:, j] - bp[:, j] / bn[:, j]
+            share = bo[:, j] / bn[:, j]
+            diff = share - bp[:, j] / bn[:, j]
         lo, hi = np.nanpercentile(diff, [2.5, 97.5])
+        share_lo, share_hi = np.nanpercentile(share, [2.5, 97.5])
         bins.append(
             {
                 "from": edges[j],
@@ -401,6 +403,8 @@ def calibrate(rows, edges=BIN_EDGES, n_boot=N_BOOT, seed=SEED):
                 "difference": o[:, j].sum() / plays - p[:, j].sum() / plays,
                 "range low": float(lo),
                 "range high": float(hi),
+                "came true low": float(share_lo),
+                "came true high": float(share_hi),
             }
         )
     total = n.sum()
@@ -440,7 +444,8 @@ def run_checks(plays, n_boot=N_BOOT, seed=SEED):
     for k, a in enumerate(ACTIONS):
         sub = win[win.action_taken == a]
         if len(sub):
-            by_action[a] = calibrate(sub, n_boot=n_boot, seed=seed + 10 + k)[0]
+            summary, bins = calibrate(sub, n_boot=n_boot, seed=seed + 10 + k)
+            by_action[a] = {"summary": summary, "bins": bins}
     checks["win"]["by action"] = by_action
     return checks
 
@@ -518,8 +523,9 @@ TITLES = {
 }
 
 
-def report(checks, counts, reproduced, run):
-    """The results as Markdown. run holds the run's record: date, time, memory, rate, cost."""
+def report(checks, counts, reproduced, run, figures=None):
+    """The results as Markdown. run holds the run's record: date, time, memory, rate, cost.
+    figures, when given, maps "main" and "by action" to PNG files saved beside the report."""
     out = [
         f"# nfl4th against what happened in {SEASON}",
         "",
@@ -532,6 +538,16 @@ def report(checks, counts, reproduced, run):
         f"redraws whole games {N_BOOT:,} times. The calibration error weights each bin's "
         "difference, without its sign, by the bin's plays. The Brier score is the mean squared "
         "distance between nfl4th's number and the result (0 or 1); lower is better.",
+        "",
+        "## What we found",
+        "",
+    ]
+    out += [f"- **{TITLES_SHORT[n]}.** {verdict(n, checks[n]['summary'])}" for n in TITLES_SHORT]
+    if figures:
+        out += ["", "## How to read the plots", ""] + [f"- {t}" for t in HOW_TO_READ]
+        out += ["", f"![Calibration plots of the three checks]({Path(figures['main']).name})", ""]
+        out += [f"![The win check by action]({Path(figures['by action']).name})"]
+    out += [
         "",
         "## The plays",
         "",
@@ -560,7 +576,7 @@ def report(checks, counts, reproduced, run):
                 "",
                 markdown_table(
                     ["Action taken"] + SUMMARY_HEADER,
-                    [[a] + _summary_row(s) for a, s in c["by action"].items()],
+                    [[a] + _summary_row(v["summary"]) for a, v in c["by action"].items()],
                 ),
             ]
     out += [
@@ -571,3 +587,215 @@ def report(checks, counts, reproduced, run):
         "",
     ]
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------- plots and the explanatory report
+
+# The dataviz skill's reference palette: one series, so one hue, with recessive ink and grid.
+COLORS = {
+    "surface": "#ffffff",
+    "ink": "#191919",
+    "ink 2": "#666666",
+    "series": "#257de0",
+    "series light": "#84b9f3",
+    "diagonal": "#9c9c9c",
+    "grid": "#e8e8e8",
+}
+
+WHAT = {
+    "first down": ("tries", "the team would make the first down"),
+    "field goal": ("field goal attempts", "the kick would be good"),
+    "win": ("plays", "the team with the ball would win the game"),
+}
+ACTION_NAMES = {TRY: "Tried for a first down", FIELD_GOAL: "Attempted a field goal", PUNT: "Punted"}
+
+
+def verdict(name, s):
+    """Two plain sentences on one check, written from its numbers."""
+    plays, event = WHAT[name]
+    first = (
+        f"On {s['plays']:,} {plays} in {s['games']:,} games, nfl4th said on average that "
+        f"{event} {_pct(s['nfl4th said'])} of the time. It happened {_pct(s['came true'])} of "
+        f"the time, a difference of {_pp(s['difference'])} points "
+        f"(95% range {_pp(s['range low'])} to {_pp(s['range high'])})."
+    )
+    if s["range low"] <= 0 <= s["range high"]:
+        second = "The range includes zero, so these plays show no clear overall bias in nfl4th's numbers."
+    elif s["range low"] > 0:
+        second = "The range lies above zero, so this happened more often than nfl4th said."
+    else:
+        second = "The range lies below zero, so this happened less often than nfl4th said."
+    return first + " " + second
+
+
+def plot_calibration(panels, path, title, note=None, biggest=None):
+    """Save one calibration plot per panel, side by side, as a PNG.
+
+    panels holds (heading, summary, bins). In each panel a dot is one group of plays: across,
+    nfl4th's mean number; up, the share that came true; its bar, that share's 95% range; its
+    size, the plays in the group. Dots on the dashed diagonal came true exactly as often as
+    nfl4th said. The strip below counts the plays in each group. note, when given, is printed
+    on the figure itself, for example to mark made-up data. biggest, when given, is the group
+    size drawn as the largest dot, so that two figures can share one scale.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    c = COLORS
+    n = len(panels)
+    fig = plt.figure(figsize=(4.3 * n, 5.3), dpi=150, facecolor=c["surface"])
+    grid = fig.add_gridspec(2, n, height_ratios=[4.2, 1], hspace=0.1, wspace=0.3)
+    biggest = biggest or max(b["plays"] for _, _, bins in panels for b in bins)
+    for i, (heading, s, bins) in enumerate(panels):
+        ax = fig.add_subplot(grid[0, i])
+        strip = fig.add_subplot(grid[1, i], sharex=ax)
+        x = [100 * b["nfl4th said"] for b in bins]
+        y = [100 * b["came true"] for b in bins]
+        low = [yy - 100 * b["came true low"] for yy, b in zip(y, bins)]
+        high = [100 * b["came true high"] - yy for yy, b in zip(y, bins)]
+        size = [40 + 260 * b["plays"] / biggest for b in bins]
+        ax.plot([0, 100], [0, 100], ls="--", lw=1.5, color=c["diagonal"], zorder=1)
+        ax.text(
+            98, 3, "dashed line: came true\nas often as nfl4th said",
+            ha="right", va="bottom", fontsize=7.5, color=c["ink 2"],
+        )
+        ax.plot(x, y, lw=1.2, color=c["series"], alpha=0.5, zorder=2)
+        ax.errorbar(x, y, yerr=[low, high], fmt="none", ecolor=c["series"], elinewidth=1.5, zorder=2)
+        ax.scatter(x, y, s=size, color=c["series"], edgecolors=c["surface"], linewidths=1.5, zorder=3)
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, 100)
+        ax.set_aspect("equal")
+        ax.set_title(heading, fontsize=10.5, color=c["ink"], loc="left", pad=22)
+        ax.text(
+            0, 1.02,
+            f"said {_pct(s['nfl4th said'])}, came true {_pct(s['came true'])}, "
+            f"calibration error {100 * s['calibration error']:.1f} points",
+            transform=ax.transAxes, fontsize=8, color=c["ink 2"],
+        )
+        if i == 0:
+            ax.set_ylabel("Came true (%)", color=c["ink"], fontsize=9)
+        centers = [100 * (b["from"] + b["to"]) / 2 for b in bins]
+        counts = [b["plays"] for b in bins]
+        strip.bar(centers, counts, width=8, color=c["series light"])
+        strip.set_ylim(0, max(counts) * 1.35)
+        top = counts.index(max(counts))
+        strip.text(centers[top], counts[top], f"{counts[top]:,}", ha="center", va="bottom",
+                   fontsize=7.5, color=c["ink 2"])
+        strip.set_xlabel("nfl4th said (%)", color=c["ink"], fontsize=9)
+        if i == 0:
+            strip.set_ylabel("Plays", color=c["ink"], fontsize=9)
+        for a in (ax, strip):
+            a.set_xticks(range(0, 101, 20))
+            a.grid(color=c["grid"], lw=0.8)
+            a.set_axisbelow(True)
+            a.tick_params(colors=c["ink 2"], labelsize=8)
+            for side in ("top", "right"):
+                a.spines[side].set_visible(False)
+            for side in ("left", "bottom"):
+                a.spines[side].set_color(c["diagonal"])
+        ax.set_yticks(range(0, 101, 20))
+        plt.setp(ax.get_xticklabels(), visible=False)
+        strip.set_yticks([])
+    fig.suptitle(title, x=0.02, ha="left", fontsize=12, color=c["ink"])
+    if note:
+        fig.text(0.98, 0.985, note, ha="right", va="top", fontsize=11, color="#dc3c3d", weight="bold")
+    fig.savefig(path, facecolor=c["surface"], bbox_inches="tight")
+    plt.close(fig)
+    return Path(path)
+
+
+def figure_panels(checks):
+    """The two figures' panels: the three checks, then the win check by the action taken."""
+    main = [(TITLES_SHORT[name], checks[name]["summary"], checks[name]["bins"]) for name in TITLES_SHORT]
+    by_action = [
+        (ACTION_NAMES[a], v["summary"], v["bins"]) for a, v in checks["win"]["by action"].items()
+    ]
+    return main, by_action
+
+
+TITLES_SHORT = {
+    "first down": "Chance of making the first down",
+    "field goal": "Chance the field goal is good",
+    "win": "Win probability of the action taken",
+}
+
+HOW_TO_READ = [
+    "Each dot is a group of plays. Its place across shows nfl4th's mean number for the group, "
+    "and its height shows the share of plays where the event happened.",
+    "A dot on the dashed diagonal means the event happened exactly as often as nfl4th said. "
+    "A dot above it means more often; below it, less often.",
+    "The bar through a dot is the 95% range of that share when whole games are redrawn. "
+    "A bigger dot holds more plays, and the strip below counts them.",
+    "The calibration error is the mean height of the dots above or below the diagonal, in "
+    "percentage points, with each group weighted by its plays.",
+]
+
+
+def _html_table(header, rows):
+    head = "".join(f"<th>{h}</th>" for h in header)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def report_html(checks, counts, reproduced, run, figures):
+    """A self-contained HTML report: the verdicts, the plots inside the page, then the tables.
+
+    figures maps "main" and "by action" to PNG paths.
+    """
+    import base64
+    import html
+
+    def img(path, alt):
+        data = base64.b64encode(Path(path).read_bytes()).decode()
+        return f'<img alt="{html.escape(alt)}" src="data:image/png;base64,{data}">'
+
+    e = html.escape
+    parts = [
+        "<!DOCTYPE html><html><head><meta charset='utf-8'>",
+        f"<title>nfl4th against what happened in {SEASON}</title>",
+        "<style>body{font-family:system-ui,sans-serif;color:#191919;max-width:1100px;margin:2em auto;"
+        "padding:0 1em;line-height:1.45}img{max-width:100%}table{border-collapse:collapse;margin:.6em 0 1.4em;"
+        "font-size:.9em}th,td{border-bottom:1px solid #e0e0e0;padding:.3em .7em;text-align:right}"
+        "th:first-child,td:first-child{text-align:left}th{color:#666}h2{margin-top:1.8em}</style></head><body>",
+        f"<h1>nfl4th against what happened in {SEASON}</h1>",
+        f"<p>Run on {e(str(run.get('started_utc', '')))} UTC. No {SEASON + 1} play was used: the "
+        f"published file's {SEASON + 1} rows were dropped as soon as it was read.</p>",
+        "<p>A number is calibrated when it comes true as often as it says. This report checks three "
+        f"of nfl4th's numbers on the {reproduced['training plays']:,} training plays of {SEASON}, "
+        f"from {reproduced['games']:,} games.</p>",
+        "<h2>What we found</h2><ul>",
+    ]
+    for name in ("first down", "field goal", "win"):
+        parts.append(f"<li><b>{e(TITLES_SHORT[name])}.</b> {e(verdict(name, checks[name]['summary']))}</li>")
+    parts += ["</ul>", "<h2>How to read the plots</h2><ul>"]
+    parts += [f"<li>{e(t)}</li>" for t in HOW_TO_READ]
+    parts += [
+        "</ul>",
+        img(figures["main"], "Calibration plots of the three checks"),
+        "<p>The win check, split by the action the team took:</p>",
+        img(figures["by action"], "Calibration plots of the win check by action"),
+        "<h2>The tables</h2>",
+    ]
+    for name in ("first down", "field goal", "win"):
+        c = checks[name]
+        parts += [
+            f"<h3>{e(TITLES[name])}</h3>",
+            _html_table(["Count", "Plays"], [[e(k), f"{v:,}"] for k, v in c["counts"].items()]),
+            _html_table(SUMMARY_HEADER, [_summary_row(c["summary"])]),
+            _html_table(BIN_HEADER, _bin_rows(c["bins"])),
+        ]
+    parts += [
+        "<h3>Win check by the action taken</h3>",
+        _html_table(
+            ["Action taken"] + SUMMARY_HEADER,
+            [[e(ACTION_NAMES[a])] + _summary_row(v["summary"]) for a, v in checks["win"]["by action"].items()],
+        ),
+        "<h3>The plays</h3>",
+        _html_table(["Step", "Plays"], [[e(k), f"{v:,}"] for k, v in counts.items()]),
+        "<h3>The run</h3>",
+        _html_table(["Item", "Value"], [[e(k), e(str(v))] for k, v in run.items()]),
+        "</body></html>",
+    ]
+    return "\n".join(parts)
