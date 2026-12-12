@@ -86,6 +86,9 @@ PBP_COLUMNS = [
 
 BIN_EDGES = tuple(round(i / 10, 1) for i in range(11))  # 0.0, 0.1, ..., 1.0
 N_BOOT = 10_000
+# A group of plays from fewer games than this gets no 95% range: redrawing so few games does
+# not give a reliable range, and one game gives a range with two equal ends.
+MIN_GAMES = 5
 SEED = 20261212  # seeds the redrawing of games only
 
 # write.csv keeps only 15 significant digits, which could move a play across a line, so each
@@ -488,6 +491,20 @@ BIN_HEADER = [
 ]
 
 
+TOO_FEW = (
+    f"A group of plays from fewer than {MIN_GAMES} games shows \"too few games\" instead of a "
+    "range. A range from so few games is not reliable, and from one game it would have two "
+    "equal ends."
+)
+
+
+def _range_cell(x):
+    """The 95% range of a difference, or "too few games" when it comes from fewer than MIN_GAMES."""
+    if x["games"] < MIN_GAMES:
+        return "too few games"
+    return f"{_pp(x['range low'])} to {_pp(x['range high'])}"
+
+
 def _summary_row(s):
     return [
         f"{s['plays']:,}",
@@ -495,7 +512,7 @@ def _summary_row(s):
         _pct(s["nfl4th said"]),
         _pct(s["came true"]),
         _pp(s["difference"]),
-        f"{_pp(s['range low'])} to {_pp(s['range high'])}",
+        _range_cell(s),
         f"{100 * s['calibration error']:.1f}",
         f"{s['Brier score']:.3f}",
     ]
@@ -510,7 +527,7 @@ def _bin_rows(bins):
             _pct(b["nfl4th said"]),
             _pct(b["came true"]),
             _pp(b["difference"]),
-            f"{_pp(b['range low'])} to {_pp(b['range high'])}",
+            _range_cell(b),
         ]
         for b in bins
     ]
@@ -537,7 +554,7 @@ def report(checks, counts, reproduced, run, figures=None):
         "points means the event happened 2 points more often than nfl4th said. Each 95% range "
         f"redraws whole games {N_BOOT:,} times. The calibration error weights each bin's "
         "difference, without its sign, by the bin's plays. The Brier score is the mean squared "
-        "distance between nfl4th's number and the result (0 or 1); lower is better.",
+        "distance between nfl4th's number and the result (0 or 1); lower is better. " + TOO_FEW,
         "",
         "## What we found",
         "",
@@ -613,6 +630,12 @@ ACTION_NAMES = {TRY: "Tried for a first down", FIELD_GOAL: "Attempted a field go
 def verdict(name, s):
     """Two plain sentences on one check, written from its numbers."""
     plays, event = WHAT[name]
+    if s["games"] < MIN_GAMES:
+        return (
+            f"On {s['plays']:,} {plays} in {s['games']:,} games, nfl4th said on average that "
+            f"{event} {_pct(s['nfl4th said'])} of the time. It happened "
+            f"{_pct(s['came true'])} of the time. These are too few games to judge."
+        )
     first = (
         f"On {s['plays']:,} {plays} in {s['games']:,} games, nfl4th said on average that "
         f"{event} {_pct(s['nfl4th said'])} of the time. It happened {_pct(s['came true'])} of "
@@ -633,8 +656,9 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
 
     panels holds (heading, summary, bins). In each panel a dot is one group of plays: across,
     nfl4th's mean number; up, the share that came true; its bar, that share's 95% range; its
-    size, the plays in the group. Dots on the dashed diagonal came true exactly as often as
-    nfl4th said. The strip below counts the plays in each group. note, when given, is printed
+    size, the plays in the group. A group from fewer than MIN_GAMES games is a hollow dot with
+    no bar. Dots on the dashed diagonal came true exactly as often as nfl4th said. The strip
+    below counts the plays in each group, on its own scale. note, when given, is printed
     on the figure itself, for example to mark made-up data. biggest, when given, is the group
     size drawn as the largest dot, so that two figures can share one scale.
     """
@@ -642,6 +666,7 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
 
     c = COLORS
     n = len(panels)
@@ -653,17 +678,26 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
         strip = fig.add_subplot(grid[1, i], sharex=ax)
         x = [100 * b["nfl4th said"] for b in bins]
         y = [100 * b["came true"] for b in bins]
-        low = [yy - 100 * b["came true low"] for yy, b in zip(y, bins)]
-        high = [100 * b["came true high"] - yy for yy, b in zip(y, bins)]
         size = [40 + 260 * b["plays"] / biggest for b in bins]
+        sure = [b["games"] >= MIN_GAMES for b in bins]
+        bx = [v for v, k in zip(x, sure) if k]
+        by = [v for v, k in zip(y, sure) if k]
+        low = [yy - 100 * b["came true low"] for yy, b, k in zip(y, bins, sure) if k]
+        high = [100 * b["came true high"] - yy for yy, b, k in zip(y, bins, sure) if k]
         ax.plot([0, 100], [0, 100], ls="--", lw=1.5, color=c["diagonal"], zorder=1)
         ax.text(
             98, 3, "dashed line: came true\nas often as nfl4th said",
             ha="right", va="bottom", fontsize=7.5, color=c["ink 2"],
         )
-        ax.plot(x, y, lw=1.2, color=c["series"], alpha=0.5, zorder=2)
-        ax.errorbar(x, y, yerr=[low, high], fmt="none", ecolor=c["series"], elinewidth=1.5, zorder=2)
-        ax.scatter(x, y, s=size, color=c["series"], edgecolors=c["surface"], linewidths=1.5, zorder=3)
+        ax.plot(bx, by, lw=1.2, color=c["series"], alpha=0.5, zorder=2)  # joins only dots with a bar
+        ax.errorbar(bx, by, yerr=[low, high], fmt="none", ecolor=c["series"], elinewidth=1.5, zorder=2)
+        ax.scatter(
+            x, y, s=size, zorder=3,
+            color=[c["series"] if k else c["surface"] for k in sure],
+            edgecolors=[c["surface"] if k else c["series"] for k in sure],
+            linewidths=1.5,
+            clip_on=False,  # a dot at 0% or 100% stays whole
+        )
         ax.set_xlim(0, 100)
         ax.set_ylim(0, 100)
         ax.set_aspect("equal")
@@ -679,10 +713,8 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
         centers = [100 * (b["from"] + b["to"]) / 2 for b in bins]
         counts = [b["plays"] for b in bins]
         strip.bar(centers, counts, width=8, color=c["series light"])
-        strip.set_ylim(0, max(counts) * 1.35)
-        top = counts.index(max(counts))
-        strip.text(centers[top], counts[top], f"{counts[top]:,}", ha="center", va="bottom",
-                   fontsize=7.5, color=c["ink 2"])
+        strip.set_ylim(0, max(counts) * 1.1)
+        strip.yaxis.set_major_locator(MaxNLocator(nbins=3, integer=True))
         strip.set_xlabel("nfl4th said (%)", color=c["ink"], fontsize=9)
         if i == 0:
             strip.set_ylabel("Plays", color=c["ink"], fontsize=9)
@@ -697,7 +729,6 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
                 a.spines[side].set_color(c["diagonal"])
         ax.set_yticks(range(0, 101, 20))
         plt.setp(ax.get_xticklabels(), visible=False)
-        strip.set_yticks([])
     fig.suptitle(title, x=0.02, ha="left", fontsize=12, color=c["ink"])
     if note:
         fig.text(0.98, 0.985, note, ha="right", va="top", fontsize=11, color="#dc3c3d", weight="bold")
@@ -728,6 +759,8 @@ HOW_TO_READ = [
     "A dot above it means more often; below it, less often.",
     "The bar through a dot is the 95% range of that share when whole games are redrawn. "
     "A bigger dot holds more plays, and the strip below counts them.",
+    f"A hollow dot comes from fewer than {MIN_GAMES} games. It has no bar, because a range from "
+    "so few games is not reliable.",
     "The calibration error is the mean height of the dots above or below the diagonal, in "
     "percentage points, with each group weighted by its plays.",
 ]
@@ -777,6 +810,7 @@ def report_html(checks, counts, reproduced, run, figures):
         "<p>The win check, split by the action the team took:</p>",
         img(figures["by action"], "Calibration plots of the win check by action"),
         "<h2>The tables</h2>",
+        f"<p>{e(TOO_FEW)}</p>",
     ]
     for name in ("first down", "field goal", "win"):
         c = checks[name]

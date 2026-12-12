@@ -264,6 +264,17 @@ class TestPlotsAndReport(unittest.TestCase):
         # the side comes from the range, not from the point difference
         self.assertIn("more often", cal.verdict("win", dict(s, difference=-0.001)))
 
+    def test_groups_from_few_games_show_no_range(self):
+        few = {"games": cal.MIN_GAMES - 1, "range low": 0.96, "range high": 0.96}
+        many = dict(few, games=cal.MIN_GAMES, **{"range low": -0.02})
+        self.assertEqual(cal._range_cell(few), "too few games")
+        self.assertEqual(cal._range_cell(many), "-2.0 to +96.0")
+        # the made-up plays come from two games, so every group is too small for a range
+        text = cal.report(self.checks, self.counts, self.reproduced, {"started_utc": "x"})
+        self.assertIn("| too few games |", text)
+        self.assertIn("too few games to judge", cal.verdict("win", dict(few, plays=9, **{
+            "nfl4th said": 0.5, "came true": 0.6, "difference": 0.1})))
+
     def test_plots_and_both_reports(self):
         main, by_action = cal.figure_panels(self.checks)
         self.assertEqual(len(main), 3)
@@ -280,6 +291,7 @@ class TestPlotsAndReport(unittest.TestCase):
         self.assertIn("<table>", page)
         self.assertIn("](a.png)", text)
         self.assertIn("No 2026 play was used", page)
+        self.assertIn("is not reliable", page)
 
 
 class TestFiles(unittest.TestCase):
