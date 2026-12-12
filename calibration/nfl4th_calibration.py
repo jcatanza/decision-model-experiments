@@ -132,14 +132,31 @@ def check_files(folder, expected=EXPECTED_SHA256):
     return paths
 
 
+def _read_exact(path):
+    """Read a CSV file, parsing every decimal number exactly.
+
+    pandas before 3.0 reads a 17-digit number up to one unit in the last place off: with pandas
+    2.3.2, 90,903 values of the published file came out 2.2e-16 or less away from the number R
+    stored. Python's float() is exact, so the decimal columns are parsed again with it.
+    """
+    import math
+
+    import pandas as pd
+
+    table = pd.read_csv(path)
+    text = pd.read_csv(path, dtype=str)
+    for c in table.columns:
+        if table[c].dtype.kind == "f":
+            table[c] = [float(v) if isinstance(v, str) else math.nan for v in text[c]]
+    return table
+
+
 def read_published(path):
     """Read nfl4th's published file, which is in R's own format, without installing anything.
 
     Tries R's Rscript program first, then the rpy2 package. Returns the table and the name
     of the reader used. If neither is present, it stops: ask Joseph before any install.
     """
-    import pandas as pd
-
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "published.csv"
         rscript = shutil.which("Rscript")
@@ -151,7 +168,7 @@ def read_published(path):
             )
             if done.returncode != 0:
                 raise RuntimeError(f"R could not read {path}:\n{done.stderr.strip()}")
-            return pd.read_csv(out), "Rscript"
+            return _read_exact(out), "Rscript"
         try:
             import rpy2.robjects as ro
         except ImportError:
@@ -160,7 +177,7 @@ def read_published(path):
                 "Install nothing: ask Joseph first."
             ) from None
         ro.r(R_FUNCTION)(str(path), str(out))
-        return pd.read_csv(out), "rpy2"
+        return _read_exact(out), "rpy2"
 
 
 # ---------------------------------------------------------------- the plays

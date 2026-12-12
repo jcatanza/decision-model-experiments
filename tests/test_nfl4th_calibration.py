@@ -328,6 +328,19 @@ class TestFiles(unittest.TestCase):
         self.assertTrue(math.isnan(table.punt_wp[0]))
         self.assertEqual(table.fg_wp[0], 0.1 + 0.2)  # every digit survives: 0.30000000000000004
 
+    def test_decimal_numbers_are_read_exactly(self):
+        # the last three are win probabilities from the published file that pandas 2.3.2's own
+        # reader gets one unit in the last place wrong
+        texts = ["0.30000000000000004", "0.33333333333333331", "0.99999999999999989",
+                 "0.20594463571121432", "0.69463808763267199", "0.30308577889025379"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "x.csv")
+            path.write_text("id,wp\n" + "".join(f"{i},{t}\n" for i, t in enumerate(texts)) + "9,\n")
+            table = cal._read_exact(path)
+        self.assertEqual(table.wp.tolist()[:-1], [float(t) for t in texts])
+        self.assertTrue(math.isnan(table.wp.tolist()[-1]))
+        self.assertEqual(table.id.dtype.kind, "i")
+
     @unittest.skipUnless(shutil.which("Rscript"), "R is not installed")
     def test_r_errors_reach_the_reader(self):
         with tempfile.TemporaryDirectory() as tmp:
