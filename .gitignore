@@ -1,0 +1,7 @@
+# Data stays out of git. The inputs live in the earlier study's folders and in Google Drive.
+*.parquet
+*.rds
+data/
+calibration_2025/
+__pycache__/
+.ipynb_checkpoints/
