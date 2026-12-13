@@ -18,6 +18,7 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 - **The decision-model rows:** `uvx --offline --with pandas --with numpy --with pyarrow python -I decision_model/make_rows.py --out runs/batch1` writes the rows file and its summary.
 - **The decision-model notebooks:** `python3 -I decision_model/build_notebook.py --rows-sha256 <the rows file's SHA-256>` rebuilds both. Edit the modules and the builder, never the notebooks.
 - **Scoring a run:** `uvx --offline --with pandas --with numpy --with pyarrow python -I decision_model/scorer.py --predictions <predictions.jsonl> --rows <rows file> --out <folder>`.
+- **A run's report:** `uvx --offline --with pandas --with numpy --with pyarrow --with matplotlib python -I decision_model/run_report.py --predictions <predictions.jsonl> --rows <rows file> --out <folder>` writes paired differences with ranges from redrawing whole games, the biggest misses and a calibration plot.
 - **Checks before a commit:** `python3 -I tools/precheck.py`, with `CONFIDENTIAL_NAMES_FILE` set to the path in the state file. Then run `/code-review high` on the diff.
 
 ## Rules
