@@ -34,6 +34,7 @@ HELDOUT_SHARE = 0.2
 TRIAL_PLAYS = 50
 ROWS_NAME = "rows_2025_condB.jsonl"
 SUMMARY_NAME = "rows_summary.json"
+CONDITIONS = ("A", "B")  # the paper's Condition A (game state only) and Condition B
 ROW_FIELDS = ("play_key", "game_id", "split", "trial", "state", "options", "gold", "train_order")
 
 # The game situation, from the play-by-play file.
@@ -59,19 +60,32 @@ DESCRIPTIONS = {
 # reply. The lines are the prompt draft's BASE section (lines 9 to 14) and COMPONENTS section
 # (lines 19 to 22), with the slots build_cases.py puts in place of the example numbers
 # (BASE_SLOTS and COMPONENTS_SLOTS, lines 94 to 113, commit aab8729). In the rendered prompt
-# one blank line separates the two blocks.
-STATE_TEMPLATE = (
+# one blank line separates the two blocks. Condition A (the earlier study's "none" condition)
+# shows the game situation block alone: the prompt draft's NONE section is empty.
+SITUATION_BLOCK = (
     "Game situation:\n"
     "- Quarter: {quarter}\n"
     "- Time left in the quarter: {time_left}\n"
     "- Down and distance: 4th and {ydstogo}\n"
     "- Field position: {field_position}\n"
-    "- Score: {score}\n"
-    "\n"
+    "- Score: {score}"
+)
+ESTIMATES_BLOCK = (
     "Estimates from a statistical model:\n"
     "- Chance of making the first down: {first_down_pct}%\n"
     "- Chance the field goal is good: {field_goal_pct}%"
 )
+STATE_TEMPLATE = SITUATION_BLOCK + "\n\n" + ESTIMATES_BLOCK  # Condition B
+STATE_TEMPLATES = {"A": SITUATION_BLOCK, "B": STATE_TEMPLATE}
+
+
+def rows_name(condition="B"):
+    return f"rows_2025_cond{condition}.jsonl"
+
+
+def summary_name(condition="B"):
+    """Batch 1's Condition B summary keeps its name; another condition's names its condition."""
+    return SUMMARY_NAME if condition == "B" else f"rows_summary_cond{condition}.json"
 
 
 # ---------------------------------------------------------------- Condition B's wording
@@ -110,14 +124,17 @@ def pct0(p):
 
 
 def render_state(quarter, quarter_seconds, ydstogo, yardline_100, score_differential,
-                 first_down_prob, fg_make_prob):
-    """The game state as Condition B's prompt states it, with the same checks as
-    build_cases.render_prompts (lines 207 to 212): quarters 1 to 4 only, both chances finite."""
+                 first_down_prob, fg_make_prob, condition="B"):
+    """The game state as the condition's prompt states it, with the same checks as
+    build_cases.render_prompts (lines 207 to 212): quarters 1 to 4 only, both chances finite.
+    Condition A checks the chances too, so that both conditions keep the same plays."""
+    if condition not in CONDITIONS:
+        raise ValueError(f"condition {condition!r} is not one of {CONDITIONS}")
     if quarter not in (1, 2, 3, 4):
         raise ValueError(f"quarter {quarter} is not 1 to 4")
     if not all(math.isfinite(x) for x in (first_down_prob, fg_make_prob)):
         raise ValueError(f"a success chance is missing or not finite: {first_down_prob}, {fg_make_prob}")
-    return STATE_TEMPLATE.format(
+    return STATE_TEMPLATES[condition].format(
         quarter=quarter,
         time_left=fmt_time(quarter_seconds),
         ydstogo=int(ydstogo),
@@ -216,8 +233,9 @@ def win_probabilities(row):
 # ---------------------------------------------------------------- the rows
 
 
-def make_rows(table, seed=SPLIT_SEED, heldout_share=HELDOUT_SHARE, trial_plays=TRIAL_PLAYS):
-    """One row per play, in the table's order (sorted by game and play)."""
+def make_rows(table, seed=SPLIT_SEED, heldout_share=HELDOUT_SHARE, trial_plays=TRIAL_PLAYS, condition="B"):
+    """One row per play, in the table's order (sorted by game and play). The random draws do not
+    depend on the condition, so both conditions get the same split, trial plays and orders."""
     import numpy as np
 
     rng = np.random.default_rng(seed)
@@ -240,17 +258,18 @@ def make_rows(table, seed=SPLIT_SEED, heldout_share=HELDOUT_SHARE, trial_plays=T
                 "state": render_state(
                     r["qtr"], r["quarter_seconds_remaining"], r["ydstogo"], r["yardline_100"],
                     r["score_differential"], float(r["first_down_prob"]), float(r["fg_make_prob"]),
+                    condition,
                 ),
                 "options": [{"name": a, "description": DESCRIPTIONS[a]} for a in r["options"]],
                 "gold": r["gold"],
                 "train_order": [str(a) for a in rng.permutation(r["options"]).tolist()],
             }
         )
-    check_rows(rows, trial_plays)
+    check_rows(rows, trial_plays, condition)
     return rows
 
 
-def check_rows(rows, trial_plays=TRIAL_PLAYS):
+def check_rows(rows, trial_plays=TRIAL_PLAYS, condition="B"):
     """Stop if a row breaks the shared format or could give the gold answer away."""
     split_of_game = {}
     for r in rows:
@@ -269,6 +288,8 @@ def check_rows(rows, trial_plays=TRIAL_PLAYS):
             raise ValueError(f"{r['play_key']}: a row holds a number")
         if "win" in r["state"].lower():
             raise ValueError(f"{r['play_key']}: the state mentions winning")
+        if condition == "A" and ("%" in r["state"] or "Estimates" in r["state"]):
+            raise ValueError(f"{r['play_key']}: a Condition A state shows an estimate")
     if sum(r["trial"] for r in rows) != trial_plays:
         raise ValueError(f"{sum(r['trial'] for r in rows)} trial plays, expected {trial_plays}")
 
@@ -290,12 +311,13 @@ def read_rows(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def summarize(rows, info, rows_sha256, seed=SPLIT_SEED):
-    """What rows_summary.json holds."""
+def summarize(rows, info, rows_sha256, seed=SPLIT_SEED, condition="B"):
+    """What the rows summary holds."""
     from collections import Counter
 
     out = {
-        "rows file": ROWS_NAME,
+        "condition": condition,
+        "rows file": rows_name(condition),
         "rows file SHA-256": rows_sha256,
         "seed": seed,
         "held-out share of games": HELDOUT_SHARE,
