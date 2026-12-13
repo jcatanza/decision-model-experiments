@@ -88,7 +88,7 @@ Source: `https://huggingface.co/api/models/unsloth/Qwen3.5-4B/revision/main?blob
 The guide's install cell takes Unsloth from the live main branch. It then reinstalls `unsloth` and `unsloth_zoo` from the Python package index with `--upgrade --no-deps`, which would undo a commit pin. The notebook keeps the guide's other lines and changes four things:
 
 1. It installs unsloth and unsloth-zoo from the pinned commits, and does not reinstall them from the package index.
-2. It adds codecarbon 3.3.3, the newest release on 13 December 2026.
+2. It adds codecarbon 3.3.3, the newest release on 13 December 2026; the earlier study used 3.3.2. CodeCarbon runs offline with the USA as the country, with one tracker around training and one around scoring. `run_metrics.py` converts energy to CO2 at the paper's factor, 384 g per kWh, and puts each tracker's card energy beside the once-a-second `nvidia-smi` readings.
 3. It passes the notebook's own Python to `uv` with `--python`, so the packages go where the notebook imports them.
 4. It stops when torch, transformers, trl, codecarbon or either Unsloth commit differs from its pin.
 
