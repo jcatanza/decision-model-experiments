@@ -15,6 +15,9 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 
 - **Tests:** `uvx --offline --with pandas --with numpy --with matplotlib python -I -m unittest discover -s tests`. Run them a second time with `--with 'pandas<3'` in place of `--with pandas`. Colab has pandas 2.2.3; offline, that second run gets the newest cached 2.x version, 2.3.2.
 - **The calibration notebook:** `python3 -I calibration/build_notebook.py` rebuilds it. Edit the module and the builder, never the notebook.
+- **The decision-model rows:** `uvx --offline --with pandas --with numpy --with pyarrow python -I decision_model/make_rows.py --out runs/batch1` writes the rows file and its summary.
+- **The decision-model notebooks:** `python3 -I decision_model/build_notebook.py --rows-sha256 <the rows file's SHA-256>` rebuilds both. Edit the modules and the builder, never the notebooks.
+- **Scoring a run:** `uvx --offline --with pandas --with numpy --with pyarrow python -I decision_model/scorer.py --predictions <predictions.jsonl> --rows <rows file> --out <folder>`.
 - **Checks before a commit:** `python3 -I tools/precheck.py`, with `CONFIDENTIAL_NAMES_FILE` set to the path in the state file. Then run `/code-review high` on the diff.
 
 ## Rules
@@ -22,7 +25,7 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 - Data stays out of git. Each input file must match its recorded SHA-256 fingerprint.
 - No committed file, commit message or pull request may hold a home-directory path or a confidential name.
 - No training, tuning or check uses the 2026 plays. They are the held-out test set.
-- Model runs happen on Colab only. The laptop edits code and runs tests that call no model.
+- Model runs happen on Colab first. OpenRouter and Hugging Face may serve models that Colab cannot reach. The laptop edits code and runs tests that call no model.
 - Commit messages end with `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name.
 - Ask Joseph before any download. Pin each model's revision, refuse a download that holds a Python file, and record each file's SHA-256.
 - Use the study's words: "trying for a first down", never "going for it"; "Condition A" to "Condition E", never "Test A". "Test" means a statistical test only. Say "bootstrap samples", "invalid replies", "heuristic rules" and "game state".
