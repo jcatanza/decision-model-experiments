@@ -78,8 +78,9 @@ Unsloth sorts a question's options by name before the model reads them. Each pre
 
 1. Choose Runtime, then Change runtime type, then L4 GPU. The notebook stops on a T4, which lacks bfloat16.
 2. In the settings cell, type the rate Colab shows for the card into `CU_PER_HOUR`, in compute units per hour. Type your compute-unit balance into `COMPUTE_UNITS_AT_START`.
-3. Put the rows file in Google Drive at `MyDrive/decision-model-experiments/batch1/rows_2025_condB.jsonl`.
-4. Press Run all.
+3. Press Run all.
+
+Claude has already put the rows file in Google Drive at `MyDrive/decision-model-experiments/batch1/rows_2025_condB.jsonl`. Step 2 of the notebook checks its fingerprint.
 
 **What it writes**
 
