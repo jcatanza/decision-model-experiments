@@ -128,6 +128,20 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertGreater(write.index("GUARD.finish_ok()"), last_write)
         self.assertGreater(write.index("drive.flush_and_unmount()"), write.index("GUARD.finish_ok()"))
 
+    def test_codecarbon_tracks_training_and_scoring_apart_offline(self):
+        for nb in self.notebooks.values():
+            code = "\n".join(sources(nb))
+            self.assertIn("OfflineEmissionsTracker(", code)
+            self.assertIn('country_iso_code="USA"', code)
+            self.assertNotIn("TRACKER", code)  # the one whole-run tracker is gone
+            train = [c for c in sources(nb) if "trainer.train()" in c][0]
+            self.assertLess(train.index('start_tracker("training")'), train.index("trainer.train()"))
+            self.assertGreater(train.index('stop_tracker(tracker, "training")'), train.index("TRAIN_END = time.time()"))
+            score = [c for c in sources(nb) if "PREDICT_START = time.time()" in c][0]
+            self.assertLess(score.index('start_tracker("scoring")'), score.index("PREDICT_START = time.time()"))
+            self.assertGreater(score.index('stop_tracker(tracker, "scoring")'), score.index("PREDICT_END = time.time()"))
+            self.assertIn("codecarbon=CODECARBON", code)
+
     def test_the_full_run_saves_the_trained_model_before_finishing(self):
         write = [c for c in sources(self.notebooks["full"]) if "GUARD.step('10 write the results')" in c][0]
         save = write.index('model.save_pretrained(str(out / "model"))')

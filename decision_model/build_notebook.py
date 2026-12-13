@@ -231,7 +231,8 @@ print("rows file fingerprint matches:", ROWS_PATH)
 SAMPLER = rm.Sampler(interval=1.0)
 SAMPLER.start()"""
 
-INSTALL = """import importlib
+INSTALL = """import dataclasses
+import importlib
 import importlib.metadata as md
 import sys
 
@@ -299,22 +300,44 @@ if problems:
     raise RuntimeError("The installed versions differ from the pins:\\n" + "\\n".join(problems))
 print("installed:", {name: PACKAGES.get(rm.normalized(name)) for name in PINNED_VERSIONS})
 
-# CodeCarbon is a second opinion on energy; if it fails, the run goes on and says so.
-TRACKER = None
-try:
-    from codecarbon import EmissionsTracker
+# CodeCarbon is a second opinion on energy, with one tracker around training and one around
+# scoring. Offline mode with the USA as the country, as in the earlier study's notebooks; the
+# paper's carbon factor (384 g per kWh) is applied in run_metrics. If a tracker fails, the run
+# goes on and says so.
+CODECARBON = {}
 
-    TRACKER = EmissionsTracker(
-        project_name=f"decision_model_batch1_{MODE}",
-        measure_power_secs=1,
-        save_to_file=False,
-        log_level="error",
-    )
-    TRACKER.start()
-except Exception as error:
-    TRACKER = None
-    NOT_RECORDED["codecarbon"] = f"CodeCarbon did not start: {error!r}"
-    print(NOT_RECORDED["codecarbon"])"""
+
+def start_tracker(phase):
+    try:
+        from codecarbon import OfflineEmissionsTracker
+
+        tracker = OfflineEmissionsTracker(
+            country_iso_code="USA",
+            tracking_mode="machine",
+            measure_power_secs=1,
+            project_name=f"decision_model_batch1_{MODE}_{phase}",
+            output_dir=OUT_DIR,
+            output_file=f"codecarbon_{phase}.csv",
+            log_level="error",
+        )
+        tracker.start()
+        return tracker
+    except Exception as error:
+        NOT_RECORDED[f"codecarbon, {phase}"] = f"CodeCarbon did not start: {error!r}"
+        print(NOT_RECORDED[f"codecarbon, {phase}"])
+        return None
+
+
+def stop_tracker(tracker, phase):
+    if tracker is None:
+        return
+    try:
+        tracker.stop()
+        data = tracker.final_emissions_data
+        CODECARBON[phase] = dataclasses.asdict(data) if dataclasses.is_dataclass(data) else dict(vars(data))
+    except Exception as error:
+        NOT_RECORDED[f"codecarbon, {phase}"] = f"CodeCarbon did not stop cleanly: {error!r}"
+        print(NOT_RECORDED[f"codecarbon, {phase}"])"""
 
 MODEL = """from huggingface_hub import HfApi, snapshot_download
 
@@ -416,9 +439,11 @@ trainer = DecisionTrainer(
         **length,
     ),
 )
+tracker = start_tracker("training")
 TRAIN_START = time.time()
 TRAIN_STATS = trainer.train()
 TRAIN_END = time.time()
+stop_tracker(tracker, "training")
 TRAIN_STEPS = trainer.state.global_step
 TRAIN_LOG = rm.train_log_rows(trainer.state.log_history, STEP_TIMES.seconds)
 EVAL_LOG = rm.eval_log_rows(trainer.state.log_history)
@@ -444,6 +469,7 @@ from unsloth.models.decision import _clef_logits
 FastDecisionModel.for_inference(model)
 pad_id = getattr(tokenizer, "tokenizer", tokenizer).pad_token_id
 PREDICTIONS = []
+tracker = start_tracker("scoring")
 PREDICT_START = time.time()
 for label, item in zip(SCORE_LABELS, SCORE_ITEMS):
     torch.cuda.synchronize()
@@ -463,22 +489,14 @@ for label, item in zip(SCORE_LABELS, SCORE_ITEMS):
         )
     )
 PREDICT_END = time.time()
+stop_tracker(tracker, "scoring")
 print(f"{len(PREDICTIONS)} decisions in {PREDICT_END - PREDICT_START:.0f} s")"""
 
-METRICS = """import dataclasses
-import json
+METRICS = """import json
 import resource
 
 RUN_END = time.time()
 SAMPLER.stop()
-CODECARBON = None
-if TRACKER is not None:
-    try:
-        TRACKER.stop()
-        data = TRACKER.final_emissions_data
-        CODECARBON = dataclasses.asdict(data) if dataclasses.is_dataclass(data) else dict(vars(data))
-    except Exception as error:
-        NOT_RECORDED["codecarbon"] = f"CodeCarbon did not stop cleanly: {error!r}"
 if SAMPLER.errors:
     NOT_RECORDED["some card readings"] = f"{len(SAMPLER.errors)} readings failed, first: {SAMPLER.errors[0]}"
 
@@ -549,7 +567,7 @@ VERSIONS = {
     "card": {"name": CARD_NAME, "memory": CARD_MEMORY, "driver": DRIVER_VERSION},
     "cuda": {"driver": SETUP["cuda, driver"], "torch": SETUP["cuda, torch"], "cudnn": SETUP["cudnn"]},
 }
-print(json.dumps({key: METRICS[key] for key in ("seconds", "card_energy", "cost")}, indent=1))"""
+print(json.dumps({key: METRICS[key] for key in ("seconds", "card_energy", "energy_comparison", "cost")}, indent=1))"""
 
 WRITE = """out = Path(OUT_DIR)
 rm.write_jsonl(out / "predictions.jsonl", PREDICTIONS)

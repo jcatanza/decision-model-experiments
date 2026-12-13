@@ -276,6 +276,14 @@ class CodeCarbonTests(unittest.TestCase):
         self.assertIsNone(rm.codecarbon_summary(None))
 
 
+class CarbonTests(unittest.TestCase):
+    def test_the_papers_factor(self):
+        self.assertEqual(rm.CO2_G_PER_KWH, 384.0)
+        self.assertAlmostEqual(rm.co2_grams(1000.0), 384.0)  # 1 kWh
+        self.assertAlmostEqual(rm.co2_grams(2.5), 0.96)
+        self.assertIsNone(rm.co2_grams(None))
+
+
 class BuildMetricsTests(unittest.TestCase):
     def metrics(self, **change):
         # A made-up run of 100 s at a steady 50 W: training 10 to 60 s, scoring 70 to 90 s.
@@ -325,11 +333,45 @@ class BuildMetricsTests(unittest.TestCase):
 
     def test_what_could_not_be_recorded_is_listed(self):
         missing = self.metrics()["not_recorded"]
-        for key in ("time_to_first_token", "reasoning_tokens", "codecarbon", "compute_units_at_start"):
+        for key in (
+            "time_to_first_token", "reasoning_tokens", "codecarbon, training", "codecarbon, scoring",
+            "compute_units_at_start",
+        ):
             self.assertIn(key, missing)
-        missing = self.metrics(samples=[], not_recorded={"codecarbon": "did not start"})["not_recorded"]
-        self.assertEqual(missing["codecarbon"], "did not start")
+        missing = self.metrics(samples=[], not_recorded={"codecarbon, training": "did not start"})["not_recorded"]
+        self.assertEqual(missing["codecarbon, training"], "did not start")
+        self.assertEqual(missing["codecarbon, scoring"], "CodeCarbon gave no figures")
         self.assertIn("card_energy", missing)
+
+    def test_codecarbon_training_and_scoring_sit_beside_the_card_readings(self):
+        # The made-up run draws 50 W: 2,500 J (0.694 Wh) in training and 1,000 J (0.278 Wh) in scoring.
+        # CodeCarbon reports the card at 0.0007 kWh (0.7 Wh) in training and 0.0003 kWh in scoring.
+        codecarbon = {
+            "training": {"gpu_energy": 0.0007, "energy_consumed": 0.0010, "duration": 50.2},
+            "scoring": {"gpu_energy": 0.0003, "energy_consumed": 0.0004, "duration": 20.1},
+        }
+        m = self.metrics(codecarbon=codecarbon)
+        self.assertNotIn("codecarbon, training", m["not_recorded"])
+        self.assertEqual(m["codecarbon"]["scoring"]["gpu_energy"], 0.0003)
+        training = m["energy_comparison"]["training"]
+        self.assertAlmostEqual(training["card_wh, nvidia-smi readings"], 2500 / 3600)
+        self.assertAlmostEqual(training["card_wh, codecarbon"], 0.7)
+        self.assertAlmostEqual(training["card, codecarbon / readings"], 0.7 / (2500 / 3600))
+        self.assertAlmostEqual(training["machine_wh, codecarbon"], 1.0)
+        self.assertAlmostEqual(training["co2_g, codecarbon machine"], 0.384)  # 1 Wh at 384 g per kWh
+        self.assertNotIn("card_wh, codecarbon, per decision", training)
+        scoring = m["energy_comparison"]["scoring"]
+        self.assertAlmostEqual(scoring["card_wh, nvidia-smi readings, per decision"], 1000 / 3600 / 4)
+        self.assertAlmostEqual(scoring["card_wh, codecarbon, per decision"], 0.3 / 4)
+        self.assertAlmostEqual(scoring["co2_g, codecarbon machine, per decision"], 0.4 * 0.384 / 4)
+        self.assertEqual(scoring["seconds, codecarbon"], 20.1)
+
+    def test_a_missing_tracker_leaves_its_figures_empty(self):
+        m = self.metrics(codecarbon={"training": {"gpu_energy": 0.0007}})
+        self.assertIsNone(m["codecarbon"]["scoring"])
+        self.assertIsNone(m["energy_comparison"]["scoring"]["card_wh, codecarbon"])
+        self.assertIsNotNone(m["energy_comparison"]["scoring"]["card_wh, nvidia-smi readings"])
+        self.assertIn("codecarbon, scoring", m["not_recorded"])
 
     def test_metrics_are_plain_json(self):
         m = self.metrics(setup={"odd value": float("nan"), "path": Path("x")})

@@ -434,6 +434,56 @@ def codecarbon_summary(data):
     return summary
 
 
+# The paper's carbon factor: the United States average in EcoLogits, 384 g of CO2-equivalent per kWh.
+CO2_G_PER_KWH = 384.0
+# The two parts of a run that CodeCarbon tracks, each with its own tracker.
+CODECARBON_PHASES = ("training", "scoring")
+
+
+def co2_grams(wh):
+    """Grams of CO2-equivalent for an energy in Wh, at the paper's factor."""
+    return None if wh is None else wh / 1000 * CO2_G_PER_KWH
+
+
+def _kwh_to_wh(value):
+    return float(value) * 1000 if isinstance(value, (int, float)) and math.isfinite(value) else None
+
+
+def _ratio(top, bottom):
+    return None if top is None or not bottom else top / bottom
+
+
+def energy_comparison(card_joules, codecarbon, decisions):
+    """For training and scoring: the card's energy from the once-a-second nvidia-smi readings beside
+    CodeCarbon's figures for the card and for the whole machine, in Wh, with CO2 at the paper's
+    factor. card_joules maps each phase to joules or None; codecarbon maps each phase to
+    CodeCarbon's final figures (kWh) or None. Scoring also gives each value per decision."""
+    out = {
+        "units": f"Wh; grams of CO2-equivalent at {CO2_G_PER_KWH:g} g per kWh",
+        "machine": "CodeCarbon's card, processor and memory; the processor and memory are its estimates",
+    }
+    for phase in CODECARBON_PHASES:
+        data = (codecarbon or {}).get(phase) or {}
+        readings_wh = watt_hours(card_joules.get(phase))
+        card_wh = _kwh_to_wh(data.get("gpu_energy"))
+        machine_wh = _kwh_to_wh(data.get("energy_consumed"))
+        row = {
+            "card_wh, nvidia-smi readings": readings_wh,
+            "card_wh, codecarbon": card_wh,
+            "card, codecarbon / readings": _ratio(card_wh, readings_wh),
+            "machine_wh, codecarbon": machine_wh,
+            "co2_g, card readings": co2_grams(readings_wh),
+            "co2_g, codecarbon machine": co2_grams(machine_wh),
+            "seconds, codecarbon": data.get("duration"),
+        }
+        if phase == "scoring":
+            for key in list(row):
+                if key.startswith(("card_wh", "machine_wh", "co2_g")):
+                    row[f"{key}, per decision"] = per_decision(row[key], decisions)
+        out[phase] = row
+    return out
+
+
 def json_safe(data):
     """A copy whose values JSON can write: other types become their text."""
     if isinstance(data, dict):
@@ -483,7 +533,8 @@ def build_metrics(
 
     times holds run_start and run_end (the settings cell and the metrics cell), and the starts and
     ends of training and prediction, as time.time() values; calibrate_start and calibrate_end may be
-    None. samples are Sampler readings."""
+    None. samples are Sampler readings. codecarbon maps "training" and
+    "scoring" to CodeCarbon's final figures, or is None."""
     wall = times["run_end"] - times["run_start"]
     training, prediction = _span(times, "train"), _span(times, "predict")
     decisions = len(predictions)
@@ -494,8 +545,9 @@ def build_metrics(
     missing = dict(not_recorded)
     if energy["run"] is None:
         missing["card_energy"] = "fewer than two power readings from nvidia-smi"
-    if codecarbon is None and "codecarbon" not in missing:
-        missing["codecarbon"] = "CodeCarbon gave no figures"
+    for phase in CODECARBON_PHASES:
+        if not (codecarbon or {}).get(phase):
+            missing.setdefault(f"codecarbon, {phase}", "CodeCarbon gave no figures")
     if compute_units_at_start is None:
         missing["compute_units_at_start"] = "COMPUTE_UNITS_AT_START was left empty"
     for key, reason in NOT_APPLICABLE.items():
@@ -537,7 +589,10 @@ def build_metrics(
                 "seconds_covered_run": covered_seconds(samples, "card_watts", times["run_start"], times["run_end"]),
                 "readings": len(samples),
             },
-            "codecarbon": codecarbon_summary(codecarbon),
+            "codecarbon": {phase: codecarbon_summary((codecarbon or {}).get(phase)) for phase in CODECARBON_PHASES},
+            "energy_comparison": energy_comparison(
+                {"training": energy["training"], "scoring": energy["prediction"]}, codecarbon, decisions
+            ),
             "cost": {
                 "method": "hours x CU_PER_HOUR x USD_PER_CU",
                 "cu_per_hour": cu_per_hour,
