@@ -668,7 +668,7 @@ def verdict(name, s):
     return first + " " + second
 
 
-def plot_calibration(panels, path, title, note=None, biggest=None):
+def plot_calibration(panels, path, title, note=None, biggest=None, labels=None):
     """Save one calibration plot per panel, side by side, as a PNG.
 
     panels holds (heading, summary, bins). In each panel a dot is one group of plays: across,
@@ -677,7 +677,8 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
     no bar. Dots on the dashed diagonal came true exactly as often as nfl4th said. The strip
     below counts the plays in each group, on its own scale. note, when given, is printed
     on the figure itself, for example to mark made-up data. biggest, when given, is the group
-    size drawn as the largest dot, so that two figures can share one scale.
+    size drawn as the largest dot, so that two figures can share one scale. labels, when given,
+    replaces any of the words in PLOT_LABELS, so that the plot can show another model's numbers.
     """
     import matplotlib
 
@@ -686,6 +687,7 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
     from matplotlib.ticker import MaxNLocator
 
     c = COLORS
+    words = {**PLOT_LABELS, **(labels or {})}
     n = len(panels)
     fig = plt.figure(figsize=(4.3 * n, 5.3), dpi=150, facecolor=c["surface"])
     grid = fig.add_gridspec(2, n, height_ratios=[4.2, 1], hspace=0.1, wspace=0.3)
@@ -703,7 +705,7 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
         high = [100 * b["came true high"] - yy for yy, b, k in zip(y, bins, sure) if k]
         ax.plot([0, 100], [0, 100], ls="--", lw=1.5, color=c["diagonal"], zorder=1)
         ax.text(
-            98, 3, "dashed line: came true\nas often as nfl4th said",
+            98, 3, words["diagonal"],
             ha="right", va="bottom", fontsize=7.5, color=c["ink 2"],
         )
         ax.plot(bx, by, lw=1.2, color=c["series"], alpha=0.5, zorder=2)  # joins only dots with a bar
@@ -721,18 +723,18 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
         ax.set_title(heading, fontsize=10.5, color=c["ink"], loc="left", pad=22)
         ax.text(
             0, 1.02,
-            f"said {_pct(s['nfl4th said'])}, came true {_pct(s['came true'])}, "
+            f"{words['said']} {_pct(s['nfl4th said'])}, {words['came true']} {_pct(s['came true'])}, "
             f"calibration error {100 * s['calibration error']:.1f} points",
             transform=ax.transAxes, fontsize=8, color=c["ink 2"],
         )
         if i == 0:
-            ax.set_ylabel("Came true (%)", color=c["ink"], fontsize=9)
+            ax.set_ylabel(words["y axis"], color=c["ink"], fontsize=9)
         centers = [100 * (b["from"] + b["to"]) / 2 for b in bins]
         counts = [b["plays"] for b in bins]
         strip.bar(centers, counts, width=8, color=c["series light"])
         strip.set_ylim(0, max(counts) * 1.1)
         strip.yaxis.set_major_locator(MaxNLocator(nbins=3, integer=True))
-        strip.set_xlabel("nfl4th said (%)", color=c["ink"], fontsize=9)
+        strip.set_xlabel(words["x axis"], color=c["ink"], fontsize=9)
         if i == 0:
             strip.set_ylabel("Plays", color=c["ink"], fontsize=9)
         for a in (ax, strip):
@@ -752,6 +754,15 @@ def plot_calibration(panels, path, title, note=None, biggest=None):
     fig.savefig(path, facecolor=c["surface"], bbox_inches="tight")
     plt.close(fig)
     return Path(path)
+
+
+PLOT_LABELS = {
+    "diagonal": "dashed line: came true\nas often as nfl4th said",
+    "said": "said",
+    "came true": "came true",
+    "y axis": "Came true (%)",
+    "x axis": "nfl4th said (%)",
+}
 
 
 def figure_panels(checks):
