@@ -75,7 +75,8 @@ HIDDEN_CHECK_TOLERANCE = 1e-3
 LICENSE = "apache-2.0"
 OUTPUT_TOKENS = "zero: the model reads each prompt and writes no text"
 # The batch's cap in compute units (the plan of 14 December 2026, sections 6 and 8). A run checks
-# it before every phase and every call, and stops before the batch would pass it.
+# it before every phase and every call, and stops at the first check that finds the batch at the
+# cap. A phase under way, such as a download, ends first, so the batch can pass the cap by its rest.
 COMPUTE_UNIT_CAP = 6.0
 # What each hidden_states index holds in transformers' output (output_hidden_states=True), as the
 # notebook's reading check confirms on the card: index 0 is the word-piece embeddings, the input
@@ -768,7 +769,7 @@ def per_decision_block(recording, latency, cu_per_hour, usd_per_cu):
 def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, census, reading_check,
                   letter_ids, longest, cu_per_hour, usd_per_cu, codecarbon, not_recorded, setup, energy_counter):
     """One model's metrics.json: setup, download, idle power, phases, the recording and the latency
-    test by condition, cost and CO2, and what was not recorded."""
+    timing by condition, cost and CO2, and what was not recorded."""
     spec = MODELS[key]
     missing = dict(not_recorded)
     if not energy_counter.get("available"):
@@ -785,15 +786,22 @@ def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, c
         latency = calls_summary([c for c in calls if c["condition"] == condition and c["phase"] == "latency"])
         if not recording.get("calls"):
             continue
-        card_j = recording["card_j, counter, total"]
-        if card_j is None:
-            card_j = recording["card_j, power trace, total"]
+        # The counter's total covers only the calls it measured, so it stands for every play only
+        # when it measured every call; otherwise the power trace's total, which covers every call.
+        card_j, energy_from = None, None
+        if recording["calls the counter measured"] == recording["calls"]:
+            card_j, energy_from = recording["card_j, counter, total"], "the counter"
+        if card_j is None and recording["card_j, power trace, total"] is not None:
+            card_j, energy_from = recording["card_j, power trace, total"], "the power trace"
         by_condition[condition] = {
             "recording, batches of 8": recording,
-            "recording, cost and co2": usd_and_co2(
-                recording["seconds, total"], card_j, recording["plays"], recording["word pieces, total"],
-                cu_per_hour, usd_per_cu,
-            ),
+            "recording, cost and co2": {
+                "co2 from": energy_from,
+                **usd_and_co2(
+                    recording["seconds, total"], card_j, recording["plays"], recording["word pieces, total"],
+                    cu_per_hour, usd_per_cu,
+                ),
+            },
             "latency timing, warm-up calls": warm,
             "latency timing, one play at a time": latency,
             PER_DECISION: per_decision_block(recording, latency, cu_per_hour, usd_per_cu),

@@ -87,8 +87,9 @@ TRIAL_TRAIN_PLAYS = {lr.TRIAL_TRAIN_PLAYS}  # the trial reads this many training
 LATENCY_PLAYS = {lr.LATENCY_PLAYS}  # held-out plays read one at a time per model and condition
 WARMUP_CALLS = {lr.WARMUP_CALLS}  # calls before the latency timing's timed ones
 IDLE_SECONDS = {lr.IDLE_SECONDS}  # the card at rest before each model loads
-# The batch's cap (the plan, sections 6 and 8): the run stops before the batch's compute units, those
-# spent before this run plus this run's, reach it. The builder sets the units spent before.
+# The batch's cap (the plan, sections 6 and 8): the run stops at the first check, before a phase or a
+# call, that finds the batch's compute units at the cap: those spent before this run plus this run's.
+# The builder sets the units spent before.
 COMPUTE_UNIT_CAP = {lr.COMPUTE_UNIT_CAP}
 COMPUTE_UNITS_SPENT_BEFORE = __SPENT_BEFORE__"""
 
@@ -292,7 +293,7 @@ ENERGY_AT_ROWS_END = ENERGY["counter"].read()
 
 
 def within_cap():
-    \"\"\"Stop the run before the batch reaches its cap in compute units; run before every phase
+    \"\"\"Stop the run once the batch has reached its cap in compute units; run before every phase
     and every call.\"\"\"
     return lr.check_cap(START, CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP)
 
