@@ -116,6 +116,11 @@ class DesignTests(unittest.TestCase):
     def setUpClass(cls):
         cls.results, cls.checks = cr.compare_designs(made_up_table(), made_up_rows(), DESIGN_RUNS)
 
+    def test_panel_titles_are_short_and_cover_every_design(self):
+        self.assertEqual(set(cr.DESIGN_PANELS), set(cr.DESIGN_NAMES))
+        for title in cr.DESIGN_PANELS.values():
+            self.assertLessEqual(len(title), cr.PANEL_TITLE_LIMIT, title)
+
     def test_designs_are_means_over_their_seeds(self):
         designs = self.results["designs"]
         self.assertEqual(list(designs), ["unsloth", "letter", "untrained"])  # the report's order
