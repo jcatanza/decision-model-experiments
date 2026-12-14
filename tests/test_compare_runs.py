@@ -100,10 +100,55 @@ class WorkedExampleTests(unittest.TestCase):
             cr.compare(made_up_table(), {"A": rows, "B": rows}, RUNS[:3] + [("condB_seed2", "B", 2, mixed)])
 
 
+DESIGN_RUNS = [
+    ("unsloth_seed1", "unsloth", 1, picks(TRY, FG, PUNT)),
+    ("unsloth_seed2", "unsloth", 2, picks(TRY, FG, TRY)),
+    ("letter_seed1", "letter", 1, picks(FG, FG, PUNT)),
+    ("letter_seed2", "letter", 2, picks(TRY, TRY, PUNT)),
+    ("untrained", "untrained", None, picks(TRY, TRY, TRY)),
+]
+
+
+class DesignTests(unittest.TestCase):
+    """Batch 3: the same worked example, with designs in place of conditions."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.results, cls.checks = cr.compare_designs(made_up_table(), made_up_rows(), DESIGN_RUNS)
+
+    def test_designs_are_means_over_their_seeds(self):
+        designs = self.results["designs"]
+        self.assertEqual(list(designs), ["unsloth", "letter", "untrained"])  # the report's order
+        self.assertAlmostEqual(designs["letter"]["mean over seeds"]["points given up"], 1.5)
+        self.assertAlmostEqual(designs["unsloth"]["mean over seeds"]["points given up"], 1 / 6)
+        self.assertEqual(designs["untrained"]["seeds"], [None])
+        self.assertEqual(self.results["runs"]["untrained"]["design"], "untrained")
+
+    def test_the_differences_that_apply(self):
+        self.assertAlmostEqual(self.results["letter minus unsloth"]["all plays"]["difference"], 4 / 3)
+        self.assertIn("untrained minus letter", self.results)
+        self.assertNotIn("frozen minus unsloth", self.results)  # no frozen-model runs here
+        self.assertEqual(self.results["other ways of choosing"][sc.COACHES]["plays"], 2)
+
+    def test_an_unknown_design_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "unknown designs"):
+            cr.compare_designs(made_up_table(), made_up_rows(), DESIGN_RUNS + [("condA_seed1", "A", 1, picks(FG, FG, FG))])
+
+    def test_the_design_plot_is_written(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "points.png"
+            cr.plot_points(json.loads(json.dumps(self.results)), path)
+            self.assertGreater(path.stat().st_size, 1000)
+
+
 class GuardTests(unittest.TestCase):
     def test_parse_run(self):
         self.assertEqual(cr.parse_run("condA_seed3407=x/p.jsonl"), ("condA_seed3407", "A", 3407, "x/p.jsonl"))
-        for bad in ("condC_seed1=x", "condA_seed1", "condA=x", "condA_seed1="):
+        self.assertEqual(cr.parse_run("letter_seed3408=p"), ("letter_seed3408", "letter", 3408, "p"))
+        self.assertEqual(cr.parse_run("unsloth_seed3407=p"), ("unsloth_seed3407", "unsloth", 3407, "p"))
+        self.assertEqual(cr.parse_run("untrained=p"), ("untrained", "untrained", None, "p"))
+        for bad in ("condC_seed1=x", "condA_seed1", "condA=x", "condA_seed1=", "letter=x", "untrained_seed1=x",
+                    "frozen_seed1="):
             with self.assertRaises(ValueError):
                 cr.parse_run(bad)
 
