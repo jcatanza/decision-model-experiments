@@ -56,6 +56,15 @@ DESIGN_NAMES = {
     "frozen": "The frozen model with a one-layer head",
     "untrained": "The letter design, untrained",
 }
+# The calibration plot's panel titles. Four panels sit side by side, so each title must stay short:
+# the full names above ran into each other in batch 3's first plot.
+DESIGN_PANELS = {
+    "unsloth": "Unsloth's model, seeds pooled",
+    "letter": "Letter design with LoRA, seeds pooled",
+    "frozen": "Frozen model, one-layer head, seeds pooled",
+    "untrained": "Letter design, untrained (one model)",
+}
+PANEL_TITLE_LIMIT = 45
 DESIGN_DIFFERENCES = (("letter", "unsloth"), ("frozen", "unsloth"), ("frozen", "letter"), ("untrained", "letter"))
 
 
@@ -300,7 +309,10 @@ def main(argv=None):
     (out / "comparison.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     plot_points(results, out / "points.png")
     order = [group for group in names if group in checks]
-    panels = [(names[g] + ", seeds pooled", checks[g][0], checks[g][1]) for g in order]
+    if designs:
+        panels = [(DESIGN_PANELS[g], checks[g][0], checks[g][1]) for g in order]
+    else:
+        panels = [(names[g] + ", seeds pooled", checks[g][0], checks[g][1]) for g in order]
     cal.plot_calibration(panels, out / "calibration.png", title, labels=rr.PLOT_LABELS)
     groups_key = "designs" if designs else "conditions"
     print(json.dumps({
