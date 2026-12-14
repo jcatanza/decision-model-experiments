@@ -35,6 +35,16 @@ def check_runs(runs):
     return names
 
 
+def check_rate(rate):
+    """Stop unless the hourly rate is a number above 0; every cost in the run depends on it."""
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not rate > 0:
+        raise ValueError(
+            f"CU_PER_HOUR holds {rate!r}, not a rate. Type the rate Colab shows for the card into the "
+            "first code cell's box, and press Run all again."
+        )
+    return rate
+
+
 def check_same_plays(rows_by_condition):
     """Stop unless every condition's rows hold the same plays, split, options, gold answers and
     training orders, in the same order: only the state text may differ."""

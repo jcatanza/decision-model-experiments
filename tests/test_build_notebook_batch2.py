@@ -57,7 +57,7 @@ class BuiltNotebookTests(unittest.TestCase):
 
     def test_settings_name_the_runs_and_both_rows_files(self):
         for mode, nb in self.notebooks.items():
-            settings = sources(nb)[0]
+            settings = cell(nb, "MODE = ")
             self.assertIn(f'MODE = "{mode}"', settings)
             self.assertIn(f"RUNS = {json.dumps([list(run) for run in br.RUNS[mode]])}", settings)
             self.assertIn(json.dumps({"A": ZA, "B": ZB}), settings)
@@ -83,7 +83,7 @@ class BuiltNotebookTests(unittest.TestCase):
             self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
 
     def test_four_more_packages_are_pinned_and_installed_at_their_pins(self):
-        pins = sources(self.notebooks["full"])[1]
+        pins = cell(self.notebooks["full"], "PINNED_VERSIONS = ")
         self.assertIn(json.dumps(b2.PINNED_VERSIONS), pins)
         for name, version in (("bitsandbytes", "0.51.0"), ("torchvision", "0.23.0"), ("triton", "3.4.0"), ("torchao", "0.18.0")):
             self.assertEqual(b2.PINNED_VERSIONS[name], version)
@@ -141,14 +141,46 @@ class BuiltNotebookTests(unittest.TestCase):
             self.assertIn("compute-unit balance", "".join(nb["cells"][-2]["source"]))
 
     def test_trial_and_full_differ_only_in_the_settings_and_intro(self):
-        self.assertEqual(sources(self.notebooks["trial"])[1:], sources(self.notebooks["full"])[1:])
+        trial, full = sources(self.notebooks["trial"]), sources(self.notebooks["full"])
+        self.assertEqual(trial[:1] + trial[2:], full[:1] + full[2:])
+
+    L4 = "NVIDIA L4, 550.54.15, 23034 MiB\n"
+
+    def inputs_and_settings(self, rate="0.0", balance="0.0"):
+        nb = b2.build("trial", ZA, ZB)
+        inputs = sources(nb)[0]
+        self.assertEqual(inputs, b2.INPUTS)
+        inputs = inputs.replace("CU_PER_HOUR = 0.0", f"CU_PER_HOUR = {rate}", 1)
+        inputs = inputs.replace("COMPUTE_UNITS_AT_START = 0.0", f"COMPUTE_UNITS_AT_START = {balance}", 1)
+        return inputs + "\n" + cell(nb, "MODE = ")
+
+    def test_the_two_numbers_are_colab_form_fields_in_the_first_code_cell(self):
+        for nb in self.notebooks.values():
+            first = sources(nb)[0]
+            self.assertIn('CU_PER_HOUR = 0.0  # @param {type:"number"}', first)
+            self.assertIn('COMPUTE_UNITS_AT_START = 0.0  # @param {type:"number"}', first)
+            self.assertNotRegex(cell(nb, "MODE = "), r"(?m)^(CU_PER_HOUR|COMPUTE_UNITS_AT_START) = ")
 
     def test_settings_cell_runs_and_names_the_batch_folder(self):
-        text = sources(b2.build("trial", ZA, ZB))[0].replace("CU_PER_HOUR = None", "CU_PER_HOUR = 2.73", 1)
-        namespace = run_settings(text, fake_nvidia_smi("NVIDIA L4, 550.54.15, 23034 MiB\n"))
+        namespace = run_settings(self.inputs_and_settings("2.73", "578.64"), fake_nvidia_smi(self.L4))
         self.assertTrue(namespace["OUT_DIR"].startswith(b2.DRIVE_FOLDER + "/trial_"))
         self.assertEqual(namespace["RUNS"], [["A", 3407], ["B", 3408]])
         self.assertEqual(namespace["ROWS_SHA256"], {"A": ZA, "B": ZB})
+        self.assertEqual((namespace["CU_PER_HOUR"], namespace["COMPUTE_UNITS_AT_START"]), (2.73, 578.64))
+
+    def test_a_missing_or_wrong_rate_stops_the_run_at_once(self):
+        for rate in ("0.0", "-1", "None", "'2.73'", "True"):
+            with self.assertRaisesRegex(ValueError, "CU_PER_HOUR holds"):
+                run_settings(self.inputs_and_settings(rate), fake_nvidia_smi(self.L4))
+        namespace = run_settings(self.inputs_and_settings("2.73", "0.0"), fake_nvidia_smi(self.L4))
+        self.assertIsNone(namespace["COMPUTE_UNITS_AT_START"])  # an empty balance is noted, not fatal
+
+    def test_step_two_checks_the_rate_again(self):
+        self.assertIn("br.check_rate(CU_PER_HOUR)", cell(self.notebooks["full"], "2 mount Drive"))
+        self.assertEqual(br.check_rate(2.73), 2.73)
+        for bad in (None, 0, -2.0, "2.73", True):
+            with self.assertRaises(ValueError):
+                br.check_rate(bad)
 
 
 class CommittedNotebookTests(unittest.TestCase):
@@ -318,7 +350,7 @@ class FakeSampler:
 
 
 class FakeRunTests(unittest.TestCase):
-    def run_cells(self, mode, fail_on_call=None):
+    def run_cells(self, mode, fail_on_call=None, rate=2.73):
         nb = b2.build(mode, ZA, ZB)
         cells = [cell(nb, "5 read the rows and define one run"), cell(nb, "RESULTS = []"),
                  cell(nb, "7 gather the batch's metrics")]
@@ -336,7 +368,7 @@ class FakeRunTests(unittest.TestCase):
         namespace = {
             "MODE": mode, "RUNS": [list(run) for run in br.RUNS[mode]], "ROWS_PATHS": paths, "ROWS_SHA256": shas,
             "OUT_DIR": str(out_dir), "MODEL_DIR": "/nowhere", "START": now - 300, "SETUP_END": now - 10,
-            "CU_PER_HOUR": 2.73, "USD_PER_CU": 0.10, "COMPUTE_UNITS_AT_START": 500.0,
+            "CU_PER_HOUR": rate, "USD_PER_CU": 0.10, "COMPUTE_UNITS_AT_START": 500.0,
             "CARD_NAME": "NVIDIA L4", "CARD_MEMORY": "23034 MiB", "DRIVER_VERSION": "550.54.15",
             "MAX_SEQ_LENGTH": 2048, "LOAD_IN_4BIT": True, "LORA_R": 16, "LORA_ALPHA": 16, "LORA_DROPOUT": 0,
             "BATCH_SIZE": 8, "GRADIENT_ACCUMULATION_STEPS": 4, "WARMUP_STEPS": 10, "LEARNING_RATE": 2e-4,
@@ -360,7 +392,7 @@ class FakeRunTests(unittest.TestCase):
             try:
                 for index, text in enumerate(cells):
                     exec(compile(text, f"step {5 + index}", "exec"), namespace)
-            except RuntimeError as caught:
+            except (RuntimeError, TypeError) as caught:
                 error = caught
         return out_dir, namespace, released, error
 
@@ -409,6 +441,19 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(json.loads((out_dir / "condA_seed3407" / "finished.json").read_text())["status"], "ok")
         self.assertFalse((out_dir / "condB_seed3408" / "finished.json").exists())
         self.assertFalse((out_dir / "batch_metrics.json").exists())
+        self.assertEqual(released, [True])
+
+    def test_a_failure_while_gathering_metrics_keeps_the_runs_work(self):
+        """The full run of 14 December 2026: no rate reached the run, and the metrics failed."""
+        out_dir, _, released, error = self.run_cells("full", rate=None)
+        self.assertIsInstance(error, TypeError)
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "6 train and score condA_seed3407"))
+        run = out_dir / "condA_seed3407"
+        self.assertEqual(len((run / "predictions.jsonl").read_text().splitlines()), 24)
+        self.assertTrue((run / "train_log.csv").exists())
+        self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
+        self.assertFalse((run / "finished.json").exists())
         self.assertEqual(released, [True])
 
 
