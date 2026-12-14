@@ -60,8 +60,10 @@ RUNS = {
     ),
 }
 # The frozen-model layer's shrinkage strengths. A 5-fold cross-check within the training games
-# picks one; the held-out plays never take part.
-HEAD_STRENGTHS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
+# picks one; the held-out plays never take part. The trial of 14 December 2026 picked 1.0, the top
+# of the first range (1e-4 to 1.0), with the cross-check loss still falling, so the range now runs
+# to 1,000; the result says when the pick sits at either end.
+HEAD_STRENGTHS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0)
 HEAD_FOLDS = 5
 HEAD_ITERATIONS = 200
 TRIAL_HEAD_TRAIN_PLAYS = 200  # the trial trains the layer on this many training plays
@@ -649,6 +651,7 @@ def train_frozen_layer(features, allowed, gold, games, seed, strengths=HEAD_STRE
     return {
         "weight": weight.cpu(), "bias": bias.cpu(), "mean": mean.cpu(), "std": std.cpu(),
         "strength": best,
+        "strength at an end of the range": best in (min(strengths), max(strengths)),
         "cross-check loss by strength": {f"{s:g}": v for s, v in by_strength.items()},
         "folds": folds,
     }
@@ -669,6 +672,7 @@ def layer_record(layer):
         "mean": layer["mean"].tolist(),
         "std": layer["std"].tolist(),
         "strength": layer["strength"],
+        "strength at an end of the range": layer["strength at an end of the range"],
         "cross-check loss by strength": layer["cross-check loss by strength"],
         "folds": layer["folds"],
     }

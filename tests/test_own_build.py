@@ -287,6 +287,11 @@ class TorchTests(unittest.TestCase):
         games = [f"g{i // 5}" for i in range(150)]
         layer = ob.train_frozen_layer(features, allowed, gold, games, seed=4, iterations=50)
         self.assertIn(layer["strength"], ob.HEAD_STRENGTHS)
+        self.assertEqual(layer["strength at an end of the range"],
+                         layer["strength"] in (min(ob.HEAD_STRENGTHS), max(ob.HEAD_STRENGTHS)))
+        edge = ob.train_frozen_layer(features, allowed, gold, games, seed=4, strengths=(1e-4, 1e-3), iterations=50)
+        self.assertTrue(edge["strength at an end of the range"])  # two values: any pick is at an end
+        self.assertEqual(ob.HEAD_STRENGTHS[-1], 1000.0)
         self.assertEqual(set(layer["cross-check loss by strength"]), {f"{s:g}" for s in ob.HEAD_STRENGTHS})
         scores = ob.layer_scores(layer, features)
         right = sum(max(range(3), key=row.__getitem__) == k for row, k in zip(scores, gold))
