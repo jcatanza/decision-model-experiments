@@ -83,6 +83,7 @@ def run_2025(args, start, started):
 
     paths = cal.check_files(args.data_dir)
     published, reader = cal.read_published(paths["pre_computed_go_boost.rds"])
+    published = cal.drop_held_out(published)
     components = pd.read_csv(paths["components_2025.csv"])
     pbp = pd.read_parquet(paths["pbp2025.parquet"], columns=cal.PBP_COLUMNS)
 
@@ -162,7 +163,9 @@ def parse_args(argv=None):
         "--data-dir", default=str(ROOT / "data"),
         help="folder holding pre_computed_go_boost.rds, pbp2025.parquet and components_2025.csv",
     )
-    ap.add_argument("--published", help="nfl4th's published file; by default the one in --data-dir")
+    ap.add_argument(
+        "--published", help="nfl4th's published file, for 2014 to 2024; by default the one in --data-dir"
+    )
     ap.add_argument("--pbp-dir", help="folder of play_by_play_<season>.parquet, for 2014 to 2024")
     ap.add_argument("--games", help="games.csv, the schedule with final scores, for 2014 to 2024")
     ap.add_argument("--n-boot", type=int, default=cal.N_BOOT, help="redraws of whole games")
@@ -177,6 +180,8 @@ def parse_args(argv=None):
         missing = [f"--{k.replace('_', '-')}" for k in ("pbp_dir", "games") if not getattr(args, k)]
         if missing:
             ap.error(f"seasons before {cal.SEASON} need {' and '.join(missing)}")
+    if args.seasons == [cal.SEASON] and args.published:
+        ap.error(f"--published is for seasons before {cal.SEASON}; the {cal.SEASON} run reads it from --data-dir")
     if args.n_boot < 1:
         ap.error("--n-boot must be at least 1")
     return args
@@ -232,16 +237,17 @@ def run_seasons(args, start, started):
     for s in args.seasons:
         pbp = pd.read_parquet(files[f"play_by_play_{s}.parquet"], columns=cal.PBP_COLUMNS)
         plays[s], counts[s] = cal.training_plays(published, None, pbp, season=s)
-    pooled, per_season = cal.season_checks(plays, n_boot=args.n_boot)
+    # The cross-checks run before the redraws: a broken games.csv stops the run in seconds.
     every = pd.concat([plays[s] for s in args.seasons], ignore_index=True)
     earlier = cal.compare_with_earlier_study(counts, plays)
     games_counts, games_differ = cal.compare_with_games(every, games)
     dropped = cal.not_offered(every)
+    pooled, per_season = cal.season_checks(plays, n_boot=args.n_boot)
     run = season_run_record(start, started, reader, args.runtime_type, args.n_boot)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    label = cal.season_span(args.seasons).replace(" to ", "_")
+    label = cal.season_label(args.seasons)
     name = args.name or default_name(out, label, started)
     parts = (pooled, per_season, counts, earlier, games_counts, games_differ, dropped, fingerprints, run)
     # The tables are saved first, so that a plotting failure cannot lose them.

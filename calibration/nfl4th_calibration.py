@@ -414,7 +414,8 @@ def compare_with_games(plays, games):
 
     A team counts as the same when games.csv gives a moved team's old abbreviation (MOVED_TEAMS).
     Returns counts and the games that still differ or are missing from games.csv. It reports
-    differences; it never stops, and it never changes a result.
+    differences and never changes a result. It stops only on a broken input: two plays of one
+    game, or two rows of games.csv for one game, that disagree.
     """
     import numpy as np
 
@@ -443,6 +444,7 @@ def compare_with_games(plays, games):
         "with any other team difference": int((found & team_differs).sum()),
     }
     differs = missing | (found & (score_differs | team_differs))
+    counts["differing in any other way, each game once"] = int(differs.sum())
     return counts, m[differs].drop(columns="_merge").reset_index(drop=True)
 
 
@@ -898,7 +900,8 @@ def plot_calibration(panels, path, title, note=None, biggest=None, labels=None, 
     else:
         rows = -(-n // columns)
         fig = plt.figure(figsize=(4.3 * columns, 5.3 * rows), dpi=150, facecolor=c["surface"])
-        outer = fig.add_gridspec(rows, columns, hspace=0.3, wspace=0.3, top=0.95)
+        # About 1.15 inches above the grid for the figure title and the first row's two headings.
+        outer = fig.add_gridspec(rows, columns, hspace=0.3, wspace=0.3, top=1 - 1.15 / (5.3 * rows))
         cells = []
         for i in range(n):
             inner = outer[i // columns, i % columns].subgridspec(2, 1, height_ratios=[4.2, 1], hspace=0.1)
@@ -1089,8 +1092,21 @@ FILE_ROLES = {
 
 
 def season_span(seasons):
+    """"2014 to 2024" for seasons without a gap; otherwise each season, as in "2016 and 2019"."""
     seasons = sorted(seasons)
-    return f"{seasons[0]} to {seasons[-1]}" if len(seasons) > 1 else str(seasons[0])
+    if len(seasons) == 1:
+        return str(seasons[0])
+    if seasons[-1] - seasons[0] == len(seasons) - 1:
+        return f"{seasons[0]} to {seasons[-1]}"
+    return _join([str(s) for s in seasons])
+
+
+def season_label(seasons):
+    """The seasons for a file name: "2014_2024" without a gap; otherwise "2016_2019" lists each one."""
+    seasons = sorted(seasons)
+    if len(seasons) > 1 and seasons[-1] - seasons[0] == len(seasons) - 1:
+        return f"{seasons[0]}_{seasons[-1]}"
+    return "_".join(str(s) for s in seasons)
 
 
 def side_of_zero(s):
@@ -1182,8 +1198,13 @@ def season_findings(pooled, per_season, earlier, games_counts, dropped):
         a: v["summary"] for a, v in pooled["by action"].items()
         if v["summary"]["games"] >= MIN_GAMES and side_of_zero(v["summary"]) != "across"
     }
+    rest = [a for a in pooled["by action"] if a not in off]
+    few = [ACTION_PLURALS[a] for a in rest if pooled["by action"][a]["summary"]["games"] < MIN_GAMES]
     if not off:
-        text = "No action's 95% range lies wholly above or below zero."
+        text = (
+            "No action's 95% range lies wholly above or below zero." if not few
+            else "No judged action's 95% range lies wholly above or below zero."
+        )
     else:
         parts = [
             f"On the {v['plays']:,} {ACTION_PLURALS[a]}, the difference is {_difference_text(v)}. "
@@ -1191,12 +1212,10 @@ def season_findings(pooled, per_season, earlier, games_counts, dropped):
             "often than nfl4th said."
             for a, v in off.items()
         ]
-        rest = [a for a in pooled["by action"] if a not in off]
-        few = [ACTION_PLURALS[a] for a in rest if pooled["by action"][a]["summary"]["games"] < MIN_GAMES]
         zero = [ACTION_PLURALS[a] for a in rest if ACTION_PLURALS[a] not in few]
         text = " ".join(parts)
         text += f" On the {_join(zero)}, the range includes zero." if zero else ""
-        text += f" The {_join(few)} come from too few games to judge." if few else ""
+    text += f" The {_join(few)} come from too few games to judge." if few else ""
     out.append(f"**By the action taken.** {text}")
 
     judged = [y for y in seasons if per_season[y]["summary"]["games"] >= MIN_GAMES]
@@ -1276,7 +1295,7 @@ def season_findings(pooled, per_season, earlier, games_counts, dropped):
             f" In {moved:,} games it gives a moved team's old abbreviation ({names}). "
             "The play-by-play uses the new one."
         )
-    other = g["with a different final score"] + g["with any other team difference"] + g["missing from games.csv"]
+    other = g["differing in any other way, each game once"]
     text += " No other difference turned up." if other == 0 else f" {other:,} games differ in another way; a table lists them."
     out.append(f"**The game results.** {text}")
 
@@ -1288,12 +1307,12 @@ def season_findings(pooled, per_season, earlier, games_counts, dropped):
         )
         out.append(
             f"**Left out.** On {n} {'play' if n == 1 else 'plays'}, the team chose an action that "
-            f"nfl4th did not offer, so the check has no win probability to test. "
+            f"nfl4th did not offer, so nfl4th gave no win probability for it. "
             f"{'It is' if n == 1 else 'They are'} {named}."
         )
     out.append(
         "**Not checked.** We did not check which of these seasons nfl4th's models learned from. "
-        "A season a model learned from tests it less strictly than a new season."
+        "A season a model learned from checks it less strictly than a new season."
     )
     return out
 
@@ -1310,7 +1329,7 @@ SEASON_HOW_TO_READ = [
     "The calibration error is the mean distance of the dots from the diagonal, in percentage "
     "points, with each group weighted by its plays.",
     "The first plot pools every season, then splits the plays by the action taken. The second "
-    "gives each season its own panel and its own dot sizes.",
+    "gives each season its own panel. All panels share one dot scale.",
 ]
 
 

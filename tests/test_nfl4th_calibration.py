@@ -476,6 +476,13 @@ class TestEarlierSeasons(unittest.TestCase):
         self.assertEqual(counts["with a different final score"], 1)
         self.assertEqual(counts["with any other team difference"], 1)
         self.assertEqual(sorted(differ.game_id), [E1, E2])
+        self.assertEqual(counts["differing in any other way, each game once"], 2)
+        both = self.games.copy()  # one game with a different score and a different team counts once
+        both.loc[0, "home_score"] = 20
+        both.loc[0, "home_team"] = "NO"
+        counts, differ = cal.compare_with_games(self.plays, both)
+        self.assertEqual(counts["differing in any other way, each game once"], 1)
+        self.assertEqual(len(differ), 1)
         counts, differ = cal.compare_with_games(self.plays, self.games.iloc[[0]])
         self.assertEqual(counts["missing from games.csv"], 1)
         self.assertEqual(differ.game_id.tolist(), [E2])
@@ -504,6 +511,13 @@ class TestEarlierSeasons(unittest.TestCase):
         self.assertEqual(cal.side_of_zero(dict(base, **{"range low": 0.001})), "above")
         self.assertEqual(cal.season_span([2016, 2014, 2015]), "2014 to 2016")
         self.assertEqual(cal.season_span([2019]), "2019")
+        # A gap is listed, never shown as an unbroken span (code review, 14 Dec).
+        self.assertEqual(cal.season_span([2019, 2016]), "2016 and 2019")
+        self.assertEqual(cal.season_span([2014, 2015, 2017]), "2014, 2015 and 2017")
+        self.assertEqual(cal.season_label(list(range(2014, 2025))), "2014_2024")
+        self.assertEqual(cal.season_label([2019, 2016]), "2016_2019")
+        self.assertEqual(cal.season_label([2014, 2015, 2017]), "2014_2015_2017")
+        self.assertEqual(cal.season_label([2019]), "2019")
 
     def test_check_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -555,6 +569,8 @@ class TestEarlierSeasons(unittest.TestCase):
         self.assertIn("No 2026 play was used", text)
         self.assertIn("## What we found", text)
         self.assertIn("too few games to judge", text)  # two games a season, four in all
+        by_action = next(line for line in text.split("\n") if line.startswith("- **By the action taken.**"))
+        self.assertIn("come from too few games to judge", by_action)  # said even when no range is judged
         self.assertIn("The counts differ from the earlier study's in 2014", text)
         self.assertIn("](m.png)", text)
         self.assertIn("| 2014 to 2015, pooled |", text)
