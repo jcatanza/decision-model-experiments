@@ -18,7 +18,9 @@ choose nothing. No language model runs, and no 2026 play is read.
         --rows-b runs/batch2/rows_2025_condB.jsonl --out <folder>
 
 fits batch 3's one-layer numbers (the 4B model's last layer on Condition B) the same way, to check
-that the laptop's fitting reproduces batch 3's frozen model.
+that the laptop's fitting reproduces batch 3's frozen model. A run's own head for that layer gets
+the same check, which tests the recording too. If a fit on batch 3's 651 held-out plays misses
+0.177 by more than 0.005, the command says to stop and ask, and exits with status 1.
 
 It writes comparison.json, each head's held-out predictions in heads/, points_by_layer.png and,
 for a run, cost_against_quality.png. CodeCarbon, if installed, estimates the fitting's energy into
@@ -46,7 +48,8 @@ from decision_model import scorer as sc  # noqa: E402
 SEED = 3407  # deals the training games into the cross-check's folds
 BATCH3_LAYER = ("4B", "B", 32)  # batch 3's features.pt: the 4B model's last layer, Condition B
 BATCH3_POINTS = 0.177  # batch 3's frozen model on the 651 held-out plays
-REPRODUCTION_TOLERANCE = 0.005
+BATCH3_HELD_OUT_PLAYS = 651
+REPRODUCTION_TOLERANCE = 0.005  # the plan, sections 4 and 8: a bigger miss stops the batch
 # Condition B's rows file that batch 3 read (runs/batch2/rows_2025_condB.jsonl). Its features.pt
 # has no recorded fingerprint, so the comparison records the one the laptop reads.
 BATCH3_ROWS_SHA256 = "f1d0af31cc5df86cbd3214f43de508f5d41940718c8bb4b9690a88323509c95b"
@@ -409,15 +412,26 @@ def fitting_record(heads, wall, processor, codecarbon, reason):
 
 
 def reproduction_record(heads):
-    """Batch 3's frozen model against the laptop's fit of the same numbers."""
-    head = heads[0]
+    """Batch 3's frozen model against the laptop's fit of the layer batch 3 read (the 4B model's
+    last layer on Condition B), from batch 3's features.pt or from a batch 4 run; None if no head
+    reads that layer. Only a fit scored on batch 3's 651 held-out plays can be compared, so a
+    trial's record says it is not comparable."""
+    found = [head for head in heads if (head["model"], head["condition"], head["layer"]) == BATCH3_LAYER]
+    if not found:
+        return None
+    head = found[0]
     gap = head["points given up"] - BATCH3_POINTS
+    comparable = head["held-out plays"] == BATCH3_HELD_OUT_PLAYS
     return {
+        "head": head["head"],
         "batch 3's points given up": BATCH3_POINTS,
         "laptop's points given up": head["points given up"],
         "difference": gap,
         "tolerance": REPRODUCTION_TOLERANCE,
+        "held-out plays": head["held-out plays"],
+        "comparable: batch 3's 651 held-out plays": comparable,
         "within the tolerance": abs(gap) <= REPRODUCTION_TOLERANCE,
+        "the plan says stop and ask": comparable and abs(gap) > REPRODUCTION_TOLERANCE,
         "strength picked": head["strength"],
     }
 
@@ -460,12 +474,14 @@ def main(argv=None):
     codecarbon = None
     if tracker is not None:
         codecarbon, reason = stop_codecarbon(tracker)
+    reproduction = reproduction_record(heads)
+    if reproduction is not None and args.features_pt:
+        reproduction["features file SHA-256"] = sc.sha256_of(args.features_pt)
     comparison = compare(
         heads, table, rows_sha256=rows_sha256, fitting=fitting_record(heads, wall, processor, codecarbon, reason),
         untrained=untrained_scores(args.run, rows_by_condition, table) if args.run else None,
         costs=run_costs(args.run) if args.run else None,
-        reproduction=None if args.run else {**reproduction_record(heads),
-                                            "features file SHA-256": sc.sha256_of(args.features_pt)},
+        reproduction=reproduction,
     )
     rm.write_json(out / "comparison.json", comparison)
     plot_layers(comparison, out / "points_by_layer.png")
@@ -474,6 +490,10 @@ def main(argv=None):
     print(json.dumps({k: comparison[k] for k in ("best layer by the cross-check", "fitting")}, indent=1))
     if "batch 3 reproduction" in comparison:
         print(json.dumps(comparison["batch 3 reproduction"], indent=1))
+        if comparison["batch 3 reproduction"]["the plan says stop and ask"]:
+            print(f"STOP: the 4B model's last layer on Condition B misses batch 3's {BATCH3_POINTS} by more than "
+                  f"{REPRODUCTION_TOLERANCE}; the plan says stop and ask Joseph.")
+            return 1
     return 0
 
 

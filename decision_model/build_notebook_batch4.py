@@ -1,6 +1,7 @@
 """Build batch 4's two Colab notebooks: the frozen model's numbers at three sizes and eight layers.
 
-    python3 -I decision_model/build_notebook_batch4.py --rows-sha256-a <hex> --rows-sha256-b <hex> [--out <folder>]
+    python3 -I decision_model/build_notebook_batch4.py --rows-sha256-a <hex> --rows-sha256-b <hex> \\
+        [--units-spent-before <compute units>] [--out <folder>]
 
 writes decision_model_batch4_trial.ipynb and decision_model_batch4_full.ipynb, by default into
 decision_model/notebooks/. For Qwen3.5 at 0.8, 4 and 9 billion weights in turn, each notebook
@@ -34,9 +35,10 @@ MODULES = ("unsloth_rows.py", "run_metrics.py", "batch_runs.py", "own_build.py",
 MODES = bn.MODES
 DRIVE_FOLDER = "/content/drive/MyDrive/decision-model-experiments/batch4"
 # Batch 3's pins, and NVML's Python library at an exact version: CodeCarbon 3.3.3 asks for
-# nvidia-ml-py with no version, and the energy counter reads through it. 13.620.70 was the newest
-# release when batch 3's full run installed CodeCarbon on 14 December 2026 at 09:04 UTC.
-NVIDIA_ML_PY = "13.620.70"
+# nvidia-ml-py with no version, and the energy counter reads through it. 13.615.71 is the version
+# every earlier run installed, as each run's versions.json records, batch 3's full run of
+# 14 December 2026 at 09:04 UTC among them.
+NVIDIA_ML_PY = "13.615.71"
 PINNED_VERSIONS = b3.PINNED_VERSIONS | {"nvidia-ml-py": NVIDIA_ML_PY}
 swap = b2.swap
 
@@ -68,6 +70,8 @@ Claude has already put both rows files in Google Drive, in `MyDrive/decision-mod
 
 It makes a new folder, `MyDrive/decision-model-experiments/batch4/__MODE___<UTC date and time>UTC`, with one subfolder per model, such as `qwen3.5-0.8b`. Each model's subfolder holds `download.json` (every file's bytes and SHA-256), `calls.jsonl` (one line per forward pass), `metrics.json`, its own `finished.json`, and a folder per condition, `condA` and `condB`. Each condition's folder holds one `layerNN.npy` file of 32-bit numbers per recorded layer, `index.json` (the plays in order and each file's SHA-256) and `predictions_untrained.jsonl`, the untrained letter design's probabilities. The main folder holds `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. A failure stops the notebook; the models that finished keep their results. After a failure the notebook writes `finished.json` and then releases the runtime. After a good run, the last cell releases it.
 
+The batch's cap is 6 compute units. Before every phase and every forward pass, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches 6, it stops, writes `finished.json` with "failed" and releases the runtime.
+
 The notebook checks the rows files' SHA-256 fingerprints and installs pinned versions. It refuses any model file that is Python code, checks every model file against Hugging Face's listing at the pinned revision (and the 4B model's against batch 3's pins), and records every file's SHA-256. It stops at the first difference.
 
 `decision_model/build_notebook_batch4.py` builds this notebook from the cells of batches 1 to 3 and from `decision_model/layer_record.py`, `decision_model/own_build.py`, `decision_model/unsloth_rows.py`, `decision_model/run_metrics.py` and `decision_model/batch_runs.py`. Edit those files, not this notebook."""
@@ -82,10 +86,22 @@ BATCH_SIZE = {lr.BATCH_SIZE}  # plays per forward pass while recording
 TRIAL_TRAIN_PLAYS = {lr.TRIAL_TRAIN_PLAYS}  # the trial reads this many training plays, and the 50 trial plays
 LATENCY_PLAYS = {lr.LATENCY_PLAYS}  # held-out plays read one at a time per model and condition
 WARMUP_CALLS = {lr.WARMUP_CALLS}  # calls before the latency timing's timed ones
-IDLE_SECONDS = {lr.IDLE_SECONDS}  # the card at rest before each model loads"""
+IDLE_SECONDS = {lr.IDLE_SECONDS}  # the card at rest before each model loads
+# The batch's cap (the plan, sections 6 and 8): the run stops before the batch's compute units, those
+# spent before this run plus this run's, reach it. The builder sets the units spent before.
+COMPUTE_UNIT_CAP = {lr.COMPUTE_UNIT_CAP}
+COMPUTE_UNITS_SPENT_BEFORE = __SPENT_BEFORE__"""
 
 
-def settings_text(mode, sha256_a, sha256_b):
+def check_spent_before(value):
+    """The compute units the batch spent before this run: a number from 0 up to below the cap."""
+    value = float(value)
+    if not 0 <= value < lr.COMPUTE_UNIT_CAP:
+        raise ValueError(f"the units spent before must be from 0 up to below the cap of {lr.COMPUTE_UNIT_CAP:g}, not {value}")
+    return value
+
+
+def settings_text(mode, sha256_a, sha256_b, spent_before=0.0):
     text = bn.SETTINGS
     text = swap(
         text,
@@ -157,6 +173,7 @@ OUT_ROOT = "{DRIVE_FOLDER}\"""",
     return (
         text.replace("__MODE__", json.dumps(mode))
         .replace("__ROWS_SHA256__", json.dumps({"A": sha256_a, "B": sha256_b}))
+        .replace("__SPENT_BEFORE__", repr(check_spent_before(spent_before)))
     )
 
 
@@ -272,6 +289,16 @@ PLAYS = {
 print(json.dumps(PLAYS))
 ROWS_END = time.time()
 ENERGY_AT_ROWS_END = ENERGY["counter"].read()
+
+
+def within_cap():
+    \"\"\"Stop the run before the batch reaches its cap in compute units; run before every phase
+    and every call.\"\"\"
+    return lr.check_cap(START, CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP)
+
+
+print(f"compute units so far, with {COMPUTE_UNITS_SPENT_BEFORE:g} spent before this run: {within_cap():.2f} "
+      f"of the batch's cap of {COMPUTE_UNIT_CAP:g}")
 
 
 def kernels_available():
@@ -390,7 +417,8 @@ def one_model(key):
     model_dir = f"{MODELS_ROOT}/{name}"
     counter = ENERGY["counter"]
     not_recorded, codecarbon, calls = dict(NOT_RECORDED), {}, []
-    phases = lr.Phases(counter, reset_peak=torch.cuda.reset_peak_memory_stats, read_peak=torch.cuda.max_memory_allocated)
+    phases = lr.Phases(counter, reset_peak=torch.cuda.reset_peak_memory_stats, read_peak=torch.cuda.max_memory_allocated,
+                       guard=within_cap)
     allocated_at_start = fresh_card()
 
     def phase(label):
@@ -429,7 +457,7 @@ def one_model(key):
         with phase(f"record_cond{condition}"):
             numbers, scores, recorded, difference = lr.record_plays(
                 model, ids[condition], KEYS, pad_id, letter_ids, layers, batch_size=BATCH_SIZE, counter=counter,
-                phase="recording", model_key=key, condition=condition, memory=card_memory,
+                phase="recording", model_key=key, condition=condition, memory=card_memory, guard=within_cap,
             )
         calls += recorded
         reading_check[f"Condition {condition}, every batch: last layer against the output layer's input"] = difference
@@ -445,12 +473,14 @@ def one_model(key):
             calls += lr.latency_timing(
                 model, [ids[condition][i] for i in LATENCY], [KEYS[i] for i in LATENCY], pad_id, letter_ids, layers,
                 warmup=WARMUP_CALLS, counter=counter, model_key=key, condition=condition, memory=card_memory,
+                guard=within_cap,
             )
     del model
     fresh_card()
     shutil.rmtree(model_dir, ignore_errors=True)  # frees the disk for the next model
 
     lr.add_trace_energy(calls, SAMPLER.samples)
+    lr.add_call_costs(calls, CU_PER_HOUR, USD_PER_CU)
     lr.write_calls(run_dir / "calls.jsonl", calls)
     lr.write_trace(Path(OUT_DIR) / "power_trace.csv", SAMPLER.samples)
     idle["card_watts, power trace mean"] = lr.trace_watts(SAMPLER.samples, idle["start"], idle["end"])
@@ -517,16 +547,22 @@ print(json.dumps({key: BATCH_METRICS[key] for key in ("seconds", "card_energy", 
 print("saved to", out)"""
 
 
-def build(mode, sha256_a, sha256_b):
+def build(mode, sha256_a, sha256_b, spent_before=0.0):
+    """One notebook. spent_before is the compute units the batch spent before this run, such as
+    the trial's when the full notebook is rebuilt after it."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
     sha256_a, sha256_b = bn.check_sha256(sha256_a), bn.check_sha256(sha256_b)
-    intro = INTRO.replace("__TITLE__", mode).replace("__WHAT__", WHAT_IT_DOES[mode]).replace("__MODE__", mode)
+    spent_before = check_spent_before(spent_before)
+    intro = (
+        INTRO.replace("__TITLE__", mode).replace("__WHAT__", WHAT_IT_DOES[mode]).replace("__MODE__", mode)
+        .replace("__SPENT_BEFORE__", f"{spent_before:g}")
+    )
     return {
         "cells": [
             bn.markdown(intro),
             bn.code(b2.INPUTS),
-            bn.code(settings_text(mode, sha256_a, sha256_b)),
+            bn.code(settings_text(mode, sha256_a, sha256_b, spent_before)),
             bn.code(pins_text()),
             *[bn.code(bn.module_cell_text(name)) for name in MODULES],
             bn.code(GUARD_SETUP + bn.guarded("2 mount Drive and check the rows files", MOUNT)),
@@ -552,15 +588,20 @@ def main(argv=None):
     parser.add_argument("--rows-sha256-a", required=True, help="Condition A's rows file SHA-256")
     parser.add_argument("--rows-sha256-b", required=True, help="Condition B's rows file SHA-256")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the two notebooks")
+    parser.add_argument(
+        "--units-spent-before", type=float, default=0.0,
+        help="compute units the batch spent before these runs, such as the trial's for the full run (default 0)",
+    )
     args = parser.parse_args(argv)
     try:
         shas = bn.check_sha256(args.rows_sha256_a), bn.check_sha256(args.rows_sha256_b)
+        spent_before = check_spent_before(args.units_spent_before)
     except ValueError as error:
         parser.error(str(error))
     args.out.mkdir(parents=True, exist_ok=True)
     for mode in MODES:
         path = args.out / notebook_name(mode)
-        path.write_text(bn.text_of(build(mode, *shas)), encoding="utf-8")
+        path.write_text(bn.text_of(build(mode, *shas, spent_before)), encoding="utf-8")
         print("wrote", path)
     return 0
 

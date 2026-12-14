@@ -192,7 +192,18 @@ class CommittedNotebookTests(unittest.TestCase):
         for mode in b4.MODES:
             saved = (b4.DEFAULT_OUT / b4.notebook_name(mode)).read_text()
             found = re.search(r'ROWS_SHA256 = \{\\"A\\": \\"([0-9a-f]{64})\\", \\"B\\": \\"([0-9a-f]{64})\\"\}', saved)
-            self.assertEqual(saved, bn.text_of(b4.build(mode, *found.groups())), "run decision_model/build_notebook_batch4.py")
+            spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
+            self.assertEqual(saved, bn.text_of(b4.build(mode, *found.groups(), spent)),
+                             "run decision_model/build_notebook_batch4.py")
+
+    def test_the_settings_carry_the_batch_s_cap_and_the_units_spent_before(self):
+        settings = cell(b4.build("full", ZA, ZB, 0.75), "MODE = ")
+        self.assertIn("COMPUTE_UNIT_CAP = 6.0\n", settings)
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.75\n", settings)
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.0\n", cell(b4.build("trial", ZA, ZB), "MODE = "))
+        for bad in (-0.1, 6.0, 7):
+            with self.assertRaises(ValueError):
+                b4.build("full", ZA, ZB, bad)
 
 
 # ----------------------------------------------------------------------------- a fake run
@@ -284,7 +295,8 @@ def working_folder(path):
 
 @unittest.skipUnless(HAS_TORCH, "torch is not installed")
 class FakeRunTests(unittest.TestCase):
-    def run_cells(self, mode, nvml=None, fail_on=None, python_file=False, rows_2026=False):
+    def run_cells(self, mode, nvml=None, fail_on=None, python_file=False, rows_2026=False, spent_before=None,
+                  cap_check=None):
         import torch
 
         torch.manual_seed(0)
@@ -351,12 +363,15 @@ class FakeRunTests(unittest.TestCase):
             "start_tracker": lambda phase, name, run_dir, not_recorded: None,
             "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
         })
+        if spent_before is not None:
+            namespace["COMPUTE_UNITS_SPENT_BEFORE"] = spent_before
         if not nvml:
             self.assertTrue(namespace["ENERGY"]["counter"].available)
         smi = fake_nvidia_smi("CUDA Version: 12.8\n")
         error = None
         cuda = torch.cuda
         with swapped_modules({"huggingface_hub": hub, "google": google, "google.colab": colab}), \
+                mock.patch.object(lr, "check_cap", cap_check or lr.check_cap), \
                 mock.patch.dict(lr.MODELS, TINY_MODELS), mock.patch.object(ob, "load_model", fake_load), \
                 mock.patch.object(cuda, "empty_cache", lambda: None), \
                 mock.patch.object(cuda, "reset_peak_memory_stats", lambda: None), \
@@ -418,8 +433,10 @@ class FakeRunTests(unittest.TestCase):
                 self.assertEqual(c["word pieces, total"], sum(c["word_pieces"]))
                 self.assertLessEqual(c["start_unix"], c["end_unix"])
                 for field in ("card_energy_mj_start", "card_energy_mj, counter", "card_energy_j, power trace",
-                              "card_allocated_bytes, torch", "card_used_bytes, nvml"):
+                              "card_allocated_bytes, torch", "card_used_bytes, nvml", "co2_g, card", "co2 from"):
                     self.assertIn(field, c)
+                self.assertAlmostEqual(c["compute_units"], c["seconds"] / 3600 * 2.73)  # the rate typed in the test
+                self.assertAlmostEqual(c["usd"], c["compute_units"] * 0.10)
         self.assertEqual(by_condition["A"]["play_keys"], by_condition["B"]["play_keys"])
         metrics = json.loads((run / "metrics.json").read_text())
         self.assertEqual(set(metrics["phases"]), {
@@ -534,6 +551,50 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(downloads, [])
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "4 read the rows and define the recording")
 
+    def test_the_cap_is_checked_before_every_phase_and_every_call(self):
+        seen = []
+        real = lr.check_cap
+
+        def spy(*args, **kwargs):
+            seen.append(kwargs)
+            return real(*args, **kwargs)
+
+        out_dir, _, released, _, _, error = self.run_cells("trial", cap_check=spy)
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        phases = sum(len(json.loads((out_dir / lr.model_folder(k) / "metrics.json").read_text())["phases"])
+                     for k in lr.MODEL_ORDER)
+        calls = sum(len(self.lines(out_dir / lr.model_folder(k) / "calls.jsonl")) for k in lr.MODEL_ORDER)
+        self.assertEqual(len(seen), 1 + phases + calls)  # once as the recording is defined, then every phase and call
+        self.assertTrue(all(k == {"spent_before": 0.0, "cap": 6.0} for k in seen))
+
+    def test_a_batch_already_at_its_cap_stops_before_any_model(self):
+        # 300 seconds at 2.73 units an hour is 0.23 units; with 5.9 spent before, the batch is past 6.
+        out_dir, _, released, _, downloads, error = self.run_cells("trial", spent_before=5.9)
+        self.assertIn("cap of 6", str(error))
+        self.assertEqual(downloads, [])
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "4 read the rows and define the recording"))
+        self.assertEqual(released, [True])
+
+    def test_reaching_the_cap_mid_model_stops_the_run_and_releases_the_runtime(self):
+        seen = []
+
+        def cap_at_the_twentieth_check(*args, **kwargs):
+            seen.append(1)
+            if len(seen) == 20:
+                raise RuntimeError("made-up: the batch reaches its cap of 6")
+            return 1.0
+
+        out_dir, _, released, _, downloads, error = self.run_cells("trial", cap_check=cap_at_the_twentieth_check)
+        self.assertIn("cap of 6", str(error))
+        self.assertEqual(len(seen), 20)
+        self.assertEqual(downloads, [(lr.MODELS["0.8B"]["repo"], lr.MODELS["0.8B"]["revision"])])
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "5 record qwen3.5-0.8b"))
+        self.assertFalse((out_dir / "qwen3.5-0.8b" / "finished.json").exists())
+        self.assertEqual(released, [True])
+
 
 class CommandLineTests(unittest.TestCase):
     def test_it_writes_both_notebooks_and_refuses_a_bad_fingerprint(self):
@@ -548,6 +609,21 @@ class CommandLineTests(unittest.TestCase):
             bad = subprocess.run([sys.executable, "-I", script, "--rows-sha256-a", "1234", "--rows-sha256-b", "CD" * 32,
                                   "--out", name], capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
+
+    def test_the_units_spent_before_go_into_both_notebooks_and_must_be_under_the_cap(self):
+        script = str(ROOT / "decision_model" / "build_notebook_batch4.py")
+        shas = ["--rows-sha256-a", "AB" * 32, "--rows-sha256-b", "CD" * 32]
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "0.62", "--out", name],
+                                capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            for mode in b4.MODES:
+                self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.62", (Path(name) / b4.notebook_name(mode)).read_text())
+        with tempfile.TemporaryDirectory() as name:
+            bad = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "6", "--out", name],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertEqual(list(Path(name).iterdir()), [])
 
 
 if __name__ == "__main__":
