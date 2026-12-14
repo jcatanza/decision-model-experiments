@@ -459,7 +459,10 @@ def frozen(name, run_dir, times, data, not_recorded, codecarbon, seed):
     )
     times["train_end"] = time.time()
     stop_tracker(tracker, "training", codecarbon, not_recorded)
-    data["layer"] = {key: layer[key] for key in ("strength", "cross-check loss by strength", "folds")}
+    data["layer"] = {
+        key: layer[key]
+        for key in ("strength", "strength at an end of the range", "cross-check loss by strength", "folds")
+    }
     data["decision seconds and energy"] = (
         "Each decision needs the model's forward pass, timed and measured in the untrained run, then "
         "this layer. seconds below add the two; this run's own energy covers only the layer, so add "
