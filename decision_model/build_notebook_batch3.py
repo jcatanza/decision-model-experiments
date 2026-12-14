@@ -44,7 +44,6 @@ PINNED_VERSIONS = {
     "tokenizers": "0.22.2",
     "huggingface-hub": "1.33.0",
     "safetensors": "0.8.0",
-    "torchao": "0.18.0",
     "codecarbon": "3.3.3",
 }
 swap = b2.swap
@@ -201,6 +200,16 @@ _TRACKERS = b2.INSTALL[b2.INSTALL.index("# CodeCarbon is a second opinion on ene
 _TRACKERS = swap(_TRACKERS, 'project_name=f"decision_model_batch2_', 'project_name=f"decision_model_batch3_')
 _HELPERS = bn.INSTALL[: bn.INSTALL.index("# The guide's install")]
 
+# What loading, training and scoring import. transformers.modeling_utils pulls in every quantizer,
+# which is where the trial of 14 December 2026 failed.
+IMPORT_CHECK = (
+    "import torch, accelerate, bitsandbytes, peft, transformers; "
+    "import transformers.modeling_utils; "
+    "from transformers import AutoConfig, AutoTokenizer, BitsAndBytesConfig; "
+    "from transformers.models.qwen3_5 import modeling_qwen3_5; "
+    "from peft import LoraConfig, get_peft_model"
+)
+
 INSTALL = _HELPERS + """# Our own build's install: the Hugging Face libraries at the versions batch 2 installed, and no
 # Unsloth. uv installs into this notebook's own Python.
 P = PINNED_VERSIONS
@@ -213,19 +222,28 @@ run_command([
     )],
     keep("numpy"), keep("pillow"),
 ])
-# Batch 2's torchao, without its dependencies, so that a newer torchao on Colab cannot break peft.
-run_command(["uv", "pip", "install", "--python", sys.executable, "-q", "--no-deps", f"torchao=={P['torchao']}"])
+# No torchao: this build never uses it, and transformers imports any torchao it finds when it loads
+# a model. In the trial of 14 December 2026, torchao 0.18.0 needed a newer torch than 2.8.0
+# (torch.nn.functional.ScalingType) and stopped the model's loading.
+run_command(["uv", "pip", "uninstall", "--python", sys.executable, "-q", "torchao"], check=False)
 importlib.invalidate_caches()
 
 PACKAGES = rm.package_versions()
 problems = rm.check_versions(PACKAGES, PINNED_VERSIONS)
 if any(name.startswith("unsloth") for name in PACKAGES):
     problems.append("an Unsloth package is installed; batch 3 uses no Unsloth code")
+if "torchao" in PACKAGES:
+    problems.append(f"torchao {PACKAGES['torchao']} is still installed; batch 3 removes it")
 if problems:
     raise RuntimeError("The installed versions differ from the pins:\\n" + "\\n".join(problems))
 print("installed:", {name: PACKAGES.get(rm.normalized(name)) for name in PINNED_VERSIONS})
+# Import what loading the model needs, in a separate Python, so an import that fails stops the
+# notebook here, before the model's 9 GB download.
+IMPORT_CHECK = __IMPORT_CHECK__
+run_command([sys.executable, "-c", IMPORT_CHECK])
+print("the libraries import cleanly")
 
-""" + _TRACKERS
+""".replace("__IMPORT_CHECK__", repr(IMPORT_CHECK)) + _TRACKERS
 
 DOWNLOAD = b2.DOWNLOAD
 

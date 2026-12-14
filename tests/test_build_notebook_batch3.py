@@ -90,6 +90,16 @@ class BuiltNotebookTests(unittest.TestCase):
         install = cell(self.notebooks["full"], "3 install the pinned packages")
         self.assertIn("rm.check_versions(PACKAGES, PINNED_VERSIONS)", install)
         self.assertIn("an Unsloth package is installed", install)
+        # The trial of 14 December 2026: torchao 0.18.0 needs a newer torch and broke the model's loading.
+        self.assertNotIn("torchao", b3.PINNED_VERSIONS)
+        self.assertIn('"uninstall", "--python", sys.executable, "-q", "torchao"', install)
+        self.assertIn("is still installed; batch 3 removes it", install)
+        self.assertNotIn("__IMPORT_CHECK__", install)
+        self.assertIn(f"IMPORT_CHECK = {b3.IMPORT_CHECK!r}", install)
+        self.assertLess(install.index("IMPORT_CHECK"), install.index("def start_tracker"))
+        self.assertIn("import transformers.modeling_utils", b3.IMPORT_CHECK)
+        self.assertIn("from transformers.models.qwen3_5 import modeling_qwen3_5", b3.IMPORT_CHECK)
+        compile(b3.IMPORT_CHECK, "import check", "exec")
         pins = cell(self.notebooks["full"], "PINNED_VERSIONS = ")
         self.assertIn(json.dumps(b3.PINNED_VERSIONS), pins)
         for name in ("torch", "transformers", "peft", "accelerate", "bitsandbytes"):
