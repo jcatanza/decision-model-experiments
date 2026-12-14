@@ -351,6 +351,216 @@ class TestFiles(unittest.TestCase):
         self.assertIn("R could not read", str(caught.exception))
 
 
+E1, E2 = "2014_01_SD_ARI", "2014_02_STL_TB"
+
+
+def earlier_tables():
+    """Made-up 2014 plays, with no success chances. Three of the five 2014 plays are selected.
+
+    The play-by-play names the moved teams by their new abbreviations (LAC, LA), as the real
+    files do; the made-up games.csv keeps the old ones (SD, STL).
+    """
+    published = pd.DataFrame(
+        [
+            # game, play, go_boost, go_wp, punt_wp, fg_wp
+            (E1, 1, 0.0, 0.60, 0.50, 0.54),  # selected: LAC tries
+            (E1, 2, 0.0, 0.30, NAN, 0.33),  # selected: ARI kicks
+            (E1, 3, 0.0, 0.97, 0.90, 0.80),  # nearly decided
+            (E2, 1, 0.0, 0.40, 0.41, NAN),  # try and punt only
+            (E2, 2, 0.0, 0.50, 0.45, 0.40),  # selected: TB punts; it would fail the 2025 rule
+            ("2026_01_EEE_FFF", 1, 0.0, 0.5, 0.4, 0.3),  # held out
+        ],
+        columns=["game_id", "play_id", "go_boost", "go_wp", "punt_wp", "fg_wp"],
+    )
+    # E1: ARI (home) lost 17 to 18; E2: TB (home) lost 17 to 19.
+    pbp = pd.DataFrame(
+        [
+            (E1, 1.0, 4, "run", 1.0, 0.0, 0.0, None, None, "LAC", "ARI", "LAC", 17, 18, -1),
+            (E1, 2.0, 4, "field_goal", 0.0, 0.0, 0.0, None, "made", "ARI", "ARI", "LAC", 17, 18, -1),
+            (E1, 3.0, 4, "punt", 0.0, 0.0, 0.0, None, None, "LAC", "ARI", "LAC", 17, 18, -1),
+            (E2, 1.0, 4, "punt", 0.0, 0.0, 0.0, None, None, "LA", "TB", "LA", 17, 19, -2),
+            (E2, 2.0, 4, "punt", 0.0, 0.0, 0.0, None, None, "TB", "TB", "LA", 17, 19, -2),
+        ],
+        columns=cal.PBP_COLUMNS,
+    )
+    games = pd.DataFrame(
+        [(E1, 2014, "ARI", "SD", 17, 18), (E2, 2014, "TB", "STL", 17, 19), ("2026_01_EEE_FFF", 2026, "FFF", "EEE", 3, 0)],
+        columns=cal.GAMES_COLUMNS,
+    )
+    return published, pbp, games
+
+
+class TestEarlierSeasons(unittest.TestCase):
+    def setUp(self):
+        self.published, self.pbp, self.games = earlier_tables()
+        self.plays, self.counts = cal.training_plays(self.published, None, self.pbp, season=2014)
+
+    def test_drop_held_out(self):
+        kept = cal.drop_held_out(self.published)
+        self.assertEqual(len(kept), 5)
+        self.assertFalse(kept.game_id.str.startswith("2026").any())
+        self.assertEqual(len(cal.drop_held_out(self.games)), 2)
+
+    def test_a_held_out_season_stops_the_run(self):
+        for season in (cal.HELD_OUT_SEASON, cal.HELD_OUT_SEASON + 1):
+            with self.assertRaises(ValueError):
+                cal.training_plays(self.published, None, self.pbp, season=season)
+
+    def test_the_rule_without_success_chances(self):
+        self.assertEqual(
+            self.counts,
+            {
+                "published 2014 plays": 5,
+                "not nearly decided": 4,
+                "and offering two or three actions (selected plays)": 3,
+            },
+        )
+        self.assertEqual(sorted(zip(self.plays.game_id, self.plays.play_id)), [(E1, 1), (E1, 2), (E2, 2)])
+        self.assertTrue(self.plays.first_down_prob.isna().all())
+
+    def test_the_2025_rule_is_unchanged(self):
+        # the made-up 2025 tables still lose play E for its missing success chance
+        plays, counts = made_up_plays()
+        self.assertEqual(list(counts.values()), [6, 5, 4, 3])
+
+    def test_win_rows_on_an_earlier_season(self):
+        rows, counts = cal.win_rows(self.plays)
+        got = dict(zip(zip(rows.game_id, rows.play_id), zip(rows.predicted, rows.outcome)))
+        self.assertEqual(got[(E1, 1)], (0.60, 1.0))  # LAC tried and won 18 to 17
+        self.assertEqual(got[(E1, 2)], (0.33, 0.0))  # ARI kicked and lost
+        self.assertEqual(got[(E2, 2)], (0.45, 0.0))  # TB punted and lost
+        self.assertEqual(counts["checked"], 3)
+
+    def test_the_success_check_refuses_plays_without_success_chances(self):
+        with self.assertRaises(ValueError):
+            cal.run_checks(self.plays, n_boot=20)
+
+    def test_win_check_gives_run_checks_numbers(self):
+        plays, _ = made_up_plays()
+        both = cal.run_checks(plays, n_boot=50)["win"]
+        alone = cal.win_check(plays, n_boot=50)
+        self.assertEqual(both["summary"], alone["summary"])
+        self.assertEqual(both["bins"], alone["bins"])
+        self.assertEqual(both["by action"], alone["by action"])
+
+    def test_season_checks_pool_whole_games(self):
+        other = self.plays.assign(game_id=self.plays.game_id.str.replace("2014", "2015", n=1))
+        pooled, per_season = cal.season_checks({2014: self.plays, 2015: other}, n_boot=50)
+        self.assertEqual(pooled["summary"]["plays"], 6)
+        self.assertEqual(pooled["summary"]["games"], 4)
+        self.assertEqual(sorted(per_season), [2014, 2015])
+        self.assertEqual(per_season[2014]["summary"]["games"], 2)
+        self.assertEqual(per_season[2014]["summary"], per_season[2015]["summary"])  # same plays, same seed
+
+    def test_compare_with_earlier_study(self):
+        mine = cal.compare_with_earlier_study({2014: self.counts}, {2014: self.plays}, {2014: (5, 3, 2)})
+        self.assertEqual(mine, [{"season": 2014, "here": (5, 3, 2), "earlier study": (5, 3, 2), "same": True}])
+        off = cal.compare_with_earlier_study({2014: self.counts}, {2014: self.plays}, {2014: (5, 4, 2)})
+        self.assertFalse(off[0]["same"])
+        none = cal.compare_with_earlier_study({2014: self.counts}, {2014: self.plays}, {})
+        self.assertIsNone(none[0]["earlier study"])
+
+    def test_moved_teams_are_the_same_teams(self):
+        counts, differ = cal.compare_with_games(self.plays, self.games)
+        self.assertEqual(counts["games"], 2)
+        self.assertEqual(counts["with the same final score in both files"], 2)
+        self.assertEqual(counts["with a moved team's old abbreviation in games.csv"], 2)
+        self.assertEqual(counts["with any other team difference"], 0)
+        self.assertEqual(len(differ), 0)
+
+    def test_a_different_score_or_team_or_missing_game_is_reported(self):
+        games = self.games.copy()
+        games.loc[0, "home_score"] = 20
+        games.loc[1, "home_team"] = "NO"
+        counts, differ = cal.compare_with_games(self.plays, games)
+        self.assertEqual(counts["with a different final score"], 1)
+        self.assertEqual(counts["with any other team difference"], 1)
+        self.assertEqual(sorted(differ.game_id), [E1, E2])
+        counts, differ = cal.compare_with_games(self.plays, self.games.iloc[[0]])
+        self.assertEqual(counts["missing from games.csv"], 1)
+        self.assertEqual(differ.game_id.tolist(), [E2])
+
+    def test_two_final_scores_for_one_game_stop_the_run(self):
+        plays = self.plays.copy()
+        plays.loc[plays.game_id == E1, "home_score"] = [17, 21]
+        with self.assertRaises(ValueError):
+            cal.final_scores(plays)
+
+    def test_not_offered(self):
+        plays = self.plays.copy()
+        plays.loc[(plays.game_id == E1) & (plays.play_id == 2), "action_taken"] = cal.PUNT  # no punt_wp
+        got = cal.not_offered(plays)
+        self.assertEqual(list(zip(got.game_id, got.play_id, got.action_taken)), [(E1, 2, cal.PUNT)])
+        self.assertEqual(cal.win_rows(plays)[1]["action taken but not offered by nfl4th"], 1)
+
+    def test_small_helpers(self):
+        self.assertEqual(cal._pp_fine(-0.0004), "-0.04")
+        self.assertEqual(cal._pp_fine(0.012), "+1.2")
+        self.assertAlmostEqual(cal.chance_of_misses(11, 1), 1 - 0.95**11)
+        self.assertAlmostEqual(cal.chance_of_misses(11, 0), 1.0)
+        base = {"range low": -0.01, "range high": 0.01}
+        self.assertEqual(cal.side_of_zero(base), "across")
+        self.assertEqual(cal.side_of_zero(dict(base, **{"range high": -0.001})), "below")
+        self.assertEqual(cal.side_of_zero(dict(base, **{"range low": 0.001})), "above")
+        self.assertEqual(cal.season_span([2016, 2014, 2015]), "2014 to 2016")
+        self.assertEqual(cal.season_span([2019]), "2019")
+
+    def test_check_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a = Path(tmp, "a.txt")
+            a.write_text("hello")
+            want = {"a.txt": cal.sha256_of(a)}
+            self.assertEqual(cal.check_paths({"a.txt": a}, want), want)
+            for paths, expected in (
+                ({"a.txt": a}, {"a.txt": "0" * 64}),  # wrong fingerprint
+                ({"a.txt": Path(tmp, "gone.txt")}, want),  # missing file
+                ({"b.txt": a}, want),  # no recorded fingerprint
+            ):
+                with self.assertRaises(ValueError):
+                    cal.check_paths(paths, expected)
+
+    def test_every_earlier_season_has_a_recorded_fingerprint_and_count(self):
+        for season in cal.EARLIER_SEASONS:
+            self.assertIn(f"play_by_play_{season}.parquet", cal.EARLIER_SHA256)
+            self.assertIn(season, cal.EARLIER_STUDY_COUNTS)
+        self.assertNotIn(f"play_by_play_{cal.HELD_OUT_SEASON}.parquet", cal.EARLIER_SHA256)
+
+    def test_report_and_plots(self):
+        other = self.plays.assign(game_id=self.plays.game_id.str.replace("2014", "2015", n=1))
+        plays = {2014: self.plays, 2015: other}
+        counts = {2014: self.counts, 2015: {k.replace("2014", "2015"): v for k, v in self.counts.items()}}
+        pooled, per_season = cal.season_checks(plays, n_boot=50)
+        earlier = cal.compare_with_earlier_study(counts, plays)  # the real counts: they differ
+        games = pd.concat([self.games, self.games.assign(game_id=self.games.game_id.str.replace("2014", "2015", n=1))])
+        games_counts, games_differ = cal.compare_with_games(pd.concat(plays.values()), games)
+        dropped = cal.not_offered(pd.concat(plays.values()))
+        files = {"pre_computed_go_boost.rds": "a" * 64}
+        run = {"started_utc": "2026-12-14 12:00"}
+        main, by_season = cal.season_panels(pooled, per_season)
+        self.assertEqual([p[0] for p in by_season], ["2014", "2015"])
+        with tempfile.TemporaryDirectory() as tmp:
+            figures = {
+                "main": cal.plot_calibration(main, Path(tmp, "m.png"), "made-up", note="MADE-UP DATA"),
+                "by season": cal.plot_calibration(
+                    main[:3], Path(tmp, "s.png"), "made-up", note="MADE-UP DATA", columns=2
+                ),
+            }
+            self.assertEqual(Path(tmp, "s.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        text = cal.report_seasons(
+            pooled, per_season, counts, earlier, games_counts, games_differ, dropped, files, run,
+            figures, byline="A made-up byline.",
+        )
+        self.assertIn("2014 to 2015", text.split("\n")[0])
+        self.assertIn("A made-up byline.", text)
+        self.assertIn("No 2026 play was used", text)
+        self.assertIn("## What we found", text)
+        self.assertIn("too few games to judge", text)  # two games a season, four in all
+        self.assertIn("The counts differ from the earlier study's in 2014", text)
+        self.assertIn("](m.png)", text)
+        self.assertIn("| 2014 to 2015, pooled |", text)
+        self.assertNotIn("going for it", text)
+
+
 class TestNotebook(unittest.TestCase):
     def test_the_notebook_matches_the_module(self):
         saved = bn.NOTEBOOK.read_text()
