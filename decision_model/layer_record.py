@@ -74,6 +74,9 @@ IDLE_SECONDS = 30
 HIDDEN_CHECK_TOLERANCE = 1e-3
 LICENSE = "apache-2.0"
 OUTPUT_TOKENS = "zero: the model reads each prompt and writes no text"
+# The batch's cap in compute units (the plan of 14 December 2026, sections 6 and 8). A run checks
+# it before every phase and every call, and stops before the batch would pass it.
+COMPUTE_UNIT_CAP = 6.0
 # What each hidden_states index holds in transformers' output (output_hidden_states=True), as the
 # notebook's reading check confirms on the card: index 0 is the word-piece embeddings, the input
 # of layer 1; index k, for k from 1 to L - 1, is the output of layer k; index L, the last, is the
@@ -97,6 +100,19 @@ def layers_to_record(n_layers, count=LAYERS_PER_MODEL):
 def model_folder(key):
     """The run's subfolder for one model, such as qwen3.5-0.8b."""
     return f"qwen3.5-{key.lower()}"
+
+
+def check_cap(start, cu_per_hour, *, spent_before=0.0, cap=COMPUTE_UNIT_CAP, clock=time.time):
+    """The batch's compute units so far: those spent before this run, plus this run's hours since
+    start times the rate. Stops the run (RuntimeError) once they reach the cap; the notebook's guard
+    then writes finished.json "failed" and releases the runtime."""
+    units = spent_before + rm.compute_units(clock() - start, cu_per_hour)
+    if units >= cap:
+        raise RuntimeError(
+            f"The batch has used {units:.2f} compute units ({spent_before:.2f} before this run), which "
+            f"reaches its cap of {cap:g}. The run stops here; ask Joseph before spending more."
+        )
+    return units
 
 
 def check_models(models=MODELS, order=MODEL_ORDER):
@@ -351,16 +367,20 @@ def idle_power(seconds, counter, sleep=time.sleep, clock=time.time):
 class Phases:
     """Each phase's start and end, the energy counter at both, and the card's memory peak.
 
-    reset_peak() runs as a phase starts; read_peak() as it ends, giving the peak bytes."""
+    guard() runs before a phase starts, and may stop the run (the cost cap). reset_peak() runs as a
+    phase starts; read_peak() as it ends, giving the peak bytes."""
 
-    def __init__(self, counter, reset_peak=None, read_peak=None, clock=time.time):
+    def __init__(self, counter, reset_peak=None, read_peak=None, clock=time.time, guard=None):
         self.counter, self.reset_peak, self.read_peak, self.clock = counter, reset_peak, read_peak, clock
+        self.guard = guard
         self.records = {}
 
     @contextlib.contextmanager
     def phase(self, name):
         if name in self.records:
             raise ValueError(f"the phase {name!r} ran twice")
+        if self.guard is not None:
+            self.guard()
         if self.reset_peak is not None:
             self.reset_peak()
         record = {"start": self.clock(), "card_energy_mj_start": self.counter.read()}
@@ -482,13 +502,14 @@ def check_layers(model, batch_ids, pad_id, letter_ids, layers):
 
 
 def record_plays(model, ids, keys, pad_id, letter_ids, layers, *, batch_size, counter, phase, model_key,
-                 condition, memory=None):
+                 condition, memory=None, guard=None):
     """Read every play in batches of batch_size, one forward pass per batch.
 
     Returns ({layer: plays x hidden float32 tensor}, plays x 3 letter scores, one record per call,
     and the largest difference between the last layer and the output layer's input in any call).
     A call's seconds run from the card's synchronization before the pass to the copy of its
-    numbers to the processor; the energy counter is read just outside that window."""
+    numbers to the processor; the energy counter is read just outside that window. guard() runs
+    before every call, outside its timing, and may stop the run (the cost cap)."""
     import torch
 
     device = ob._device(model)
@@ -498,6 +519,8 @@ def record_plays(model, ids, keys, pad_id, letter_ids, layers, *, batch_size, co
     with torch.no_grad(), ob._bfloat16(device):
         for number, start in enumerate(range(0, len(ids), batch_size), start=1):
             batch = ids[start:start + batch_size]
+            if guard is not None:
+                guard()
             ob._sync(device)
             energy_start = counter.read()
             start_unix, began = time.time(), time.perf_counter()
@@ -532,17 +555,18 @@ def record_plays(model, ids, keys, pad_id, letter_ids, layers, *, batch_size, co
     return numbers, torch.cat(scores), calls, largest_difference
 
 
-def latency_timing(model, ids, keys, pad_id, letter_ids, layers, *, warmup, counter, model_key, condition, memory=None):
+def latency_timing(model, ids, keys, pad_id, letter_ids, layers, *, warmup, counter, model_key, condition, memory=None,
+                   guard=None):
     """warmup calls on the first plays, then every play alone, as one decision is made. Returns the
     call records: phase "warm-up" for the first, "latency" for the timed plays."""
     count = min(warmup, len(ids))
     _, _, warm, _ = record_plays(
         model, ids[:count], keys[:count], pad_id, letter_ids, layers, batch_size=1, counter=counter,
-        phase="warm-up", model_key=model_key, condition=condition, memory=memory,
+        phase="warm-up", model_key=model_key, condition=condition, memory=memory, guard=guard,
     )
     _, _, timed, _ = record_plays(
         model, ids, keys, pad_id, letter_ids, layers, batch_size=1, counter=counter,
-        phase="latency", model_key=model_key, condition=condition, memory=memory,
+        phase="latency", model_key=model_key, condition=condition, memory=memory, guard=guard,
     )
     return warm + timed
 
@@ -552,6 +576,20 @@ def add_trace_energy(calls, samples):
     is missing. Over a fraction of a second the once-a-second trace is a rough estimate."""
     for call in calls:
         call["card_energy_j, power trace"] = rm.integrate_joules(samples, "card_watts", call["start_unix"], call["end_unix"])
+    return calls
+
+
+def add_call_costs(calls, cu_per_hour, usd_per_cu):
+    """Each call's cost and CO2: compute units and USD from its seconds at the rate typed, and grams
+    of CO2-equivalent from its card energy (the counter's, or the power trace's when the counter is
+    out). Run it after add_trace_energy."""
+    for call in calls:
+        counter_mj = call.get("card_energy_mj, counter")
+        card_j = counter_mj / 1000 if counter_mj is not None else call.get("card_energy_j, power trace")
+        call["compute_units"] = rm.compute_units(call["seconds"], cu_per_hour)
+        call["usd"] = rm.cost_usd(call["seconds"], cu_per_hour, usd_per_cu)
+        call["co2_g, card"] = None if card_j is None else rm.co2_grams(card_j / 3600)
+        call["co2 from"] = None if card_j is None else ("the counter" if counter_mj is not None else "the power trace")
     return calls
 
 

@@ -234,6 +234,24 @@ class FitterTests(unittest.TestCase):
         self.assertEqual(record["strength picked"], comparison["heads"][0]["strength"])
         self.assertTrue((out / "points_by_layer.png").is_file())
 
+    def test_a_run_s_4b_last_layer_on_condition_b_checks_batch3_s_reproduction(self):
+        run = self.make_run(models=("4B",), layers=(SIGNAL_LAYER, 32))
+        args = ["--run", str(run), "--rows-a", self.rows_paths["A"], "--rows-b", self.rows_paths["B"]]
+        heldout = sum(r["split"] == "heldout" for r in self.rows["B"])
+        # These made-up rows hold fewer held-out plays than batch 3's 651: recorded, not comparable.
+        self.assertEqual(self.run_main([*args, "--out", str(self.folder / "a")]), 0)
+        record = json.loads((self.folder / "a" / "comparison.json").read_text())["batch 3 reproduction"]
+        self.assertEqual(record["head"], "qwen3.5-4b_condB_layer32")
+        self.assertEqual(record["held-out plays"], heldout)
+        self.assertFalse(record["comparable: batch 3's 651 held-out plays"])
+        self.assertFalse(record["the plan says stop and ask"])
+        # On as many plays as batch 3 scored, a miss by more than 0.005 stops the command.
+        with mock.patch.object(ff, "BATCH3_HELD_OUT_PLAYS", heldout), mock.patch.object(ff, "BATCH3_POINTS", 50.0):
+            self.assertEqual(self.run_main([*args, "--out", str(self.folder / "b")]), 1)
+        record = json.loads((self.folder / "b" / "comparison.json").read_text())["batch 3 reproduction"]
+        self.assertTrue(record["the plan says stop and ask"])
+        self.assertFalse(record["within the tolerance"])
+
 
 if __name__ == "__main__":
     unittest.main()

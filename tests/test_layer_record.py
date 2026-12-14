@@ -231,6 +231,56 @@ class ReadingsTests(unittest.TestCase):
             with phases.phase("load"):
                 pass
 
+    def test_the_cap_check_runs_before_each_phase_and_can_stop_it(self):
+        counter = lr.EnergyCounter(nvml=FakeNvml())
+        checks, resets = [], []
+
+        def guard():
+            checks.append(1)
+            if len(checks) == 2:
+                raise RuntimeError("made-up: the cap")
+
+        phases = lr.Phases(counter, reset_peak=lambda: resets.append(1), guard=guard)
+        with phases.phase("download"):
+            pass
+        with self.assertRaisesRegex(RuntimeError, "the cap"):
+            with phases.phase("load"):
+                self.fail("a phase past the cap must not start")
+        self.assertEqual((len(checks), len(resets)), (2, 1))
+        self.assertEqual(set(phases.records), {"download"})
+
+
+class CapTests(unittest.TestCase):
+    def test_the_run_stops_when_the_batch_reaches_its_cap(self):
+        self.assertEqual(lr.COMPUTE_UNIT_CAP, 6.0)  # the plan of 14 December 2026, section 6
+        # One hour at 2.73 units an hour, after 0.5 units spent before: 3.23 units, under the cap.
+        self.assertAlmostEqual(lr.check_cap(0.0, 2.73, spent_before=0.5, clock=lambda: 3600.0), 3.23)
+        # Two hours at the same rate, after 0.6 units: 6.06 units, past the cap.
+        with self.assertRaisesRegex(RuntimeError, r"6\.06 compute units \(0\.60 before this run\).*cap of 6"):
+            lr.check_cap(0.0, 2.73, spent_before=0.6, clock=lambda: 7200.0)
+        with self.assertRaisesRegex(RuntimeError, "cap of 1"):
+            lr.check_cap(0.0, 2.73, cap=1.0, clock=lambda: 3600.0)
+
+
+class CallCostTests(unittest.TestCase):
+    def test_each_call_gets_its_cost_and_co2(self):
+        calls = [
+            {"seconds": 0.5, "card_energy_mj, counter": 36_000, "card_energy_j, power trace": 40.0},
+            {"seconds": 0.5, "card_energy_mj, counter": None, "card_energy_j, power trace": 36.0},
+            {"seconds": 0.5, "card_energy_mj, counter": None, "card_energy_j, power trace": None},
+        ]
+        lr.add_call_costs(calls, 3.6, 0.10)
+        for call in calls:
+            self.assertAlmostEqual(call["compute_units"], 0.0005)  # 0.5 s at 3.6 units an hour
+            self.assertAlmostEqual(call["usd"], 0.00005)
+        # 36 J is 0.01 Wh, so 0.00384 g at 384 g per kWh, from the counter first, else the trace.
+        self.assertAlmostEqual(calls[0]["co2_g, card"], 0.00384)
+        self.assertEqual(calls[0]["co2 from"], "the counter")
+        self.assertAlmostEqual(calls[1]["co2_g, card"], 0.00384)
+        self.assertEqual(calls[1]["co2 from"], "the power trace")
+        self.assertIsNone(calls[2]["co2_g, card"])
+        self.assertIsNone(calls[2]["co2 from"])
+
 
 class SumsTests(unittest.TestCase):
     def calls(self):
