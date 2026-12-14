@@ -16,8 +16,9 @@ The five checks:
    staged files (exported from the git index into a temporary folder, so
    unstaged edits and untracked files cannot change the result), with the
    newest pandas already in the uv cache:
-       uvx --offline --with pandas --with numpy --with matplotlib \\
+       uvx --offline --with pandas --with numpy --with matplotlib --with torch \\
            python -I -m unittest discover -s tests
+   torch runs batch 3's tests on a tiny made-up network; without it they skip.
 2. tests (pandas<3): the same command with --with 'pandas<3' in place of
    --with pandas. Offline this gets the newest cached pandas 2.x (2.3.2 on
    13 December 2026), not Colab's 2.2.3, which is not in the cache.
@@ -339,7 +340,7 @@ def check_tests(name: str, repo: Path, pandas_spec: str) -> Result:
         return Result(name, False, "uvx not found on PATH or in ~/.local/bin")
     cmd = [
         uvx, "--offline", "--with", pandas_spec, "--with", "numpy",
-        "--with", "matplotlib", "python", "-I", "-m", "unittest", "discover", "-s", "tests",
+        "--with", "matplotlib", "--with", "torch", "python", "-I", "-m", "unittest", "discover", "-s", "tests",
     ]
     with tempfile.TemporaryDirectory(prefix="precheck-") as tmp:
         # Export the index: exactly what the next commit holds, nothing else.
