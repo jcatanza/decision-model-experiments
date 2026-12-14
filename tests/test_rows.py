@@ -2,7 +2,7 @@
 
     uvx --offline --with pandas --with numpy --with matplotlib python -I -m unittest discover -s tests
 
-Two tests compare the wording with the earlier study's own code at commit aab8729. They look for
+Three tests compare the wording with the earlier study's own code at commit aab8729. They look for
 that study's folder checkpoint7/nfl-fourth-down in EARLIER_STUDY_DIR, or else beside this
 repository, and are skipped when it is absent. They read only its code and its prompt draft.
 """
@@ -137,7 +137,8 @@ class TestWording(unittest.TestCase):
 
     @unittest.skipUnless(earlier_study(), "the earlier study's folder is not here")
     def test_the_wording_matches_build_cases(self):
-        """render_state against build_cases.render_prompts' Condition B prompt, on made-up plays."""
+        """render_state against build_cases.render_prompts' Condition B prompt ("components") and
+        Condition A prompt ("none"), on made-up plays."""
         folder = earlier_study()
         for name, want in EARLIER_FILES.items():
             got = hashlib.sha256((folder / name).read_bytes()).hexdigest()
@@ -159,12 +160,29 @@ class TestWording(unittest.TestCase):
                             "ydstogo": 1 + yard % 12, "yardline_100": yard, "score_differential": diff,
                             "first_down_prob": fd, "fg_make_prob": float(fgp), "wp": wp,
                         }
-                        prompt = bc.render_prompts(templates, case)["components"]
-                        block = prompt[prompt.index("Game situation:"):prompt.index("Reply with JSON")]
-                        mine = dr.render_state(quarter, seconds, 1 + yard % 12, yard, diff, fd, float(fgp))
-                        self.assertEqual(block.strip(), mine)
-                        cases += 1
-        self.assertEqual(cases, 960)
+                        prompts = bc.render_prompts(templates, case)
+                        for condition, earlier in (("B", "components"), ("A", "none")):
+                            prompt = prompts[earlier]
+                            block = prompt[prompt.index("Game situation:"):prompt.index("Reply with JSON")]
+                            mine = dr.render_state(quarter, seconds, 1 + yard % 12, yard, diff, fd,
+                                                   float(fgp), condition)
+                            self.assertEqual(block.strip(), mine)
+                            cases += 1
+        self.assertEqual(cases, 2 * 960)
+
+    def test_condition_a_is_condition_b_without_the_estimates(self):
+        b = dr.render_state(4, 125, 3, 36, -1, 0.55, 0.52, "B")
+        a = dr.render_state(4, 125, 3, 36, -1, 0.55, 0.52, "A")
+        self.assertEqual(b, a + "\n\n" + dr.ESTIMATES_BLOCK.format(first_down_pct="55", field_goal_pct="52"))
+        self.assertNotIn("%", a)
+        self.assertNotIn("Estimates", a)
+        self.assertEqual(dr.render_state(4, 125, 3, 36, -1, 0.55, 0.52), b)  # B stays the default
+
+    def test_an_unknown_condition_stops_the_run(self):
+        with self.assertRaises(ValueError):
+            dr.render_state(4, 125, 3, 36, -1, 0.55, 0.52, "C")
+        with self.assertRaises(ValueError):  # Condition A still checks the chances
+            dr.render_state(4, 125, 3, 36, -1, NAN, 0.52, "A")
 
     @unittest.skipUnless(earlier_study(), "the earlier study's folder is not here")
     def test_the_action_descriptions_match_the_prompt_draft(self):
@@ -286,6 +304,22 @@ class TestRows(unittest.TestCase):
 
 
 class TestFiles(unittest.TestCase):
+    def test_condition_a_rows_differ_from_condition_b_only_in_the_state(self):
+        table, _ = made_up_table(n_games=20)
+        rows_b = dr.make_rows(table, trial_plays=5)
+        rows_a = dr.make_rows(table, trial_plays=5, condition="A")
+        self.assertEqual(len(rows_a), len(rows_b))
+        for a, b in zip(rows_a, rows_b):
+            self.assertEqual({k: v for k, v in a.items() if k != "state"},
+                             {k: v for k, v in b.items() if k != "state"})
+            self.assertTrue(b["state"].startswith(a["state"] + "\n\nEstimates from a statistical model:"))
+            self.assertNotIn("%", a["state"])
+
+    def test_check_rows_catches_an_estimate_in_condition_a(self):
+        with self.assertRaises(ValueError):
+            dr.check_rows(dr.make_rows(made_up_table(n_games=20)[0], trial_plays=5), trial_plays=5,
+                          condition="A")  # Condition B's states
+
     def test_build_writes_the_rows_and_the_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             summary = mr.build(*made_up_tables(n_games=20), tmp, expected=None, trial_plays=5)
@@ -305,6 +339,16 @@ class TestFiles(unittest.TestCase):
         self.assertEqual(summary["plays with 3 options"], 80)
         self.assertEqual(summary["punt rule disagreements"], {"published file": 0, "components file": 0})
         self.assertEqual(len(rows), 120)
+        self.assertEqual((summary["condition"], summary["rows file"]), ("B", "rows_2025_condB.jsonl"))
+
+    def test_build_names_condition_a_files_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = mr.build(*made_up_tables(n_games=20), tmp, expected=None, trial_plays=5, condition="A")
+            names = sorted(f.name for f in Path(tmp).iterdir())
+            rows = dr.read_rows(Path(tmp, "rows_2025_condA.jsonl"))
+        self.assertEqual(names, ["rows_2025_condA.jsonl", "rows_summary_condA.json"])
+        self.assertEqual((summary["condition"], summary["rows file"]), ("A", "rows_2025_condA.jsonl"))
+        self.assertTrue(all("%" not in r["state"] for r in rows))
 
 
 if __name__ == "__main__":
