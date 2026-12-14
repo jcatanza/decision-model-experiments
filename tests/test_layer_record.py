@@ -318,6 +318,30 @@ class SumsTests(unittest.TestCase):
         self.assertAlmostEqual(out["co2_g per 1,000 input tokens, card"], 0.0192)
         self.assertIsNone(lr.usd_and_co2(10, None, 1, 1, 2.0, 0.1)["co2_g, card"])
 
+    def condition_block(self, calls):
+        calls = [dict(call, model="4B", condition="B", phase="recording") for call in calls]
+        phases = {"record_condB": {"start": 0.0, "end": 2.5, "seconds": 2.5}}
+        metrics = lr.model_metrics(
+            key="4B", mode="trial", phases=phases, samples=[], calls=calls, idle={}, download={}, facts={},
+            census={}, reading_check={}, letter_ids=[1, 2, 3], longest=10, cu_per_hour=2.0, usd_per_cu=0.10,
+            codecarbon={}, not_recorded={}, setup={}, energy_counter={"available": True},
+        )
+        return metrics["by condition"]["B"]["recording, cost and co2"]
+
+    def test_a_counter_that_missed_a_call_does_not_stand_for_every_play(self):
+        # The counter measured 16 of the 20 plays (140 J). Spread over all 20, its total would put
+        # the CO2 per decision 20% low, so the condition's energy comes from the power trace, which
+        # covers every call: 35 + 35 + 17.5 = 87.5 J.
+        block = self.condition_block(self.calls())
+        self.assertEqual(block["co2 from"], "the power trace")
+        self.assertAlmostEqual(block["co2_g, card"], rm.co2_grams(87.5 / 3600))
+        self.assertAlmostEqual(block["co2_g per decision, card"], rm.co2_grams(87.5 / 3600) / 20)
+        # Once the counter measures every call, its total: 70 + 70 + 35 = 175 J.
+        measured = [dict(call, **{"card_energy_mj, counter": 70_000 * call["seconds"]}) for call in self.calls()]
+        block = self.condition_block(measured)
+        self.assertEqual(block["co2 from"], "the counter")
+        self.assertAlmostEqual(block["co2_g, card"], rm.co2_grams(175 / 3600))
+
     def test_per_decision_uses_the_trace_when_the_counter_is_out(self):
         recording = lr.calls_summary(self.calls())
         latency = lr.calls_summary([dict(c, **{"card_energy_mj, counter": None}) for c in self.calls()])

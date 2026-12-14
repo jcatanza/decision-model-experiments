@@ -19,7 +19,7 @@ choose nothing. No language model runs, and no 2026 play is read.
 
 fits batch 3's one-layer numbers (the 4B model's last layer on Condition B) the same way, to check
 that the laptop's fitting reproduces batch 3's frozen model. A run's own head for that layer gets
-the same check, which tests the recording too. If a fit on batch 3's 651 held-out plays misses
+the same check, which checks the recording too. If a fit on batch 3's 651 held-out plays misses
 0.177 by more than 0.005, the command says to stop and ask, and exits with status 1.
 
 It writes comparison.json, each head's held-out predictions in heads/, points_by_layer.png and,
