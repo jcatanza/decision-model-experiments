@@ -94,6 +94,8 @@ The guide's install cell takes Unsloth from the live main branch. It then reinst
 
 As in the guide, bitsandbytes, torchvision, triton and torchao are not pinned, and `torchao>=0.16.0` follows the guide. The notebook records every installed version in `versions.json`. `unsloth install-kernels` installs prebuilt kernel wheels only and never builds from source (unsloth `studio/backend/utils/kernel_install.py`, line 738). The notebook runs it as the guide does, and a failure there does not stop the run.
 
+Batch 2 pins those four at the versions batch 1's full run installed, as its `versions.json` records: bitsandbytes 0.51.0, torchvision 0.23.0, triton 3.4.0 and torchao 0.18.0 (`decision_model/build_notebook_batch2.py`, `PINNED_VERSIONS`). Batch 1's notebooks keep the guide's loose versions, as they ran.
+
 ## Still unknown
 
 - Whether the pinned install resolves on Colab. Nothing was installed here.
