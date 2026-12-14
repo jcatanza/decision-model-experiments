@@ -3,6 +3,7 @@
 *.rds
 data/
 calibration_2025/
+calibration_2014_2024/
 __pycache__/
 .ipynb_checkpoints/
 runs/
