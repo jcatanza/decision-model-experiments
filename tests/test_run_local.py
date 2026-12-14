@@ -64,6 +64,7 @@ class TestArguments(unittest.TestCase):
             ["--seasons", "2026", "--out", "x"],
             ["--seasons", "2025", "--out", "x", "--n-boot", "0"],
             ["--seasons", "2025"],
+            ["--seasons", "2025", "--out", "x", "--published", "other.rds"],  # for earlier seasons only
         ):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 parse_quietly(argv)
