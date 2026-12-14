@@ -1,0 +1,554 @@
+"""Tests for batch 4's notebook builder. They run no model.
+
+    uvx --offline --with pandas --with numpy --with matplotlib --with torch python -I -m unittest discover -s tests
+
+FakeRunTests runs the notebook's own cells from step 4 to step 6 on made-up rows, with real torch,
+tiny made-up layered networks in place of the three Qwen3.5 models, a made-up tokenizer, a fake
+Hugging Face download, a fake NVML energy counter and a fake Colab. A wrong name or a broken
+hand-off between the cells shows up here rather than on a paid card. They skip when torch is
+missing.
+"""
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from decision_model import batch_runs as br  # noqa: E402
+from decision_model import build_notebook as bn  # noqa: E402
+from decision_model import build_notebook_batch2 as b2  # noqa: E402
+from decision_model import build_notebook_batch3 as b3  # noqa: E402
+from decision_model import build_notebook_batch4 as b4  # noqa: E402
+from decision_model import layer_record as lr  # noqa: E402
+from decision_model import own_build as ob  # noqa: E402
+from decision_model import rows as dr  # noqa: E402
+from decision_model import run_metrics as rm  # noqa: E402
+from decision_model import scorer  # noqa: E402
+from decision_model import unsloth_rows as ur  # noqa: E402
+from test_build_notebook import fake_nvidia_smi, run_settings, sources  # noqa: E402
+from test_build_notebook_batch3 import FakeSampler, FakeTokenizer, swapped_modules  # noqa: E402
+from test_layer_record import FakeNvml  # noqa: E402
+from test_rows import made_up_table  # noqa: E402
+
+HAS_TORCH = importlib.util.find_spec("torch") is not None
+ZA, ZB = "a" * 64, "b" * 64
+L4 = "NVIDIA L4, 550.54.15, 23034 MiB\n"
+ARCHITECTURE = "Qwen3_5ForConditionalGeneration"  # the class the real configs name
+
+
+def cell(notebook, marker):
+    found = [c for c in sources(notebook) if marker in c]
+    if len(found) != 1:
+        raise AssertionError(f"{len(found)} cells hold {marker!r}")
+    return found[0]
+
+
+def inputs_and_settings(mode="trial", rate="2.73", balance="571.5"):
+    nb = b4.build(mode, ZA, ZB)
+    inputs = sources(nb)[0]
+    inputs = inputs.replace("CU_PER_HOUR = 0.0", f"CU_PER_HOUR = {rate}", 1)
+    inputs = inputs.replace("COMPUTE_UNITS_AT_START = 0.0", f"COMPUTE_UNITS_AT_START = {balance}", 1)
+    return inputs + "\n" + cell(nb, "MODE = ") + "\n" + cell(nb, "PINNED_VERSIONS = ")
+
+
+class BuiltNotebookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.notebooks = {mode: b4.build(mode, ZA, ZB) for mode in b4.MODES}
+        cls.texts = {mode: bn.text_of(nb) for mode, nb in cls.notebooks.items()}
+
+    def test_every_code_cell_is_valid_python(self):
+        for nb in self.notebooks.values():
+            for index, text in enumerate(sources(nb)):
+                if text.startswith("%%writefile"):
+                    text = text.split("\n", 1)[1]
+                compile(text, f"cell {index}", "exec")
+
+    def test_settings_name_both_rows_files_and_the_batch_folder(self):
+        for mode, nb in self.notebooks.items():
+            settings = cell(nb, "MODE = ")
+            self.assertIn(f'MODE = "{mode}"', settings)
+            self.assertIn(f'ROWS_SHA256 = {{"A": "{ZA}", "B": "{ZB}"}}', settings)
+            self.assertIn("batch4/rows_2025_condA.jsonl", settings)
+            self.assertIn("batch4/rows_2025_condB.jsonl", settings)
+            for old in ("batch1", "batch2", "batch3", "Unsloth trains", "LORA_R", "SEED = "):
+                self.assertNotIn(old, settings)
+            for name, value in (("BATCH_SIZE", 8), ("TRIAL_TRAIN_PLAYS", 50), ("LATENCY_PLAYS", 100),
+                                ("WARMUP_CALLS", 5), ("IDLE_SECONDS", 30)):
+                self.assertRegex(settings, rf"(?m)^{name} = {value}\b")
+            for placeholder in ("__MODE__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__"):
+                self.assertNotIn(placeholder, self.texts[mode])
+
+    def test_the_module_cells_carry_the_modules_word_for_word(self):
+        cells = sources(self.notebooks["full"])
+        self.assertIn("layer_record.py", b4.MODULES)
+        for name in b4.MODULES:
+            self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
+
+    def test_no_unsloth_code_no_torchao_and_every_package_pinned(self):
+        code = "\n".join(c for c in sources(self.notebooks["full"]) if not c.startswith("%%writefile"))
+        self.assertNotRegex(code, r"(?m)^\s*(from|import) unsloth(?!_rows)\b")
+        self.assertNotIn("github.com/unslothai", code)
+        install = cell(self.notebooks["full"], "3 install the pinned packages")
+        self.assertIn("rm.check_versions(PACKAGES, PINNED_VERSIONS)", install)
+        self.assertNotIn("torchao", b4.PINNED_VERSIONS)
+        self.assertIn('"uninstall", "--python", sys.executable, "-q", "torchao"', install)
+        self.assertIn("is still installed; batch 4 removes it", install)
+        self.assertIn('"codecarbon", "nvidia-ml-py",', install)
+        self.assertIn(f"IMPORT_CHECK = {b4.IMPORT_CHECK!r}", install)
+        self.assertTrue(b4.IMPORT_CHECK.startswith(b3.IMPORT_CHECK) and b4.IMPORT_CHECK.endswith("import pynvml"))
+        self.assertLess(install.index("IMPORT_CHECK"), install.index("ENERGY[\"counter\"] = lr.EnergyCounter()"))
+        self.assertLess(install.index("lr.EnergyCounter()"), install.index("def start_tracker"))
+        self.assertIn('project_name=f"decision_model_batch4_', install)
+        self.assertEqual(b4.PINNED_VERSIONS, b3.PINNED_VERSIONS | {"nvidia-ml-py": b4.NVIDIA_ML_PY})
+        self.assertRegex(b4.NVIDIA_ML_PY, r"^\d+\.\d+\.\d+$")
+        for name, version in b4.PINNED_VERSIONS.items():
+            self.assertRegex(version, r"^\d+(\.\d+)+$", name)
+        pins = cell(self.notebooks["full"], "PINNED_VERSIONS = ")
+        self.assertIn(json.dumps(b4.PINNED_VERSIONS), pins)
+        namespace = {}
+        exec(pins, namespace)
+        self.assertEqual(namespace["PINNED_FILES"], {"4B": bn.MODEL_FILES})  # batch 3's pins
+
+    def test_guarded_steps_in_order(self):
+        cells = sources(self.notebooks["trial"])
+        steps = [re.search(r"with GUARD\.step\((.+?)\):", c).group(1) for c in cells if "with GUARD.step(" in c]
+        self.assertEqual(steps, [
+            "'2 mount Drive and check the rows files'",
+            "'3 install the pinned packages'",
+            "'4 read the rows and define the recording'",
+            'f"5 record {lr.model_folder(key)}"',
+            '"6 gather the batch\'s metrics and write them"',
+        ])
+        mount = cell(self.notebooks["full"], "2 mount Drive")
+        self.assertIn("br.check_rate(CU_PER_HOUR)", mount)
+        self.assertIn("lr.check_models()", mount)
+        self.assertIn("lr.read_card_full(ENERGY[\"counter\"])", mount)
+
+    def test_each_model_downloads_once_refuses_python_files_and_trains_nothing(self):
+        code = "\n".join(c for c in sources(self.notebooks["full"]) if not c.startswith("%%writefile"))
+        self.assertEqual(code.count("snapshot_download("), 1)
+        self.assertIn("rm.check_listing(", code)
+        self.assertIn("lr.describe_files(model_dir, pinned)", code)
+        self.assertIn("revision=spec[\"revision\"]", code)
+        for training in ("train_letters", "add_lora", "train_frozen_layer", ".backward(", "optimizer"):
+            self.assertNotIn(training, code)
+        self.assertIn("output_hidden_states=True", (ROOT / "decision_model" / "layer_record.py").read_text())
+
+    def test_no_home_directory_path_or_shell_magic(self):
+        patterns = (r"/ho[m]e/", r"/Use[r]s/", r"~/", r"[A-Za-z]:\\\\Use[r]s")
+        for text in self.texts.values():
+            for pattern in patterns:
+                self.assertIsNone(re.search(pattern, text, re.IGNORECASE), pattern)
+            self.assertNotIn('"!', text)
+        for name in ("build_notebook_batch4.py", "layer_record.py", "fit_frozen_heads.py"):
+            text = (ROOT / "decision_model" / name).read_text()
+            for pattern in patterns:
+                self.assertIsNone(re.search(pattern, text, re.IGNORECASE), f"{name}: {pattern}")
+
+    def test_the_study_s_words(self):
+        for name in ("build_notebook_batch4.py", "layer_record.py", "fit_frozen_heads.py"):
+            text = (ROOT / "decision_model" / name).read_text().lower()
+            self.assertNotIn("going for it", text)
+            self.assertNotIn("test a", text)
+
+    def test_the_last_cell_releases_the_runtime_after_the_balance_note(self):
+        for nb in self.notebooks.values():
+            self.assertIn("runtime.unassign()", "".join(nb["cells"][-1]["source"]))
+            self.assertIn("compute-unit balance", "".join(nb["cells"][-2]["source"]))
+
+    def test_trial_and_full_differ_only_in_the_settings_and_intro(self):
+        trial, full = sources(self.notebooks["trial"]), sources(self.notebooks["full"])
+        self.assertEqual(trial[:1] + trial[2:], full[:1] + full[2:])
+
+    def test_settings_cell_runs_and_names_the_batch_folder(self):
+        namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
+        self.assertTrue(namespace["OUT_DIR"].startswith(b4.DRIVE_FOLDER + "/trial_"))
+        self.assertEqual(namespace["ROWS_SHA256"], {"A": ZA, "B": ZB})
+        self.assertEqual((namespace["CU_PER_HOUR"], namespace["COMPUTE_UNITS_AT_START"]), (2.73, 571.5))
+
+    def test_a_missing_or_wrong_rate_stops_the_run_at_once(self):
+        for rate in ("0.0", "-1", "None", "'2.73'", "True"):
+            with self.assertRaisesRegex(ValueError, "CU_PER_HOUR holds"):
+                run_settings(inputs_and_settings(rate=rate), fake_nvidia_smi(L4))
+
+
+class CommittedNotebookTests(unittest.TestCase):
+    def test_the_committed_notebooks_match_the_builder(self):
+        for mode in b4.MODES:
+            saved = (b4.DEFAULT_OUT / b4.notebook_name(mode)).read_text()
+            found = re.search(r'ROWS_SHA256 = \{\\"A\\": \\"([0-9a-f]{64})\\", \\"B\\": \\"([0-9a-f]{64})\\"\}', saved)
+            self.assertEqual(saved, bn.text_of(b4.build(mode, *found.groups())), "run decision_model/build_notebook_batch4.py")
+
+
+# ----------------------------------------------------------------------------- a fake run
+
+# Small stand-ins for the three models: (layers, hidden numbers, output layer tied to the input
+# embedding). The 4B stand-in has 16 layers, so it records every second one.
+TINY_MODELS = {
+    "0.8B": {**lr.MODELS["0.8B"], "layers": 8, "hidden": 8, "ties_embeddings": None},
+    "4B": {**lr.MODELS["4B"], "layers": 16, "hidden": 12, "ties_embeddings": None},
+    "9B": {**lr.MODELS["9B"], "layers": 8, "hidden": 16, "ties_embeddings": False},
+}
+VOCAB = 8000
+
+
+def tiny_layered_class():
+    import torch
+
+    class TinyLayered(torch.nn.Module):
+        """Embeddings, causal layers that each mix earlier places, a final scaling as the norm, and
+        an output layer: the parts of a causal language model the recording uses."""
+
+        def __init__(self, layers, width, tie):
+            super().__init__()
+            self.embed = torch.nn.Embedding(VOCAB, width)
+            self.blocks = torch.nn.ModuleList(torch.nn.Linear(width, width) for _ in range(layers))
+            self.norm = torch.nn.Parameter(torch.full((width,), 1.5))
+            self.lm_head = torch.nn.Linear(width, VOCAB, bias=False)
+            if tie:
+                self.lm_head.weight = self.embed.weight
+            self.config = types.SimpleNamespace(
+                hidden_size=width, num_hidden_layers=layers, vocab_size=VOCAB, tie_word_embeddings=tie
+            )
+
+        def get_input_embeddings(self):
+            return self.embed
+
+        def get_output_embeddings(self):
+            return self.lm_head
+
+        def get_memory_footprint(self):
+            return sum(p.numel() * p.element_size() for p in self.parameters())
+
+        def forward(self, input_ids, attention_mask, logits_to_keep=0, use_cache=False, output_hidden_states=False):
+            h = self.embed(input_ids) * attention_mask[..., None]
+            states = [h]
+            for block in self.blocks:
+                h = torch.tanh(block(torch.cumsum(h, dim=1) / 50))  # each place sees only earlier places
+                states.append(h)
+            h = h * self.norm
+            states[-1] = h  # as in transformers: the last entry is after the final norm
+            keep = slice(-logits_to_keep, None) if isinstance(logits_to_keep, int) else logits_to_keep
+            return types.SimpleNamespace(
+                logits=self.lm_head(h[:, keep, :]), hidden_states=tuple(states) if output_hidden_states else None
+            )
+
+    return TinyLayered
+
+
+def made_up_listing(python_file=False):
+    """Two small model files and their pins, as Hugging Face would list them."""
+    contents = {"config.json": b'{"made_up": true}', "model.safetensors": b"made-up weights"}
+    if python_file:
+        contents["modeling_qwen.py"] = b"print('no')"
+    siblings, pins = [], {}
+    with tempfile.TemporaryDirectory() as name:
+        for file, data in contents.items():
+            Path(name, file).write_bytes(data)
+            if file.endswith(".safetensors"):
+                lfs = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                siblings.append(types.SimpleNamespace(rfilename=file, size=len(data), blob_id="x", lfs=lfs))
+                pins[file] = {"size": len(data), "sha256": lfs["sha256"]}
+            else:
+                blob = rm.git_blob_sha1(Path(name, file))
+                siblings.append(types.SimpleNamespace(rfilename=file, size=len(data), blob_id=blob, lfs=None))
+                pins[file] = {"size": len(data), "git_sha1": blob}
+    return contents, siblings, pins
+
+
+@contextlib.contextmanager
+def working_folder(path):
+    """The notebook fingerprints its module files in its own folder; here that is decision_model/."""
+    before = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(before)
+
+
+@unittest.skipUnless(HAS_TORCH, "torch is not installed")
+class FakeRunTests(unittest.TestCase):
+    def run_cells(self, mode, nvml=None, fail_on=None, python_file=False, rows_2026=False):
+        import torch
+
+        torch.manual_seed(0)
+        nb = b4.build(mode, ZA, ZB)
+        cells = [cell(nb, "4 read the rows and define the recording"), cell(nb, "RESULTS = []"),
+                 cell(nb, "6 gather the batch's metrics")]
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        table, _ = made_up_table(n_games=20)
+        rows_paths, shas = {}, {}
+        for condition in lr.CONDITIONS:
+            rows = dr.make_rows(table, trial_plays=5, condition=condition)
+            if rows_2026:
+                rows.append(dict(rows[0], play_key="2026_01_XXX_YYY:1", game_id="2026_01_XXX_YYY"))
+            rows_paths[condition] = str(folder / f"rows_2025_cond{condition}.jsonl")
+            shas[condition] = dr.write_rows(rows, rows_paths[condition]) if not rows_2026 else "0" * 64
+            if rows_2026:
+                Path(rows_paths[condition]).write_text(dr.rows_text(rows))
+        released, models, downloads = [], {}, []
+        tokenizer = self.tokenizer = FakeTokenizer()
+        Tiny = tiny_layered_class()
+        contents, siblings, pins = made_up_listing(python_file)
+
+        def fake_load(model_dir):
+            size = next(k for k in lr.MODEL_ORDER if model_dir.endswith(lr.model_folder(k)))
+            if size == fail_on:
+                raise RuntimeError("made-up: CUDA out of memory")
+            spec = TINY_MODELS[size]
+            models[size] = Tiny(spec["layers"], spec["hidden"], tie=spec["ties_embeddings"] is not False)
+            return models[size], tokenizer, ARCHITECTURE
+
+        class HfApi:
+            def model_info(self, repo, revision, files_metadata):
+                assert files_metadata is True
+                return types.SimpleNamespace(sha=revision, siblings=siblings,
+                                             card_data=types.SimpleNamespace(license="apache-2.0"))
+
+        def snapshot_download(repo, revision, local_dir, allow_patterns):
+            downloads.append((repo, revision))
+            Path(local_dir).mkdir(parents=True, exist_ok=True)
+            for name in allow_patterns:
+                Path(local_dir, name).write_bytes(contents[name])
+
+        hub = types.ModuleType("huggingface_hub")
+        hub.HfApi, hub.snapshot_download = HfApi, snapshot_download
+        colab = types.ModuleType("google.colab")
+        colab.drive = types.SimpleNamespace(flush_and_unmount=lambda: None)
+        colab.runtime = types.SimpleNamespace(unassign=lambda: released.append(True))
+        google = types.ModuleType("google")
+        google.colab = colab
+        now = time.time()
+        out_dir = folder / "drive" / f"{mode}_run"
+        namespace = run_settings(inputs_and_settings(mode), fake_nvidia_smi(L4))
+        namespace.update({
+            "ROWS_PATHS": rows_paths, "ROWS_SHA256": shas, "OUT_DIR": str(out_dir),
+            "MODELS_ROOT": str(folder / "models"), "IDLE_SECONDS": 0, "START": now - 300,
+            "PACKAGES": {}, "NOT_RECORDED": {}, "PINNED_FILES": {"4B": pins},
+            "SAMPLER": FakeSampler(now), "ENERGY": {"counter": lr.EnergyCounter(nvml=nvml or FakeNvml(clock=time.time))},
+            "br": br, "ob": ob, "rm": rm, "ur": ur, "lr": lr, "sys": sys, "time": time, "Path": Path,
+            "subprocess": subprocess,
+            "GUARD": rm.RunGuard(out_dir, release=lambda: released.append(True)),
+            "drive": types.SimpleNamespace(flush_and_unmount=lambda: None),
+            "start_tracker": lambda phase, name, run_dir, not_recorded: None,
+            "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
+        })
+        if not nvml:
+            self.assertTrue(namespace["ENERGY"]["counter"].available)
+        smi = fake_nvidia_smi("CUDA Version: 12.8\n")
+        error = None
+        cuda = torch.cuda
+        with swapped_modules({"huggingface_hub": hub, "google": google, "google.colab": colab}), \
+                mock.patch.dict(lr.MODELS, TINY_MODELS), mock.patch.object(ob, "load_model", fake_load), \
+                mock.patch.object(cuda, "empty_cache", lambda: None), \
+                mock.patch.object(cuda, "reset_peak_memory_stats", lambda: None), \
+                mock.patch.object(cuda, "memory_allocated", lambda: 0), \
+                mock.patch.object(cuda, "memory_reserved", lambda: 0), \
+                mock.patch.object(cuda, "max_memory_allocated", lambda: 1), \
+                mock.patch.object(cuda, "is_bf16_supported", lambda: True), \
+                mock.patch("subprocess.run", smi), contextlib.redirect_stdout(io.StringIO()), \
+                working_folder(ROOT / "decision_model"):
+            try:
+                for index, text in enumerate(cells):
+                    exec(compile(text, f"step {4 + index}", "exec"), namespace)
+            except Exception as caught:
+                error = caught
+        return out_dir, namespace, released, models, downloads, error
+
+    def lines(self, path):
+        return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+    def check_model(self, out_dir, key, plays, latency, rows):
+        import numpy as np
+
+        spec = TINY_MODELS[key]
+        run = out_dir / lr.model_folder(key)
+        self.assertEqual(json.loads((run / "finished.json").read_text())["status"], "ok")
+        download = json.loads((run / "download.json").read_text())
+        self.assertEqual(set(download["files"]), {"config.json", "model.safetensors"})
+        self.assertTrue(all(len(fact["sha256"]) == 64 for fact in download["files"].values()))
+        self.assertEqual(download["revision"], lr.MODELS[key]["revision"])
+        layers = list(lr.layers_to_record(spec["layers"]))
+        self.assertEqual(len(layers), 8)
+        calls = self.lines(run / "calls.jsonl")
+        by_condition = {}
+        for condition in lr.CONDITIONS:
+            index = json.loads((run / f"cond{condition}" / "index.json").read_text())
+            self.assertEqual(index["layers"], layers)
+            self.assertEqual(index["plays"], plays)
+            self.assertFalse(any(k.startswith("2026") for k in index["play_keys"]))
+            for layer in layers:
+                path = run / f"cond{condition}" / f"layer{layer:02d}.npy"
+                array = np.load(path, allow_pickle=False)
+                self.assertEqual((array.shape, array.dtype), ((plays, spec["hidden"]), np.float32))
+                self.assertEqual(index["files"][str(layer)]["sha256"], rm.sha256_file(path))
+            predictions = self.lines(run / f"cond{condition}" / "predictions_untrained.jsonl")
+            self.assertEqual([p["play_key"] for p in predictions], index["play_keys"])
+            names = {row["play_key"]: [o["name"] for o in row["options"]] for row in rows}
+            for p in predictions:
+                scorer.check_prediction(p, names[p["play_key"]])
+            by_condition[condition] = index
+            mine = [c for c in calls if c["condition"] == condition]
+            recording = [c for c in mine if c["phase"] == "recording"]
+            self.assertEqual(len(recording), -(-plays // 8))
+            self.assertEqual(sum(c["batch_size"] for c in recording), plays)
+            self.assertEqual([k for c in recording for k in c["play_keys"]], index["play_keys"])
+            self.assertEqual(len([c for c in mine if c["phase"] == "warm-up"]), min(5, latency))
+            self.assertEqual(len([c for c in mine if c["phase"] == "latency"]), latency)
+            for c in mine:
+                self.assertGreaterEqual(c["word pieces with padding, total"], c["word pieces, total"])
+                self.assertEqual(c["word pieces, total"], sum(c["word_pieces"]))
+                self.assertLessEqual(c["start_unix"], c["end_unix"])
+                for field in ("card_energy_mj_start", "card_energy_mj, counter", "card_energy_j, power trace",
+                              "card_allocated_bytes, torch", "card_used_bytes, nvml"):
+                    self.assertIn(field, c)
+        self.assertEqual(by_condition["A"]["play_keys"], by_condition["B"]["play_keys"])
+        metrics = json.loads((run / "metrics.json").read_text())
+        self.assertEqual(set(metrics["phases"]), {
+            "download", "idle", "load", "reading_check", "record_condA", "save_condA", "record_condB",
+            "save_condB", "latency_condA", "latency_condB",
+        })
+        whole = metrics["this model, all phases"]
+        self.assertEqual(whole["co2 from"], "the counter")
+        self.assertGreater(whole["card_wh, counter"], 0)
+        self.assertIsNotNone(whole["co2_g, card"])
+        self.assertIsNotNone(whole["co2_g per decision, card"])
+        check = metrics["reading check"]["hidden numbers"]
+        self.assertEqual(check["last layer against the output layer's input, largest difference"], 0.0)
+        self.assertEqual(check["layers in the output"], spec["layers"])
+        self.assertLess(max(check["in a batch against alone, largest difference by layer"].values()), 1e-5)
+        self.assertLess(metrics["reading check"]["letter scores"]["in a batch against alone"], 1e-4)
+        self.assertEqual(metrics["loaded model"]["output layer is the input embedding"], spec["ties_embeddings"] is not False)
+        for condition in lr.CONDITIONS:
+            block = metrics["by condition"][condition]
+            self.assertEqual(block["recording, batches of 8"]["plays"], plays)
+            self.assertEqual(set(block[lr.PER_DECISION]), {"batches of 8", "one at a time"})
+            self.assertGreater(block["recording, cost and co2"]["usd per 1,000 decisions"], 0)
+            self.assertGreater(block["recording, cost and co2"]["usd per million input tokens"], 0)
+        self.assertEqual(metrics["output tokens"], 0)
+        self.assertFalse((out_dir.parent.parent / "models" / lr.model_folder(key)).exists())  # removed after use
+        return metrics
+
+    def test_a_trial_records_three_models_in_both_conditions(self):
+        out_dir, namespace, released, models, downloads, error = self.run_cells("trial")
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        self.assertEqual(namespace["PLAYS"]["plays per model and condition"], 55)  # 50 training plays and 5 trial plays
+        self.assertEqual((namespace["PLAYS"]["training plays"], namespace["PLAYS"]["held-out plays"]), (50, 5))
+        rows = ur.read_rows(namespace["ROWS_PATHS"]["B"])
+        for key in lr.MODEL_ORDER:
+            metrics = self.check_model(out_dir, key, plays=55, latency=5, rows=rows)
+            self.assertTrue(metrics["energy counter"]["available"])
+            self.assertNotIn("card energy, NVML counter", metrics["not_recorded"])
+        self.assertEqual(downloads, [(lr.MODELS[k]["repo"], lr.MODELS[k]["revision"]) for k in lr.MODEL_ORDER])
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual([m["model"] for m in batch["models"]], list(lr.MODEL_ORDER))
+        self.assertGreater(batch["cost"]["usd_run"], 0)
+        versions = json.loads((out_dir / "versions.json").read_text())
+        self.assertEqual(set(versions["modules, SHA-256"]), {"layer_record.py", "own_build.py", "run_metrics.py",
+                                                             "batch_runs.py", "unsloth_rows.py"})
+        trace = (out_dir / "power_trace.csv").read_text().splitlines()
+        self.assertEqual(trace[0].split(","), list(lr.TRACE_FIELDS))
+        self.assertEqual(len(trace) - 1, len(namespace["SAMPLER"].samples))
+
+    def test_the_saved_numbers_are_each_play_read_alone(self):
+        import numpy as np
+        import torch
+
+        out_dir, namespace, _, models, _, error = self.run_cells("trial")
+        self.assertIsNone(error)
+        model, layers = models["4B"], lr.layers_to_record(TINY_MODELS["4B"]["layers"])
+        folder = out_dir / "qwen3.5-4b" / "condA"
+        index = json.loads((folder / "index.json").read_text())
+        example = namespace["EXAMPLES"]["A"][3]
+        self.assertEqual(index["play_keys"][3], example["play_key"])
+        ids = ob.encode(self.tokenizer, [example])[0]  # the run's tokenizer, which numbered every word
+        self.assertEqual(index["word_pieces"][3], len(ids))
+        with torch.no_grad():
+            _, alone, _ = lr.read_layers(model, [ids], 0, [1, 2, 3], layers)
+        for layer in layers:
+            saved = np.load(folder / f"layer{layer:02d}.npy")
+            self.assertTrue(np.allclose(saved[3], alone[layer][0].numpy(), atol=1e-5), layer)
+
+    def test_a_full_run_reads_every_play(self):
+        out_dir, namespace, _, _, _, error = self.run_cells("full")
+        self.assertIsNone(error)
+        rows = ur.read_rows(namespace["ROWS_PATHS"]["A"])
+        heldout = sum(row["split"] == "heldout" for row in rows)
+        for key in lr.MODEL_ORDER:
+            self.check_model(out_dir, key, plays=len(rows), latency=heldout, rows=rows)
+
+    def test_without_the_energy_counter_the_run_uses_the_power_trace(self):
+        out_dir, _, released, _, _, error = self.run_cells("trial", nvml=FakeNvml(fail_init=True))
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        metrics = json.loads((out_dir / "qwen3.5-9b" / "metrics.json").read_text())
+        self.assertFalse(metrics["energy counter"]["available"])
+        self.assertIn("NVML Shared Library Not Found", metrics["not_recorded"]["card energy, NVML counter"])
+        self.assertEqual(metrics["by condition"]["B"][lr.PER_DECISION]["batches of 8"]["card_j, method"], "power trace")
+        self.assertEqual(metrics["this model, all phases"]["co2 from"], "the power trace")
+        calls = self.lines(out_dir / "qwen3.5-9b" / "calls.jsonl")
+        self.assertTrue(all(c["card_energy_mj, counter"] is None for c in calls))
+        self.assertTrue(all(c["card_energy_j, power trace"] is not None for c in calls))
+
+    def test_a_model_that_fails_to_load_stops_the_batch_and_keeps_the_others(self):
+        out_dir, _, released, _, _, error = self.run_cells("trial", fail_on="9B")
+        self.assertIn("out of memory", str(error))
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "5 record qwen3.5-9b"))
+        for key in ("0.8B", "4B"):
+            self.assertEqual(json.loads((out_dir / lr.model_folder(key) / "finished.json").read_text())["status"], "ok")
+        self.assertFalse((out_dir / "qwen3.5-9b" / "finished.json").exists())
+        self.assertFalse((out_dir / "batch_metrics.json").exists())
+        self.assertEqual(released, [True])
+
+    def test_a_python_file_in_the_listing_stops_the_download(self):
+        out_dir, _, released, _, downloads, error = self.run_cells("trial", python_file=True)
+        self.assertIn("refused: modeling_qwen.py is a Python file", str(error))
+        self.assertEqual(downloads, [])
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "5 record qwen3.5-0.8b")
+        self.assertEqual(released, [True])
+
+    def test_a_2026_play_stops_the_run_before_any_model(self):
+        out_dir, _, _, _, downloads, error = self.run_cells("trial", rows_2026=True)
+        self.assertIn("2026", str(error))
+        self.assertEqual(downloads, [])
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "4 read the rows and define the recording")
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_it_writes_both_notebooks_and_refuses_a_bad_fingerprint(self):
+        script = str(ROOT / "decision_model" / "build_notebook_batch4.py")
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, "--rows-sha256-a", "AB" * 32, "--rows-sha256-b", "CD" * 32,
+                                 "--out", name], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(sorted(p.name for p in Path(name).iterdir()),
+                             [b4.notebook_name("full"), b4.notebook_name("trial")])
+        with tempfile.TemporaryDirectory() as name:
+            bad = subprocess.run([sys.executable, "-I", script, "--rows-sha256-a", "1234", "--rows-sha256-b", "CD" * 32,
+                                  "--out", name], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
