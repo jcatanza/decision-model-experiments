@@ -68,7 +68,7 @@ Unsloth sorts a question's options by name before the model reads them, so each 
 **Before you run it**
 
 1. Choose Runtime, then Change runtime type, then L4 GPU. The notebook stops on a T4, which lacks bfloat16.
-2. In the settings cell, type the rate Colab shows for the card into `CU_PER_HOUR`, in compute units per hour. Type your compute-unit balance into `COMPUTE_UNITS_AT_START`.
+2. In the first code cell, type two numbers into the boxes on its right: the rate Colab shows for the card, in compute units per hour, and your compute-unit balance. The notebook stops at once if the rate is not a number above 0.
 3. Press Run all.
 
 Claude has already put both rows files in Google Drive, in `MyDrive/decision-model-experiments/batch2/`. Step 2 of the notebook checks their fingerprints.
@@ -82,8 +82,55 @@ The notebook checks the rows files' SHA-256 fingerprints and installs pinned ver
 `decision_model/build_notebook_batch2.py` builds this notebook from batch 1's cells in `decision_model/build_notebook.py` and from `decision_model/unsloth_rows.py`, `decision_model/run_metrics.py` and `decision_model/batch_runs.py`. Edit those files, not this notebook."""
 
 
+# The two numbers Joseph types, as Colab form fields: Colab shows a box for each on the cell's
+# right, so typing never touches a check. (In the full run of 14 December 2026, a rate typed into
+# the check line `if CU_PER_HOUR is None:` switched the check off, and the run failed at its end.)
+INPUTS = """# Type the two numbers into the boxes on the right, then press Run all.
+# The rate Colab shows for this card, in compute units per hour:
+CU_PER_HOUR = 0.0  # @param {type:"number"}
+# Your compute-unit balance before the run:
+COMPUTE_UNITS_AT_START = 0.0  # @param {type:"number"}"""
+
+
 def settings_text(mode, sha256_a, sha256_b):
     text = bn.SETTINGS
+    text = swap(
+        text,
+        """# Type the rate Colab shows for this card, in compute units per hour.
+CU_PER_HOUR = None
+USD_PER_CU = 0.10
+# Type your compute-unit balance before the run.
+COMPUTE_UNITS_AT_START = None
+""",
+        """USD_PER_CU = 0.10
+# CU_PER_HOUR and COMPUTE_UNITS_AT_START come from the form cell above.
+""",
+    )
+    text = swap(
+        text,
+        """if CU_PER_HOUR is None:
+    raise ValueError(
+        f"Type the rate Colab shows for the {CARD_NAME} into CU_PER_HOUR, in compute units "
+        "per hour, and run this cell again."
+    )
+if COMPUTE_UNITS_AT_START is None:
+    print("Note: COMPUTE_UNITS_AT_START is empty, so the run cannot record your starting balance.")""",
+        """if not positive_number(CU_PER_HOUR):
+    raise ValueError(
+        f"CU_PER_HOUR holds {CU_PER_HOUR!r}. Type the rate Colab shows for the {CARD_NAME}, in "
+        "compute units per hour, into the first code cell's box, and press Run all again."
+    )
+if not positive_number(COMPUTE_UNITS_AT_START):
+    COMPUTE_UNITS_AT_START = None
+    print("Note: COMPUTE_UNITS_AT_START is empty, so the run cannot record your starting balance.")""",
+    )
+    text = swap(
+        text,
+        "import datetime\nimport subprocess\nimport time\n",
+        "import datetime\nimport subprocess\nimport time\n\n\n"
+        "def positive_number(value):\n"
+        "    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0\n",
+    )
     text = swap(
         text,
         """# The builder sets MODE: "trial" trains 20 steps and scores the trial plays; "full" trains two
@@ -145,6 +192,7 @@ if found != ROWS_SHA256:
     )
 print("rows file fingerprint matches:", ROWS_PATH)""",
     """br.check_runs(RUNS)
+br.check_rate(CU_PER_HOUR)
 for condition, path in sorted(ROWS_PATHS.items()):
     found = rm.sha256_file(path)
     if found != ROWS_SHA256[condition]:
@@ -398,6 +446,14 @@ def one_run(condition, seed):
         "rows": times["rows_end"] - times["load_end"],
     }
 
+    # Save the run's work first, so a failure while gathering the metrics loses nothing else.
+    rm.write_jsonl(run_dir / "predictions.jsonl", predictions)
+    rm.write_csv(run_dir / "train_log.csv", train_log, rm.TRAIN_LOG_FIELDS)
+    if MODE == "full":
+        # The LoRA adapters, the decision head and its calibration, so later batches can score the
+        # trained model again without training it again.
+        model.save_pretrained(str(run_dir / "model"))
+
     times["run_end"] = time.time()
     setup = SETUP | {
         "load_in_4bit, model config": model.decision_config.get("load_in_4bit"),
@@ -427,13 +483,7 @@ def one_run(condition, seed):
         codecarbon=codecarbon,
         not_recorded=not_recorded,
     ))
-    rm.write_jsonl(run_dir / "predictions.jsonl", predictions)
     rm.write_json(run_dir / "metrics.json", metrics)
-    rm.write_csv(run_dir / "train_log.csv", train_log, rm.TRAIN_LOG_FIELDS)
-    if MODE == "full":
-        # The LoRA adapters, the decision head and its calibration, so later batches can score the
-        # trained model again without training it again.
-        model.save_pretrained(str(run_dir / "model"))
     rm.RunGuard(run_dir).finish_ok()  # this run's finished.json, written last
     return br.run_summary(condition, seed, metrics)
 
@@ -490,6 +540,7 @@ def build(mode, sha256_a, sha256_b):
     return {
         "cells": [
             bn.markdown(intro),
+            bn.code(INPUTS),
             bn.code(settings_text(mode, sha256_a, sha256_b)),
             bn.code(pins_text()),
             *[bn.code(bn.module_cell_text(name)) for name in MODULES],
