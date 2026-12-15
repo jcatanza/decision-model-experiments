@@ -19,6 +19,7 @@ top; the parts that need torch, transformers or peft import them inside the func
 laptop's tests can import the rest without them.
 """
 
+import gc
 import json
 import math
 import random
@@ -583,13 +584,21 @@ def float32_proof(model_dir, batch_ids, pad_id, letter_ids, *, margin=FLOAT32_MA
     and alone, with no bfloat16 and no TF32. It loads only if the card has the weights plus margin
     free, and reads only if the card then has room for the scores at every position (a batch as
     wide as its longest prompt, times the output layer's rows, 4 bytes each) plus READ_MARGIN_BYTES.
-    A difference past lr.PROOF_LIMIT stops the run (ReadingMismatch); a card too full returns a
-    record that says so. load(model_dir) returns the model and its tokenizer, as lr.load_float32
-    does; free() returns the card's free and total bytes, as torch.cuda.mem_get_info does."""
+    Each reading of the free bytes first empties the cache, so it counts what the cache holds
+    unused as free. A difference past lr.PROOF_LIMIT stops the run (ReadingMismatch); a card too
+    full returns a record that says so. load(model_dir) returns the model and its tokenizer, as
+    lr.load_float32 does; free() returns the card's free and total bytes, as
+    torch.cuda.mem_get_info does."""
     import torch
 
+    def card_free():
+        """The card's free and total bytes, once the cache has handed back what it holds unused."""
+        gc.collect()
+        torch.cuda.empty_cache()
+        return (free or torch.cuda.mem_get_info)()
+
     need = float32_need_bytes(model_dir)
-    free_bytes, total_bytes = (free or torch.cuda.mem_get_info)()
+    free_bytes, total_bytes = card_free()
     record = {"float32 weights, bytes": need, "card free bytes before": free_bytes, "card total bytes": total_bytes,
               "margin asked, bytes": margin, "ran": False}
     if free_bytes < need + margin:
@@ -599,7 +608,7 @@ def float32_proof(model_dir, batch_ids, pad_id, letter_ids, *, margin=FLOAT32_MA
     try:
         rows = model.get_output_embeddings().weight.shape[0]
         scores_bytes = len(batch_ids) * max(len(ids) for ids in batch_ids) * rows * 4
-        free_after = (free or torch.cuda.mem_get_info)()[0]
+        free_after = card_free()[0]
         record |= {"scores at every position, bytes": scores_bytes, "card free bytes after loading": free_after,
                    "read margin asked, bytes": READ_MARGIN_BYTES}
         if free_after < scores_bytes + READ_MARGIN_BYTES:
@@ -683,7 +692,8 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
     is one call, with its seconds, word pieces, card energy and memory. longest, if given, is one
     more group ({"ids", "allowed", "gold", "keys"}: the widest prompts) put through a training step
     after the planned steps, at a learning rate of 0, so the card's peak includes the optimizer's
-    state and the adapters do not change; the trial uses it to measure the peak.
+    state and the adapters do not change (with a gradient that is not finite, the optimizer does
+    not step); the trial uses it to measure the peak.
 
     record ({"log", "seconds", "calls"}) fills as training goes, so a run that runs out of memory
     keeps what it measured. Returns it: the log in the trainer's format, each step's seconds and
@@ -733,13 +743,18 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
     if longest is not None:
         # The optimizer steps with a learning rate of 0: the card's peak is the same, and the
         # adapters stay as the planned steps left them, so the trial's scores follow those steps.
+        # A gradient that is not finite would still write NaN into them (0 times NaN is NaN), so
+        # then the optimizer does not step; the call records the gradient's norm either way.
         optimizer.zero_grad(set_to_none=True)
         one_group(longest["ids"], longest["allowed"], longest["gold"], longest["keys"], len(longest["ids"]),
                   "longest prompts", len(plan) + 1)
-        torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
-        for group in optimizer.param_groups:
-            group["lr"] = 0.0
-        optimizer.step()
+        grad_norm = torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
+        finite = bool(torch.isfinite(grad_norm))
+        if finite:
+            for group in optimizer.param_groups:
+                group["lr"] = 0.0
+            optimizer.step()
+        calls[-1] |= {"grad_norm": float(grad_norm), "optimizer step at a learning rate of 0": finite}
     optimizer.zero_grad(set_to_none=True)
     model.eval()
     return record
