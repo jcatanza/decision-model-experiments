@@ -8,8 +8,8 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 
 ## Start of a session
 
-1. The project's memory index loads by itself. Its first line names the live state file; read that file first.
-2. Log each of Joseph's requests in the same turn, with the log command that the live state file names.
+1. The project's memory index loads by itself. Its first line names the live state file, `records/state_decision_models_12-13-2026-rev01.md` in the main checkout; read that file first.
+2. Log each of Joseph's requests in the same turn, with the log command under Records below.
 
 ## Commands, from the repository root
 
@@ -26,8 +26,9 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 ## Records
 
 - `records/` holds the project's plans, reports, handoffs, session prompts, data checks, request log and state page, flat, under their original file names. `records/README.md` says what is where.
-- **The log command, once the copies are live:** `python3 -I tools/log_request.py new -`, from the repository root, with the text on standard input. It writes the request log and the state page in `records/`; the environment variables `DM_REQUESTS` and `DM_STATE` override those two paths.
-- **Not live yet.** The request log and the state page in `records/` are copies made on 15 December 2026, and they fall behind. The live ones stay in the notes folder; the memory index names that state page (step 1 above). Until Claude re-copies them, log each request with the command that the notes-folder state page names. The log command above would write to the old copies, and two requests could then get the same number. After Joseph merges pull request 9, Claude re-copies both files into `records/` and redoes the state page's path edits, as commit 57f7e5e made them. Claude then points the memory index at the copies and deletes this item.
+- **The live request log and state page** are `records/requests_decision_models_12-13-2026-rev01.md` and `records/state_decision_models_12-13-2026-rev01.md` in the main checkout, live there since 15 December 2026. They gather entries as uncommitted changes until a pull request commits copies of them, so main and every branch may hold older copies. Edit them only in the main checkout. To commit them, copy both into a worktree on a new branch from main, and open a pull request from there.
+- **Pulling main into the main checkout.** When the pulled commits change these two files, `git pull` stops and changes nothing. Never stash, reset or check out the two files without a copy. First copy both to a folder outside git. Then run `git checkout --` on the two files, then `git pull --ff-only`, and copy both files back. `git diff records/` should then show only what was logged since the last commit.
+- **The log command:** `python3 -I tools/log_request.py new -`, from the main checkout's root, with the text on standard input. The script writes the `records/` folder beside itself, so run in a worktree it would write that worktree's old copies. The environment variables `DM_REQUESTS` and `DM_STATE` override those two paths.
 
 ## Rules
 
