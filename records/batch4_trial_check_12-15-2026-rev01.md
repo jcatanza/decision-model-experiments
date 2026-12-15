@@ -1,6 +1,6 @@
 # Batch 4's trial: checks, trial heads and the full run's predicted cost
 
-Claude wrote this note on 15 December 2026 (UTC) for Joseph Catanzarite. It covers batch 4's trial, which ran on Colab's L4 card from 02:22:38 to 02:32:31 UTC on 15 December 2026. It finished with status "ok". Google Drive holds its results in `batch4/trial_12-15-2026_022238UTC`. `decision_model/batch4_trial_check.py` computes every number below from a copy of that folder, except the heads' scores, which come from `decision_model/fit_frozen_heads.py`.
+Claude wrote this note on 15 December 2026 (UTC) for Joseph Catanzarite. It covers batch 4's trial, which ran on Colab's L4 card from 02:22:38 to 02:32:31 UTC on 15 December 2026. It finished with status "ok". Google Drive holds its results in `batch4/trial_12-15-2026_022238UTC`. `decision_model/batch4_trial_check.py` computes every number below from a copy of that folder and writes them to `batch4_trial_check_12-15-2026-rev01_results.json` beside this note. The heads' scores come from `decision_model/fit_frozen_heads.py`.
 
 A *logit* is the model's raw score for one answer letter, before the scores become probabilities. *16-bit* means bfloat16, the number format in which the 4-bit models do their sums. It keeps 8 significant bits, so between 16 and 32 its numbers move in steps of 0.125.
 
@@ -24,14 +24,11 @@ The 16-bit reading check reads the same 8 plays with each 4-bit model.
 
 No letter score passed 64, or even 32. At these sizes the 16-bit step is 0.125, so the 0.8B model's 0.75 is six steps. It is the reading closest to a limit: 75% of 1.0.
 
-In float32 the same comparison gives 0.0000458, so the gap comes from 16-bit rounding and not from padding. The rounding builds up through the layers: the 0.8B model's last-layer numbers differ by up to 0.8125 between the group and the lone reading. The comment beside `BATCH_AGAINST_ALONE_LIMIT` in `layer_record.py` explains the first trial's 0.75 as three steps of 0.25 at scores between 32 and 64. This trial's scores stay under 22, so that explanation does not fit. The limit itself still holds.
+In float32 the same comparison gives 0.0000458, which rules out padding and position errors. The gap comes from the 4-bit model's lower-precision arithmetic, its 16-bit sums and 4-bit weights. It builds up through the layers: the 0.8B model's last-layer numbers differ by up to 0.8125 between the group and the lone reading.
 
-Only these 8 plays have letter scores in logits; the other plays keep probabilities. Two measures suggest that no other play comes near 64:
+The comment beside `BATCH_AGAINST_ALONE_LIMIT` in `layer_record.py` explains the first trial's 0.75 as three steps of 0.25 at scores between 32 and 64. This trial's scores stay under 22, so that explanation does not fit. The limit itself still holds.
 
-1. Every play's last-layer numbers have nearly the same length as the 8 checked plays'. The longest is at most 1.0053 times the longest among the 8, for every model and condition.
-2. Over all 100 plays, the largest gap between two letter scores of one play is 6.0 logits.
-
-The full run's reading check reads the same 8 plays. They are the first 8 rows of Condition B's rows file, and the trial read them too.
+Only these 8 plays have letter scores in logits. The other plays keep probabilities, which fix the gaps between a play's letter scores but not their size. So nothing can compare another play's scores with 64. The limits apply only to these 8 plays, though, and the full run's reading check reads the same 8. They are the first 8 rows of Condition B's rows file, and the trial read them too.
 
 The hidden numbers have no limit. The 9B model's hidden numbers change most between the group and the lone reading: by 1.25 at layer 28, where the largest number is 38.5.
 
@@ -106,4 +103,4 @@ The forward passes barely vary: in each model and condition, the slowest group o
 3. Saving to Drive runs at a third of the trial's speed, and the setup takes 1.5 times as long.
 4. The flush sends the 1.65 GB of recorded numbers to Drive at 20 MB a second.
 
-**The Colab notebook's guard needs a change first.** The guard stops a run once the batch reaches its cap. `layer_record.COMPUTE_UNIT_CAP` is still 6, and the full notebook on main says 0.22 units were spent before it. Rebuilt with `--units-spent-before 4.20` and the cap at 6, the guard would stop the run once its clocked units reach 1.80. The high case clocks 1.77, only 0.03 below that. Raise the cap to 9 before the rebuild.
+The Colab notebook's guard stops a run once the batch reaches its cap. Pull request 10 raised the guard's cap to 9 and rebuilt the full notebook with 4.2 units spent before it. So the guard stops the full run only if its clocked units reach 4.80. The high case clocks 1.77.

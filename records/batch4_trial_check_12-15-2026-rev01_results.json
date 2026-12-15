@@ -1,0 +1,579 @@
+{
+ "run": "trial_12-15-2026_022238UTC",
+ "checks": {
+  "0.8B": {
+   "letter scores": {
+    "gaps": {
+     "kept positions against every position": {
+      "logits": 0.0,
+      "limit": 0.5,
+      "share of the limit": 0.0
+     },
+     "in a batch against alone": {
+      "logits": 0.75,
+      "limit": 1.0,
+      "share of the limit": 0.75
+     }
+    },
+    "largest letter score": 21.375
+   },
+   "32-bit proof reading, float32": {
+    "gaps": {
+     "kept positions against every position": {
+      "logits": 0.0,
+      "limit": 0.01,
+      "share of the limit": 0.0
+     },
+     "in a batch against alone": {
+      "logits": 4.57763671875e-05,
+      "limit": 0.01,
+      "share of the limit": 0.00457763671875
+     }
+    },
+    "largest letter score": 24.09895896911621
+   },
+   "hidden numbers, in a batch against alone": {
+    "3": 0.0078125,
+    "6": 0.005859375,
+    "9": 0.0068359375,
+    "12": 0.01171875,
+    "15": 0.013671875,
+    "18": 0.03515625,
+    "21": 0.0625,
+    "24": 0.8125
+   },
+   "hidden numbers, largest by layer": {
+    "3": 0.3671875,
+    "6": 0.35546875,
+    "9": 0.376953125,
+    "12": 0.39453125,
+    "15": 0.515625,
+    "18": 1.0859375,
+    "21": 2.375,
+    "24": 19.125
+   },
+   "last layer against the output layer's input": {
+    "reading check": 0.0,
+    "Condition A, every batch": 0.0,
+    "Condition B, every batch": 0.0
+   },
+   "bfloat16 step at the largest letter score": 0.125,
+   "passes 64": false
+  },
+  "4B": {
+   "letter scores": {
+    "gaps": {
+     "kept positions against every position": {
+      "logits": 0.0,
+      "limit": 0.5,
+      "share of the limit": 0.0
+     },
+     "in a batch against alone": {
+      "logits": 0.25,
+      "limit": 1.0,
+      "share of the limit": 0.25
+     }
+    },
+    "largest letter score": 23.5
+   },
+   "hidden numbers, in a batch against alone": {
+    "4": 0.03125,
+    "8": 0.046875,
+    "12": 0.046875,
+    "16": 0.0625,
+    "20": 0.0625,
+    "24": 0.25,
+    "28": 0.3125,
+    "32": 0.7421875
+   },
+   "hidden numbers, largest by layer": {
+    "4": 2.140625,
+    "8": 2.796875,
+    "12": 3.171875,
+    "16": 3.625,
+    "20": 7.4375,
+    "24": 11.3125,
+    "28": 13.875,
+    "32": 24.75
+   },
+   "last layer against the output layer's input": {
+    "reading check": 0.0,
+    "Condition A, every batch": 0.0,
+    "Condition B, every batch": 0.0
+   },
+   "bfloat16 step at the largest letter score": 0.125,
+   "passes 64": false
+  },
+  "9B": {
+   "letter scores": {
+    "gaps": {
+     "kept positions against every position": {
+      "logits": 0.0,
+      "limit": 0.5,
+      "share of the limit": 0.0
+     },
+     "in a batch against alone": {
+      "logits": 0.125,
+      "limit": 1.0,
+      "share of the limit": 0.125
+     }
+    },
+    "largest letter score": 23.75
+   },
+   "hidden numbers, in a batch against alone": {
+    "4": 0.0625,
+    "8": 0.125,
+    "12": 0.125,
+    "16": 0.25,
+    "20": 0.4375,
+    "24": 1.0,
+    "28": 1.25,
+    "32": 0.25
+   },
+   "hidden numbers, largest by layer": {
+    "4": 9.0,
+    "8": 13.625,
+    "12": 15.875,
+    "16": 18.125,
+    "20": 16.5,
+    "24": 20.0,
+    "28": 38.5,
+    "32": 36.0
+   },
+   "last layer against the output layer's input": {
+    "reading check": 0.0,
+    "Condition A, every batch": 0.0,
+    "Condition B, every batch": 0.0
+   },
+   "bfloat16 step at the largest letter score": 0.125,
+   "passes 64": false
+  }
+ },
+ "records": {
+  "finished.json": "ok",
+  "models": {
+   "0.8B": {
+    "finished.json": "ok",
+    "energy counter": {
+     "available": true,
+     "reason unavailable": null,
+     "failed reads": 0,
+     "last error": null,
+     "units": "millijoules since the driver loaded"
+    },
+    "calls": 136,
+    "calls without a counter reading": [],
+    "card Wh, counter": 0.7845252777777778,
+    "card Wh, power trace": 0.7772581024958133,
+    "counter over trace": 1.009349758154504,
+    "conditions": {
+     "A": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 2.125
+     },
+     "B": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 3.5
+     }
+    },
+    "card peak allocated GB, torch": 1.821225472,
+    "card peak used MiB, nvidia-smi": 5026.0,
+    "card memory MiB": "23034 MiB",
+    "not recorded": {
+     "output_tokens": "zero: the model reads each prompt and writes no text"
+    }
+   },
+   "4B": {
+    "finished.json": "ok",
+    "energy counter": {
+     "available": true,
+     "reason unavailable": null,
+     "failed reads": 0,
+     "last error": null,
+     "units": "millijoules since the driver loaded"
+    },
+    "calls": 136,
+    "calls without a counter reading": [],
+    "card Wh, counter": 1.6384880555555557,
+    "card Wh, power trace": 1.6400756158795724,
+    "counter over trace": 0.9990320200430727,
+    "conditions": {
+     "A": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 6.0
+     },
+     "B": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 4.625
+     }
+    },
+    "card peak allocated GB, torch": 8.359120384,
+    "card peak used MiB, nvidia-smi": 8932.0,
+    "card memory MiB": "23034 MiB",
+    "not recorded": {
+     "output_tokens": "zero: the model reads each prompt and writes no text"
+    }
+   },
+   "9B": {
+    "finished.json": "ok",
+    "energy counter": {
+     "available": true,
+     "reason unavailable": null,
+     "failed reads": 0,
+     "last error": null,
+     "units": "millijoules since the driver loaded"
+    },
+    "calls": 136,
+    "calls without a counter reading": [],
+    "card Wh, counter": 2.5683255555555555,
+    "card Wh, power trace": 2.5816113890550354,
+    "counter over trace": 0.9948536663744952,
+    "conditions": {
+     "A": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 3.125
+     },
+     "B": {
+      "plays recorded": 100,
+      "plays with probabilities": 100,
+      "plays missing": [],
+      "plays with broken probabilities": [],
+      "largest gap between two letter scores of one play, logits": 3.875
+     }
+    },
+    "card peak allocated GB, torch": 17.32542976,
+    "card peak used MiB, nvidia-smi": 17542.0,
+    "card memory MiB": "23034 MiB",
+    "not recorded": {
+     "output_tokens": "zero: the model reads each prompt and writes no text"
+    }
+   }
+  },
+  "batch not recorded": {},
+  "power trace": {
+   "readings": 552,
+   "readings, batch_metrics.json": 552,
+   "first reading, UTC": "2026-12-15 02:23:16.744592",
+   "last reading, UTC": "2026-12-15 02:32:31.792182",
+   "longest gap, seconds": 1.7780001163482666,
+   "gaps over 1.5 seconds": 3,
+   "readings without the counter": 67,
+   "first reading with the counter, UTC": "2026-12-15 02:24:23.753769",
+   "readings with a blank cell": 0,
+   "card watts, largest": 74.29,
+   "card power limit, watts": 72.0,
+   "card temperature C, largest": 81.0,
+   "card clock MHz while busy (over 90% use), lowest": 975.0,
+   "card clock MHz, highest": 2040.0
+  }
+ },
+ "seconds by model and phase, trial": {
+  "0.8B": {
+   "download": 17.202306032180786,
+   "idle": 30.008398056030273,
+   "proof_float32": 8.928674221038818,
+   "load": 5.286862373352051,
+   "reading_check": 4.867781162261963,
+   "record_condA": 3.668555736541748,
+   "save_condA": 0.09546446800231934,
+   "record_condB": 3.6914262771606445,
+   "save_condB": 0.08216142654418945,
+   "latency_condA": 13.463655710220337,
+   "latency_condB": 13.827363729476929,
+   "between phases": 0.9314122200012207,
+   "all": 102.05406141281128
+  },
+  "4B": {
+   "download": 53.742382764816284,
+   "idle": 30.006045818328857,
+   "load": 6.204322576522827,
+   "reading_check": 7.118419885635376,
+   "record_condA": 5.864415645599365,
+   "save_condA": 0.11816740036010742,
+   "record_condB": 6.4139628410339355,
+   "save_condB": 0.12746930122375488,
+   "latency_condA": 18.896519899368286,
+   "latency_condB": 19.454058170318604,
+   "between phases": 0.9223864078521729,
+   "all": 148.86815071105957
+  },
+  "9B": {
+   "download": 119.69389033317566,
+   "idle": 30.006088495254517,
+   "load": 9.347171068191528,
+   "reading_check": 7.686507701873779,
+   "record_condA": 8.086359024047852,
+   "save_condA": 0.15563559532165527,
+   "record_condB": 9.439485788345337,
+   "save_condB": 0.15906333923339844,
+   "latency_condA": 18.93887758255005,
+   "latency_condB": 19.64642572402954,
+   "between phases": 0.9691169261932373,
+   "all": 224.12862157821655
+  },
+  "run": {
+   "setup: mount, install and the rows": 105.90202903747559,
+   "models": 475.0508337020874,
+   "after the last model": 11.882636547088623,
+   "all, settings cell to the last model": 592.8354992866516
+  }
+ },
+ "full run counts": {
+  "A": {
+   "plays": 3355,
+   "full calls": 419,
+   "plays in the last, part-filled call": 3,
+   "timed plays, one at a time": 100,
+   "warm-up calls": 5
+  },
+  "B": {
+   "plays": 3355,
+   "full calls": 419,
+   "plays in the last, part-filled call": 3,
+   "timed plays, one at a time": 100,
+   "warm-up calls": 5
+  }
+ },
+ "assumptions": {
+  "low": {
+   "recording and latency calls": "the fastest full call of each model and condition in the trial",
+   "downloads": 1.0,
+   "saving to Drive": 1.0,
+   "setup": 1.0,
+   "billed time outside the notebook's clock": "the trial's, less the balance's rounding (0.01 units)"
+  },
+  "central": {
+   "recording and latency calls": "the mean full call of each model and condition in the trial",
+   "downloads": 1.0,
+   "saving to Drive": 1.0,
+   "setup": 1.0,
+   "billed time outside the notebook's clock": "the trial's"
+  },
+  "high": {
+   "recording and latency calls": "the slowest call of each model and condition in the trial, plus 10% for a card that runs hotter for longer (the 4B and 9B recordings already ran at the L4's 72-watt limit)",
+   "downloads": 2.0,
+   "saving to Drive": 3.0,
+   "setup": 1.5,
+   "billed time outside the notebook's clock": "the trial's, plus the balance's rounding (0.01 units), plus the full run's numbers flushed to Drive at 20 megabytes a second"
+  }
+ },
+ "prediction": {
+  "trial, clocked compute units": 0.4495669202923775,
+  "trial, billed compute units (the balance)": 0.5,
+  "trial, billed but not clocked, compute units": 0.05043307970762251,
+  "trial, billed but not clocked, seconds": 66.5051600540077,
+  "full run, numbers written to Drive, GB": 1.6490496,
+  "cases": {
+   "low": {
+    "seconds by model and phase": {
+     "0.8B": {
+      "download": 17.202306032180786,
+      "idle": 30.008398056030273,
+      "load": 5.286862373352051,
+      "reading_check": 4.867781162261963,
+      "record_condA": 113.78835342256036,
+      "save_condA": 3.2028329014778136,
+      "latency_condA": 24.29587663221389,
+      "record_condB": 112.95365329714946,
+      "save_condB": 2.756515860557556,
+      "latency_condB": 25.408129555476307,
+      "between phases": 0.9314122200012207
+     },
+     "4B": {
+      "download": 53.742382764816284,
+      "idle": 30.006045818328857,
+      "load": 6.204322576522827,
+      "reading_check": 7.118419885635376,
+      "record_condA": 187.16817917462333,
+      "save_condA": 3.964516282081604,
+      "latency_condA": 33.577556176365874,
+      "record_condB": 205.6268898050406,
+      "save_condB": 4.276595056056976,
+      "latency_condB": 36.02653200332031,
+      "between phases": 0.9223864078521729
+     },
+     "9B": {
+      "download": 119.69389033317566,
+      "idle": 30.006088495254517,
+      "load": 9.347171068191528,
+      "reading_check": 7.686507701873779,
+      "record_condA": 263.3840453470459,
+      "save_condA": 5.221574223041534,
+      "latency_condA": 34.01749563655983,
+      "record_condB": 307.1244499893446,
+      "save_condB": 5.336575031280518,
+      "latency_condB": 36.146310857027174,
+      "between phases": 0.9691169261932373
+     }
+    },
+    "seconds by model": {
+     "0.8B": 340.70212151326166,
+     "4B": 568.6338259506442,
+     "9B": 818.9332256089883
+    },
+    "seconds, clocked": 1846.0538386574585,
+    "minutes, clocked": 30.76756397762431,
+    "compute units, clocked": 1.3999241609819062,
+    "compute units, billed but not clocked": 0.040433079707622506,
+    "compute units, billed": 1.4403572406895286,
+    "minutes, billed": 31.656203092077554
+   },
+   "central": {
+    "seconds by model and phase": {
+     "0.8B": {
+      "download": 17.202306032180786,
+      "idle": 30.008398056030273,
+      "load": 5.286862373352051,
+      "reading_check": 4.867781162261963,
+      "record_condA": 116.3994910654597,
+      "save_condA": 3.2028329014778136,
+      "latency_condA": 25.372554388220237,
+      "record_condB": 117.13410997857642,
+      "save_condB": 2.756515860557556,
+      "latency_condB": 26.081485903476505,
+      "between phases": 0.9314122200012207
+     },
+     "4B": {
+      "download": 53.742382764816284,
+      "idle": 30.006045818328857,
+      "load": 6.204322576522827,
+      "reading_check": 7.118419885635376,
+      "record_condA": 189.0223496018516,
+      "save_condA": 3.964516282081604,
+      "latency_condA": 35.699285022368144,
+      "record_condB": 206.79623434162087,
+      "save_condB": 4.276595056056976,
+      "latency_condB": 36.81258803731873,
+      "between phases": 0.9223864078521729
+     },
+     "9B": {
+      "download": 119.69389033317566,
+      "idle": 30.006088495254517,
+      "load": 9.347171068191528,
+      "reading_check": 7.686507701873779,
+      "record_condA": 266.58012420388224,
+      "save_condA": 5.221574223041534,
+      "latency_condA": 35.78551782854959,
+      "record_condB": 311.19682841409895,
+      "save_condB": 5.336575031280518,
+      "latency_condB": 37.115680791029035,
+      "between phases": 0.9691169261932373
+     }
+    },
+    "seconds by model": {
+     "0.8B": 349.2437499415945,
+     "4B": 574.5651257944535,
+     "9B": 828.9390750165705
+    },
+    "seconds, clocked": 1870.5326163371828,
+    "minutes, clocked": 31.175543605619715,
+    "compute units, clocked": 1.418487234055697,
+    "compute units, billed but not clocked": 0.05043307970762251,
+    "compute units, billed": 1.4689203137633196,
+    "minutes, billed": 32.283962939853176
+   },
+   "high": {
+    "seconds by model and phase": {
+     "0.8B": {
+      "download": 34.40461206436157,
+      "idle": 30.008398056030273,
+      "load": 5.286862373352051,
+      "reading_check": 4.867781162261963,
+      "record_condA": 133.41199655596202,
+      "save_condA": 9.60849870443344,
+      "latency_condA": 29.507022044011187,
+      "record_condB": 131.65755004797774,
+      "save_condB": 8.269547581672668,
+      "latency_condB": 30.10103252768006,
+      "between phases": 0.9314122200012207
+     },
+     "4B": {
+      "download": 107.48476552963257,
+      "idle": 30.006045818328857,
+      "load": 6.204322576522827,
+      "reading_check": 7.118419885635376,
+      "record_condA": 209.3665551080933,
+      "save_condA": 11.893548846244812,
+      "latency_condA": 41.779081056578704,
+      "record_condB": 232.3474116986525,
+      "save_condB": 12.829785168170929,
+      "latency_condB": 41.97962759621895,
+      "between phases": 0.9223864078521729
+     },
+     "9B": {
+      "download": 239.38778066635132,
+      "idle": 30.006088495254517,
+      "load": 9.347171068191528,
+      "reading_check": 7.686507701873779,
+      "record_condA": 299.0020442918434,
+      "save_condA": 15.664722669124602,
+      "latency_condA": 42.70238040734991,
+      "record_condB": 344.8228508755019,
+      "save_condB": 16.009725093841553,
+      "latency_condB": 42.74510430072307,
+      "between phases": 0.9691169261932373
+     }
+    },
+    "seconds by model": {
+     "0.8B": 418.0547133377442,
+     "4B": 701.931949691931,
+     "9B": 1048.3434924962487
+    },
+    "seconds, clocked": 2339.065835629226,
+    "minutes, clocked": 38.984430593820434,
+    "compute units, clocked": 1.7737915920188299,
+    "compute units, billed but not clocked": 0.12295954370762252,
+    "compute units, billed": 1.8967511357264524,
+    "minutes, billed": 41.686838147834116
+   }
+  }
+ },
+ "budget": {
+  "batch cap": 9.0,
+  "spent before the full run": 4.2,
+  "left": 4.8,
+  "notebook guard's cap (layer_record.COMPUTE_UNIT_CAP)": 9.0,
+  "clocked units the guard allows with this spent-before": 4.8,
+  "cases": {
+   "low": {
+    "billed units": 1.4403572406895286,
+    "share of the units left": 0.3000744251436518,
+    "fits in the units left": true,
+    "batch total after the full run": 5.640357240689529,
+    "clocked units": 1.3999241609819062,
+    "passes the notebook guard": true
+   },
+   "central": {
+    "billed units": 1.4689203137633196,
+    "share of the units left": 0.30602506536735824,
+    "fits in the units left": true,
+    "batch total after the full run": 5.668920313763319,
+    "clocked units": 1.418487234055697,
+    "passes the notebook guard": true
+   },
+   "high": {
+    "billed units": 1.8967511357264524,
+    "share of the units left": 0.3951564866096776,
+    "fits in the units left": true,
+    "batch total after the full run": 6.0967511357264526,
+    "clocked units": 1.7737915920188299,
+    "passes the notebook guard": true
+   }
+  }
+ }
+}
