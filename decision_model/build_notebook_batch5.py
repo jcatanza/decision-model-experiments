@@ -568,8 +568,8 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
                     memory=card_memory, guard=within_cap, longest=widest_group(group) if TRIAL else None,
                     record=record,
                 )
-        except torch.cuda.OutOfMemoryError as caught:
-            if not TRIAL:
+        except RuntimeError as caught:  # torch.cuda.OutOfMemoryError is one
+            if not (TRIAL and pb.ran_out_of_memory(caught)):
                 raise
             error = f"{type(caught).__name__}: {str(caught)[:400]}"
         finally:
@@ -729,7 +729,7 @@ if TRIAL:
                 RESULTS, setup_seconds=SETUP_END - START, cu_per_hour=CU_PER_HOUR, group_size=ADVICE["group size"],
                 trial_units=COMPUTE_UNITS_SPENT_BEFORE + rm.compute_units(BATCH_END - START, CU_PER_HOUR),
             )
-        except (KeyError, ValueError) as error:
+        except Exception as error:  # the forecast only advises; batch_metrics.json keeps the advice
             FORECAST = {"error": repr(error)}
 BATCH_METRICS = pb.batch_metrics(
     mode=MODE,
