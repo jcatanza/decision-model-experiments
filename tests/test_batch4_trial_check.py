@@ -53,6 +53,15 @@ class TestChecks(unittest.TestCase):
         self.assertEqual(tc.bfloat16_step(-70.0), 0.5)  # 64 to 128
         self.assertEqual(tc.bfloat16_step(0.0), 0.0)
 
+    def test_64_itself_passes(self):
+        # The flag marks where the step doubles to 0.5, and it doubles at 64 itself.
+        self.assertEqual(tc.bfloat16_step(64.0), 0.5)
+        self.assertEqual(tc.bfloat16_step(63.75), 0.25)
+        self.assertTrue(tc.passes_64(64.0))
+        self.assertTrue(tc.passes_64(-64.0))
+        self.assertFalse(tc.passes_64(63.75))
+        self.assertFalse(tc.passes_64(23.75))  # the full run's largest letter score
+
     def test_letter_score_gaps(self):
         good = {"play_key": "a", "probs": {"x": 0.5, "y": 0.25, "z": 0.25}}
         broken = {"play_key": "b", "probs": {"x": 0.5, "y": float("nan"), "z": 0.5}}

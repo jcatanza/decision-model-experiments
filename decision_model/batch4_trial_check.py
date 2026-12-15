@@ -113,6 +113,11 @@ def bfloat16_step(score):
     return 2.0 ** (math.floor(math.log2(abs(score))) - 7) if score else 0.0
 
 
+def passes_64(score):
+    """True from 64 up, in size: there bfloat16's step doubles from 0.25 to 0.5, so 64 itself counts."""
+    return abs(score) >= 64
+
+
 def letter_score_gaps(predictions):
     """The largest gap between two letter scores of one play, in logits, from its probabilities:
     log(p_i / p_j) is score_i minus score_j. Returns the gap and the count of broken plays."""
@@ -267,9 +272,12 @@ def predict_model(metrics, calls, counts, case):
             raise ValueError(f"{key}, Condition {condition}: the trial made no full call of {lr.BATCH_SIZE} plays to scale from")
         name = f"record_cond{condition}"
         # The phase's own time outside its calls (tokenizing, moving numbers to the processor).
+        # It keeps the trial's figure and is not scaled to the full run's calls, so every case
+        # predicts it too low. The trial's recorded prediction came from this rule, so it stays.
         outside = phases[name]["seconds"] - sum(c["seconds"] for c in record)
         # The trial's part-filled call bounds the full run's from above when it held at least as
-        # many plays; otherwise a full call does.
+        # many plays; otherwise a full call does. The low case uses that upper bound too, as the
+        # trial's recorded prediction did.
         leftover = n["plays in the last, part-filled call"]
         if not leftover:
             last = 0.0
@@ -379,7 +387,7 @@ def main(argv=None):
         check = reading_checks(metrics)
         largest = check["letter scores"]["largest letter score"]
         check["bfloat16 step at the largest letter score"] = bfloat16_step(largest)
-        check["passes 64"] = largest > 64
+        check["passes 64"] = passes_64(largest)
         checks[key] = check
     prediction = predict(metrics_by_model, calls_by_model, batch, counts, args.billed_units, args.cu_per_hour)
     result = {
