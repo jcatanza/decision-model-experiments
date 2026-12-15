@@ -8,7 +8,8 @@ decision_model/notebooks/. For Qwen3.5 at 0.8, 4 and 9 billion weights in turn, 
 downloads the model at its pinned revision, reads the card at rest for 30 seconds, loads the model
 in 4-bit numbers, records the hidden numbers at eight layers for every play of Conditions A and B
 in batches of 8 (layer_record.py), and times its latency. No model trains; the laptop fits the
-heads afterwards with fit_frozen_heads.py.
+heads afterwards with fit_frozen_heads.py. The trial alone first reads the 0.8B model in float32,
+the 32-bit proof reading (layer_record.proof_float32).
 
 It reuses the cells of batches 1 to 3 (the form boxes, the settings and card checks, the guard,
 the mount, the pinned install with no torchao and its import check, the CodeCarbon trackers, the
@@ -46,7 +47,11 @@ WHAT_IT_DOES = {
     "trial": (
         "The trial reads the first 50 training plays and the 50 trial plays, in both conditions, "
         "with all three models, and times 50 held-out plays one at a time. It checks the energy "
-        "counter, the 9B model's memory and the download times before the full run."
+        "counter, the 9B model's memory and the download times before the full run. Before the 0.8B "
+        "model's 4-bit load, the trial loads that model with every weight in float32 and reads "
+        "Condition B's first 8 plays in one batch and each alone. If any letter score differs by more "
+        f"than {lr.PROOF_LIMIT:g} logits, the run stops. This 32-bit proof reading goes to "
+        "`qwen3.5-0.8b/proof_float32.json` and to that model's `metrics.json`."
     ),
     "full": (
         "The full run reads all 3,355 plays of 2025, in both conditions, with all three models, and "
@@ -448,7 +453,7 @@ def one_model(key):
     with phase("reading_check"):
         first = ids["B"][:BATCH_SIZE]
         reading_check = {
-            "letter scores": ob.check_reading(model, first, pad_id, letter_ids),
+            "letter scores": lr.check_letter_reading(model, first, pad_id, letter_ids),
             "hidden numbers": lr.check_layers(model, first, pad_id, letter_ids, layers),
             "prompt, first held-out play": {
                 c: ob.prompt_text(tokenizer, EXAMPLES[c][LATENCY[0] if LATENCY else 0]) for c in lr.CONDITIONS
@@ -503,6 +508,35 @@ def one_model(key):
 
 
 print("models:", {key: LAYERS[key] for key in lr.MODEL_ORDER})"""
+
+# The trial's 32-bit proof reading, after the idle reading and before the 4-bit load: the full run
+# does not carry it.
+_BEFORE_THE_LOAD = """    with phase("idle"):  # no model on the card
+        idle = lr.idle_power(IDLE_SECONDS, counter)
+"""
+PROOF_STEP = """    proof = {}
+    if key == lr.PROOF_MODEL:
+        # The trial's 32-bit proof reading: this model with every weight in float32 reads Condition
+        # B's first 8 plays in one batch and each alone, through the same reading and right padding
+        # as the bfloat16 check below. It stops the run above lr.PROOF_LIMIT logits, and frees the
+        # card before the 4-bit load.
+        with phase(lr.PROOF_PHASE):
+            found = lr.proof_float32(model_dir, EXAMPLES["B"][:BATCH_SIZE])
+            gc.collect()
+            torch.cuda.empty_cache()
+            found["card_allocated_bytes after freeing, torch"] = torch.cuda.memory_allocated()
+        rm.write_json(run_dir / "proof_float32.json", found)  # at once, in case a later step stops the run
+        print("32-bit proof reading:", json.dumps(found))
+        proof = {lr.PROOF_RECORD: found}
+"""
+
+
+def one_model_text(mode):
+    """Step 4's cell: the trial's carries the 32-bit proof reading, the full run's does not."""
+    if mode != "trial":
+        return ONE_MODEL
+    text = swap(ONE_MODEL, _BEFORE_THE_LOAD, _BEFORE_THE_LOAD + PROOF_STEP)
+    return swap(text, "        reading_check = {\n", "        reading_check = proof | {\n")
 
 RUN_ALL = """RESULTS = []
 for key in lr.MODEL_ORDER:
@@ -568,7 +602,7 @@ def build(mode, sha256_a, sha256_b, spent_before=0.0):
             *[bn.code(bn.module_cell_text(name)) for name in MODULES],
             bn.code(GUARD_SETUP + bn.guarded("2 mount Drive and check the rows files", MOUNT)),
             bn.code(bn.guarded("3 install the pinned packages", INSTALL)),
-            bn.code(bn.guarded("4 read the rows and define the recording", ONE_MODEL)),
+            bn.code(bn.guarded("4 read the rows and define the recording", one_model_text(mode))),
             bn.code(RUN_ALL),
             bn.code(bn.guarded("6 gather the batch's metrics and write them", FINISH) + bn.UNMOUNT),
             bn.markdown(bn.END_NOTE),
