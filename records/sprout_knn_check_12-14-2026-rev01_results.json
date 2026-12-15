@@ -1,0 +1,1141 @@
+{
+ "seed": 20261214,
+ "bootstrap_resamples": 2000,
+ "embedding_model": {
+  "id": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "max_tokens": 256,
+  "pooling": "mean over word pieces, then unit length"
+ },
+ "environment": {
+  "python": "3.13.13",
+  "torch": "2.14.0+cu130",
+  "transformers": "5.22.2",
+  "numpy": "2.5.5",
+  "torch_threads": 10
+ },
+ "models": [
+  "aws-claude-3-5-sonnet-v1",
+  "aws-titan-text-premier-v1",
+  "openai-gpt-4o",
+  "openai-gpt-4o-mini",
+  "wxai-granite-3-2b-instruct-8k-max-tokens",
+  "wxai-granite-3-8b-instruct-8k-max-tokens",
+  "wxai-llama-3-1-70b-instruct",
+  "wxai-llama-3-1-8b-instruct",
+  "wxai-llama-3-2-1b-instruct",
+  "wxai-llama-3-2-3b-instruct",
+  "wxai-llama-3-3-70b-instruct",
+  "wxai-llama-3-405b-instruct",
+  "wxai-mixtral-8x7b-instruct-v01"
+ ],
+ "best_single_model": "openai-gpt-4o",
+ "ks_tried": [
+  5,
+  10,
+  20,
+  50,
+  100
+ ],
+ "validation": {
+  "by_k": [
+   {
+    "k": 5,
+    "validation_mean_score": 0.8321051838456902,
+    "validation_mean_tokens": 679.5940325497288
+   },
+   {
+    "k": 10,
+    "validation_mean_score": 0.8457881253767331,
+    "validation_mean_tokens": 680.407474382158
+   },
+   {
+    "k": 20,
+    "validation_mean_score": 0.8542947558770344,
+    "validation_mean_tokens": 671.33710066305
+   },
+   {
+    "k": 50,
+    "validation_mean_score": 0.857120253164557,
+    "validation_mean_tokens": 664.0167269439421
+   },
+   {
+    "k": 100,
+    "validation_mean_score": 0.8600587703435805,
+    "validation_mean_tokens": 661.4795057263411
+   }
+  ],
+  "k_chosen": 100,
+  "best_possible_mean_score": 0.9772302591922845,
+  "best_single_mean_score": 0.837997287522604,
+  "rule_mean_score": 0.8638863773357445
+ },
+ "k_chosen": 100,
+ "truncation": {
+  "train": {
+   "questions": 30968,
+   "truncated": 4914,
+   "median_word_pieces": 67.0,
+   "by_source_truncated_of_total": {
+    "Idavidrein/gpqa/gpqa_extended": [
+     91,
+     384
+    ],
+    "TAUR-Lab/MuSR": [
+     163,
+     163
+    ],
+    "TAUR-Lab/MuSR/object_placements": [
+     185,
+     185
+    ],
+    "TAUR-Lab/MuSR/team_allocation": [
+     176,
+     176
+    ],
+    "TIGER-Lab/MMLU-Pro": [
+     2425,
+     8264
+    ],
+    "lighteval/MATH/all": [
+     333,
+     5122
+    ],
+    "lighteval/MATH/all/test": [
+     117,
+     1735
+    ],
+    "openhermes/teknium": [
+     242,
+     13670
+    ],
+    "rungalileo/ragbench/covidqa": [
+     149,
+     167
+    ],
+    "rungalileo/ragbench/cuad": [
+     137,
+     137
+    ],
+    "rungalileo/ragbench/delucionqa": [
+     131,
+     131
+    ],
+    "rungalileo/ragbench/emanual": [
+     92,
+     100
+    ],
+    "rungalileo/ragbench/expertqa": [
+     87,
+     97
+    ],
+    "rungalileo/ragbench/finqa": [
+     98,
+     100
+    ],
+    "rungalileo/ragbench/hagrid": [
+     54,
+     82
+    ],
+    "rungalileo/ragbench/hotpotqa": [
+     92,
+     94
+    ],
+    "rungalileo/ragbench/msmarco": [
+     93,
+     94
+    ],
+    "rungalileo/ragbench/pubmedqa": [
+     78,
+     86
+    ],
+    "rungalileo/ragbench/tatqa": [
+     80,
+     90
+    ],
+    "rungalileo/ragbench/techqa": [
+     91,
+     91
+    ]
+   }
+  },
+  "validation": {
+   "questions": 6636,
+   "truncated": 1026,
+   "median_word_pieces": 67.0,
+   "by_source_truncated_of_total": {
+    "Idavidrein/gpqa/gpqa_extended": [
+     10,
+     63
+    ],
+    "TAUR-Lab/MuSR": [
+     39,
+     39
+    ],
+    "TAUR-Lab/MuSR/object_placements": [
+     27,
+     27
+    ],
+    "TAUR-Lab/MuSR/team_allocation": [
+     35,
+     35
+    ],
+    "TIGER-Lab/MMLU-Pro": [
+     503,
+     1750
+    ],
+    "lighteval/MATH/all": [
+     76,
+     1184
+    ],
+    "lighteval/MATH/all/test": [
+     30,
+     381
+    ],
+    "openhermes/teknium": [
+     41,
+     2873
+    ],
+    "rungalileo/ragbench/covidqa": [
+     33,
+     36
+    ],
+    "rungalileo/ragbench/cuad": [
+     39,
+     39
+    ],
+    "rungalileo/ragbench/delucionqa": [
+     29,
+     29
+    ],
+    "rungalileo/ragbench/emanual": [
+     15,
+     17
+    ],
+    "rungalileo/ragbench/expertqa": [
+     16,
+     17
+    ],
+    "rungalileo/ragbench/finqa": [
+     17,
+     17
+    ],
+    "rungalileo/ragbench/hagrid": [
+     17,
+     23
+    ],
+    "rungalileo/ragbench/hotpotqa": [
+     16,
+     16
+    ],
+    "rungalileo/ragbench/msmarco": [
+     19,
+     19
+    ],
+    "rungalileo/ragbench/pubmedqa": [
+     19,
+     22
+    ],
+    "rungalileo/ragbench/tatqa": [
+     21,
+     25
+    ],
+    "rungalileo/ragbench/techqa": [
+     24,
+     24
+    ]
+   }
+  },
+  "test": {
+   "questions": 6637,
+   "truncated": 1076,
+   "median_word_pieces": 68.0,
+   "by_source_truncated_of_total": {
+    "Idavidrein/gpqa/gpqa_extended": [
+     20,
+     94
+    ],
+    "TAUR-Lab/MuSR": [
+     46,
+     46
+    ],
+    "TAUR-Lab/MuSR/object_placements": [
+     38,
+     38
+    ],
+    "TAUR-Lab/MuSR/team_allocation": [
+     39,
+     39
+    ],
+    "TIGER-Lab/MMLU-Pro": [
+     537,
+     1772
+    ],
+    "lighteval/MATH/all": [
+     57,
+     1106
+    ],
+    "lighteval/MATH/all/test": [
+     26,
+     356
+    ],
+    "openhermes/teknium": [
+     58,
+     2912
+    ],
+    "rungalileo/ragbench/covidqa": [
+     36,
+     38
+    ],
+    "rungalileo/ragbench/cuad": [
+     39,
+     39
+    ],
+    "rungalileo/ragbench/delucionqa": [
+     24,
+     24
+    ],
+    "rungalileo/ragbench/emanual": [
+     13,
+     15
+    ],
+    "rungalileo/ragbench/expertqa": [
+     17,
+     17
+    ],
+    "rungalileo/ragbench/finqa": [
+     15,
+     15
+    ],
+    "rungalileo/ragbench/hagrid": [
+     17,
+     27
+    ],
+    "rungalileo/ragbench/hotpotqa": [
+     22,
+     22
+    ],
+    "rungalileo/ragbench/msmarco": [
+     19,
+     19
+    ],
+    "rungalileo/ragbench/pubmedqa": [
+     23,
+     24
+    ],
+    "rungalileo/ragbench/tatqa": [
+     13,
+     17
+    ],
+    "rungalileo/ragbench/techqa": [
+     17,
+     17
+    ]
+   }
+  }
+ },
+ "padding_check_max_abs_difference": 1.4901161193847656e-07,
+ "embedding_cache": {
+  "train": {
+   "embed_seconds": 1376.3,
+   "emb_sha256": "7d22b65dd402ae865f76efa534930f6ad6378bc143d9166a0031c6babcaa9b9a",
+   "keys_sha256": "e55136a1bd1d5d6b8843a36c12d8c4e789525b4b078ff2763e9bb326bbb540a2"
+  },
+  "validation": {
+   "embed_seconds": 95.2,
+   "emb_sha256": "1f6ba9a1dcd08b265eb831658b81e2d7a59444c623a41561247fa79ec7e58975",
+   "keys_sha256": "fd79c7054b86e483efe6f6dc6122d1e6f31e7f9915b959751b53927e63ba8e67"
+  },
+  "test": {
+   "embed_seconds": 90.6,
+   "emb_sha256": "ee9be8f11968af46976358721f885b34d7c8448b48b0d5cb04652bbe1d3dbe8e",
+   "keys_sha256": "5d2232d570a272622642ceac2159b1252b71b9019408585d223d974474d8d9eb"
+  }
+ },
+ "cross_check_with_rule_check": {
+  "max_abs_difference": 0.0,
+  "items_compared": 8
+ },
+ "test_choosers": {
+  "best_possible": {
+   "mean_score": 0.9790718698207022,
+   "mean_tokens": 509.75937923760733,
+   "mean_input_tokens": 217.31535332228415,
+   "mean_output_tokens": 292.4440259153232
+  },
+  "best_single": {
+   "mean_score": 0.8482145547687209,
+   "mean_tokens": 642.1527798704234,
+   "mean_input_tokens": 190.1101401235498,
+   "mean_output_tokens": 452.0426397468736
+  },
+  "rule": {
+   "mean_score": 0.86989603736628,
+   "mean_tokens": 644.307217116167,
+   "mean_input_tokens": 212.1871327406961,
+   "mean_output_tokens": 432.12008437547087
+  },
+  "knn_router": {
+   "mean_score": 0.8673271056200091,
+   "mean_tokens": 653.6548139219527,
+   "mean_input_tokens": 218.16844960072322,
+   "mean_output_tokens": 435.4863643212295
+  },
+  "random": {
+   "mean_score": 0.7005613055017907,
+   "mean_tokens": 777.298362327743,
+   "mean_input_tokens": 234.19774921477497,
+   "mean_output_tokens": 543.1006131129681
+  }
+ },
+ "gap": {
+  "best_possible_minus_single": 0.13085731505198128,
+  "knn_minus_single": 0.019112550851288268,
+  "knn_minus_single_95": [
+   0.01252071719150238,
+   0.025434684345336647
+  ],
+  "knn_minus_rule": -0.0025689317462708194,
+  "knn_minus_rule_95": [
+   -0.008400067801717656,
+   0.0030060644869668407
+  ],
+  "best_possible_minus_knn": 0.11174476420069301,
+  "best_possible_minus_knn_95": [
+   0.10480563507608871,
+   0.11887919993973174
+  ],
+  "share_closed": 0.14605641911341424,
+  "share_closed_95": [
+   0.09905449214754952,
+   0.18974043970882853
+  ],
+  "rule_share_closed": 0.1656879677605063,
+  "rule_minus_single_95_same_redraws": [
+   0.017040831701069844,
+   0.02654889257194496
+  ]
+ },
+ "behaviour": {
+  "knn_differs_from_single_share": 0.5993671839686605,
+  "knn_differs_from_rule_share": 0.5354828989001055,
+  "knn_pick_earns_top_score_share": 0.801868313997288,
+  "single_earns_top_score_share": 0.7795690824167546,
+  "rule_earns_top_score_share": 0.7996082567425041
+ },
+ "knn_pick_counts_test": {
+  "aws-claude-3-5-sonnet-v1": {
+   "questions": 1342,
+   "share": 0.20219978906132288
+  },
+  "aws-titan-text-premier-v1": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "openai-gpt-4o": {
+   "questions": 2659,
+   "share": 0.40063281603133943
+  },
+  "openai-gpt-4o-mini": {
+   "questions": 934,
+   "share": 0.14072623173120385
+  },
+  "wxai-granite-3-2b-instruct-8k-max-tokens": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "wxai-granite-3-8b-instruct-8k-max-tokens": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "wxai-llama-3-1-70b-instruct": {
+   "questions": 303,
+   "share": 0.04565315654663252
+  },
+  "wxai-llama-3-1-8b-instruct": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "wxai-llama-3-2-1b-instruct": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "wxai-llama-3-2-3b-instruct": {
+   "questions": 0,
+   "share": 0.0
+  },
+  "wxai-llama-3-3-70b-instruct": {
+   "questions": 940,
+   "share": 0.14163025463311738
+  },
+  "wxai-llama-3-405b-instruct": {
+   "questions": 343,
+   "share": 0.051679975892722614
+  },
+  "wxai-mixtral-8x7b-instruct-v01": {
+   "questions": 116,
+   "share": 0.017477776103661292
+  }
+ },
+ "neighbours": {
+  "test_nearest_similarity_median": 0.7516841292381287,
+  "test_nearest_similarity_share_at_least_0.99": 0.03525689317462709,
+  "test_kth_similarity_median": 0.427182674407959,
+  "test_text_also_in_train": 47,
+  "test_text_also_in_train_by_source": {
+   "openhermes/teknium": 18,
+   "rungalileo/ragbench/delucionqa": 15,
+   "rungalileo/ragbench/emanual": 11,
+   "rungalileo/ragbench/hagrid": 3
+  },
+  "test_text_also_in_train_mean_knn_score": 0.9319148936170214,
+  "test_text_also_in_train_mean_single_score": 0.9425531914893617
+ },
+ "per_source_test": [
+  {
+   "source": "Idavidrein/gpqa/gpqa_extended",
+   "test_questions": 94,
+   "rule_choice": "wxai-llama-3-3-70b-instruct",
+   "rule_test_mean_score": 0.577659574468085,
+   "knn_test_mean_score": 0.573404255319149,
+   "single_test_mean_score": 0.5138297872340426,
+   "best_possible_test_mean_score": 0.9861702127659575,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.4787234042553192,
+   "knn_share_of_gain_over_single": 0.04414662987780844,
+   "neighbours_top_labels_share": {
+    "TIGER-Lab/MMLU-Pro": 0.37893617021276593,
+    "openhermes/teknium": 0.3545744680851064,
+    "Idavidrein/gpqa/gpqa_extended": 0.20095744680851063
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.5601562500000002,
+    "aws-titan-text-premier-v1": 0.29869791666666673,
+    "openai-gpt-4o": 0.5635416666666667,
+    "openai-gpt-4o-mini": 0.40052083333333344,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.30104166666666665,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.31953125,
+    "wxai-llama-3-1-70b-instruct": 0.5127604166666669,
+    "wxai-llama-3-1-8b-instruct": 0.36927083333333327,
+    "wxai-llama-3-2-1b-instruct": 0.2552083333333333,
+    "wxai-llama-3-2-3b-instruct": 0.2747395833333333,
+    "wxai-llama-3-3-70b-instruct": 0.5700520833333336,
+    "wxai-llama-3-405b-instruct": 0.49531250000000027,
+    "wxai-mixtral-8x7b-instruct-v01": 0.3531250000000001
+   }
+  },
+  {
+   "source": "TAUR-Lab/MuSR",
+   "test_questions": 46,
+   "rule_choice": "wxai-llama-3-3-70b-instruct",
+   "rule_test_mean_score": 0.6934782608695652,
+   "knn_test_mean_score": 0.6304347826086957,
+   "single_test_mean_score": 0.6739130434782609,
+   "best_possible_test_mean_score": 0.9782608695652174,
+   "knn_most_picked": "wxai-llama-3-3-70b-instruct",
+   "knn_most_picked_share": 0.34782608695652173,
+   "knn_share_of_gain_over_single": -0.015766653527788728,
+   "neighbours_top_labels_share": {
+    "TAUR-Lab/MuSR": 0.98,
+    "TAUR-Lab/MuSR/team_allocation": 0.010217391304347826,
+    "TAUR-Lab/MuSR/object_placements": 0.00826086956521739
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.656441717791411,
+    "aws-titan-text-premier-v1": 0.6012269938650306,
+    "openai-gpt-4o": 0.6993865030674846,
+    "openai-gpt-4o-mini": 0.5950920245398773,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.4552147239263804,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.49018404907975466,
+    "wxai-llama-3-1-70b-instruct": 0.6809815950920245,
+    "wxai-llama-3-1-8b-instruct": 0.5705521472392638,
+    "wxai-llama-3-2-1b-instruct": 0.5509202453987729,
+    "wxai-llama-3-2-3b-instruct": 0.5276073619631901,
+    "wxai-llama-3-3-70b-instruct": 0.701840490797546,
+    "wxai-llama-3-405b-instruct": 0.6325153374233129,
+    "wxai-mixtral-8x7b-instruct-v01": 0.494478527607362
+   }
+  },
+  {
+   "source": "TAUR-Lab/MuSR/object_placements",
+   "test_questions": 38,
+   "rule_choice": "wxai-llama-3-1-70b-instruct",
+   "rule_test_mean_score": 0.5421052631578948,
+   "knn_test_mean_score": 0.5184210526315789,
+   "single_test_mean_score": 0.42105263157894735,
+   "best_possible_test_mean_score": 0.9473684210526315,
+   "knn_most_picked": "wxai-llama-3-1-70b-instruct",
+   "knn_most_picked_share": 0.5789473684210527,
+   "knn_share_of_gain_over_single": 0.02916830902640915,
+   "neighbours_top_labels_share": {
+    "TAUR-Lab/MuSR/object_placements": 0.718421052631579,
+    "TAUR-Lab/MuSR/team_allocation": 0.1718421052631579,
+    "openhermes/teknium": 0.05026315789473684
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.4913513513513514,
+    "aws-titan-text-premier-v1": 0.4702702702702703,
+    "openai-gpt-4o": 0.4918918918918919,
+    "openai-gpt-4o-mini": 0.4843243243243243,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.4151351351351351,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.45837837837837836,
+    "wxai-llama-3-1-70b-instruct": 0.5713513513513514,
+    "wxai-llama-3-1-8b-instruct": 0.5027027027027027,
+    "wxai-llama-3-2-1b-instruct": 0.31837837837837835,
+    "wxai-llama-3-2-3b-instruct": 0.4367567567567568,
+    "wxai-llama-3-3-70b-instruct": 0.518918918918919,
+    "wxai-llama-3-405b-instruct": 0.5005405405405405,
+    "wxai-mixtral-8x7b-instruct-v01": 0.4962162162162162
+   }
+  },
+  {
+   "source": "TAUR-Lab/MuSR/team_allocation",
+   "test_questions": 39,
+   "rule_choice": "wxai-llama-3-3-70b-instruct",
+   "rule_test_mean_score": 0.6974358974358974,
+   "knn_test_mean_score": 0.7153846153846154,
+   "single_test_mean_score": 0.6076923076923076,
+   "best_possible_test_mean_score": 0.9743589743589743,
+   "knn_most_picked": "wxai-llama-3-3-70b-instruct",
+   "knn_most_picked_share": 0.8205128205128205,
+   "knn_share_of_gain_over_single": 0.03310997240835633,
+   "neighbours_top_labels_share": {
+    "TAUR-Lab/MuSR/team_allocation": 0.7194871794871794,
+    "TAUR-Lab/MuSR/object_placements": 0.21897435897435896,
+    "TAUR-Lab/MuSR": 0.03538461538461538
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.6585227272727273,
+    "aws-titan-text-premier-v1": 0.4772727272727273,
+    "openai-gpt-4o": 0.6193181818181818,
+    "openai-gpt-4o-mini": 0.5903409090909091,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.30624999999999997,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.39204545454545453,
+    "wxai-llama-3-1-70b-instruct": 0.6113636363636364,
+    "wxai-llama-3-1-8b-instruct": 0.42613636363636365,
+    "wxai-llama-3-2-1b-instruct": 0.24090909090909085,
+    "wxai-llama-3-2-3b-instruct": 0.35795454545454547,
+    "wxai-llama-3-3-70b-instruct": 0.7039772727272728,
+    "wxai-llama-3-405b-instruct": 0.6778409090909091,
+    "wxai-mixtral-8x7b-instruct-v01": 0.47045454545454546
+   }
+  },
+  {
+   "source": "TIGER-Lab/MMLU-Pro",
+   "test_questions": 1772,
+   "rule_choice": "openai-gpt-4o",
+   "rule_test_mean_score": 0.7963318284424379,
+   "knn_test_mean_score": 0.7975169300225733,
+   "single_test_mean_score": 0.7963318284424379,
+   "best_possible_test_mean_score": 0.9725733634311513,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.5440180586907449,
+   "knn_share_of_gain_over_single": 0.016554986204178175,
+   "neighbours_top_labels_share": {
+    "TIGER-Lab/MMLU-Pro": 0.8847911963882619,
+    "openhermes/teknium": 0.07414785553047404,
+    "lighteval/MATH/all": 0.01721783295711061
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.7766940948693116,
+    "aws-titan-text-premier-v1": 0.39635769603097876,
+    "openai-gpt-4o": 0.7824661181026135,
+    "openai-gpt-4o-mini": 0.6724225556631168,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.3369433688286562,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.46605759922555995,
+    "wxai-llama-3-1-70b-instruct": 0.6956921587608916,
+    "wxai-llama-3-1-8b-instruct": 0.5120825266214927,
+    "wxai-llama-3-2-1b-instruct": 0.2555058083252667,
+    "wxai-llama-3-2-3b-instruct": 0.4190706679574075,
+    "wxai-llama-3-3-70b-instruct": 0.7096805421103586,
+    "wxai-llama-3-405b-instruct": 0.7289811229428851,
+    "wxai-mixtral-8x7b-instruct-v01": 0.5014399806389213
+   }
+  },
+  {
+   "source": "lighteval/MATH/all",
+   "test_questions": 1106,
+   "rule_choice": "wxai-llama-3-3-70b-instruct",
+   "rule_test_mean_score": 0.9334538878842678,
+   "knn_test_mean_score": 0.9218806509945751,
+   "single_test_mean_score": 0.8204339963833635,
+   "best_possible_test_mean_score": 0.9893309222423147,
+   "knn_most_picked": "wxai-llama-3-3-70b-instruct",
+   "knn_most_picked_share": 0.523508137432188,
+   "knn_share_of_gain_over_single": 0.8845092629089475,
+   "neighbours_top_labels_share": {
+    "lighteval/MATH/all": 0.6741681735985533,
+    "lighteval/MATH/all/test": 0.219873417721519,
+    "TIGER-Lab/MMLU-Pro": 0.060623869801084994
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.7541585318235081,
+    "aws-titan-text-premier-v1": 0.4061889886762986,
+    "openai-gpt-4o": 0.8022647403358073,
+    "openai-gpt-4o-mini": 0.800722374072629,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.4036802030456856,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.5814720812182753,
+    "wxai-llama-3-1-70b-instruct": 0.8811206559937534,
+    "wxai-llama-3-1-8b-instruct": 0.7299101913315121,
+    "wxai-llama-3-2-1b-instruct": 0.5073604060913711,
+    "wxai-llama-3-2-3b-instruct": 0.7261811792268656,
+    "wxai-llama-3-3-70b-instruct": 0.9241116751269043,
+    "wxai-llama-3-405b-instruct": 0.8515033190160137,
+    "wxai-mixtral-8x7b-instruct-v01": 0.3226278797344787
+   }
+  },
+  {
+   "source": "lighteval/MATH/all/test",
+   "test_questions": 356,
+   "rule_choice": "openai-gpt-4o",
+   "rule_test_mean_score": 0.8469101123595506,
+   "knn_test_mean_score": 0.797752808988764,
+   "single_test_mean_score": 0.8469101123595506,
+   "best_possible_test_mean_score": 0.9598314606741575,
+   "knn_most_picked": "wxai-llama-3-3-70b-instruct",
+   "knn_most_picked_share": 0.49157303370786515,
+   "knn_share_of_gain_over_single": -0.13795821836815136,
+   "neighbours_top_labels_share": {
+    "lighteval/MATH/all": 0.6348876404494382,
+    "lighteval/MATH/all/test": 0.2647191011235955,
+    "TIGER-Lab/MMLU-Pro": 0.05845505617977528
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.7859365994236313,
+    "aws-titan-text-premier-v1": 0.340115273775216,
+    "openai-gpt-4o": 0.8406916426512967,
+    "openai-gpt-4o-mini": 0.8160230547550433,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.399654178674351,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.5821902017291062,
+    "wxai-llama-3-1-70b-instruct": 0.745936599423631,
+    "wxai-llama-3-1-8b-instruct": 0.6057060518731983,
+    "wxai-llama-3-2-1b-instruct": 0.3658789625360227,
+    "wxai-llama-3-2-3b-instruct": 0.548011527377521,
+    "wxai-llama-3-3-70b-instruct": 0.7795389048991354,
+    "wxai-llama-3-405b-instruct": 0.7757348703170023,
+    "wxai-mixtral-8x7b-instruct-v01": 0.351873198847262
+   }
+  },
+  {
+   "source": "openhermes/teknium",
+   "test_questions": 2912,
+   "rule_choice": "openai-gpt-4o",
+   "rule_test_mean_score": 0.9054258241758243,
+   "knn_test_mean_score": 0.9107657967032967,
+   "single_test_mean_score": 0.9054258241758243,
+   "best_possible_test_mean_score": 0.9803914835164834,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.4481456043956044,
+   "knn_share_of_gain_over_single": 0.12258573117855735,
+   "neighbours_top_labels_share": {
+    "openhermes/teknium": 0.8820604395604396,
+    "TIGER-Lab/MMLU-Pro": 0.05996565934065934,
+    "lighteval/MATH/all": 0.02865728021978022
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.8979692757863322,
+    "aws-titan-text-premier-v1": 0.788624725676573,
+    "openai-gpt-4o": 0.9120885149962906,
+    "openai-gpt-4o-mini": 0.9009455010972448,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.7465234089245976,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.8117168983174089,
+    "wxai-llama-3-1-70b-instruct": 0.8675164594000584,
+    "wxai-llama-3-1-8b-instruct": 0.7902779809801609,
+    "wxai-llama-3-2-1b-instruct": 0.5772713972201754,
+    "wxai-llama-3-2-3b-instruct": 0.7296598390635709,
+    "wxai-llama-3-3-70b-instruct": 0.8247403072420343,
+    "wxai-llama-3-405b-instruct": 0.779257498171099,
+    "wxai-mixtral-8x7b-instruct-v01": 0.8200870519384602
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/covidqa",
+   "test_questions": 38,
+   "rule_choice": "aws-claude-3-5-sonnet-v1",
+   "rule_test_mean_score": 0.994736842105263,
+   "knn_test_mean_score": 0.994736842105263,
+   "single_test_mean_score": 0.9289473684210525,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "aws-claude-3-5-sonnet-v1",
+   "knn_most_picked_share": 0.6578947368421053,
+   "knn_share_of_gain_over_single": 0.019708316909735908,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/covidqa": 0.5584210526315789,
+    "TIGER-Lab/MMLU-Pro": 0.2,
+    "openhermes/teknium": 0.18526315789473685
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9604790419161681,
+    "aws-titan-text-premier-v1": 0.5862275449101796,
+    "openai-gpt-4o": 0.9257485029940128,
+    "openai-gpt-4o-mini": 0.9395209580838328,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.8910179640718568,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9119760479041922,
+    "wxai-llama-3-1-70b-instruct": 0.9347305389221563,
+    "wxai-llama-3-1-8b-instruct": 0.9053892215568868,
+    "wxai-llama-3-2-1b-instruct": 0.705988023952096,
+    "wxai-llama-3-2-3b-instruct": 0.873652694610779,
+    "wxai-llama-3-3-70b-instruct": 0.9095808383233541,
+    "wxai-llama-3-405b-instruct": 0.9221556886227549,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9011976047904197
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/cuad",
+   "test_questions": 39,
+   "rule_choice": "openai-gpt-4o-mini",
+   "rule_test_mean_score": 0.9333333333333333,
+   "knn_test_mean_score": 0.9307692307692307,
+   "single_test_mean_score": 0.9615384615384616,
+   "best_possible_test_mean_score": 0.9974358974358974,
+   "knn_most_picked": "aws-claude-3-5-sonnet-v1",
+   "knn_most_picked_share": 0.48717948717948717,
+   "knn_share_of_gain_over_single": -0.009459992116673237,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/cuad": 0.7566666666666667,
+    "TIGER-Lab/MMLU-Pro": 0.11615384615384615,
+    "rungalileo/ragbench/finqa": 0.05
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9416058394160584,
+    "aws-titan-text-premier-v1": 0.7824817518248175,
+    "openai-gpt-4o": 0.9328467153284673,
+    "openai-gpt-4o-mini": 0.9467153284671534,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.8386861313868614,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.8605839416058395,
+    "wxai-llama-3-1-70b-instruct": 0.9270072992700731,
+    "wxai-llama-3-1-8b-instruct": 0.8635036496350371,
+    "wxai-llama-3-2-1b-instruct": 0.3167883211678832,
+    "wxai-llama-3-2-3b-instruct": 0.7423357664233577,
+    "wxai-llama-3-3-70b-instruct": 0.9036496350364965,
+    "wxai-llama-3-405b-instruct": 0.9386861313868615,
+    "wxai-mixtral-8x7b-instruct-v01": 0.8795620437956206
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/delucionqa",
+   "test_questions": 24,
+   "rule_choice": "aws-claude-3-5-sonnet-v1",
+   "rule_test_mean_score": 0.9875000000000002,
+   "knn_test_mean_score": 0.975,
+   "single_test_mean_score": 0.9583333333333334,
+   "best_possible_test_mean_score": 0.9958333333333332,
+   "knn_most_picked": "aws-claude-3-5-sonnet-v1",
+   "knn_most_picked_share": 0.4583333333333333,
+   "knn_share_of_gain_over_single": 0.0031533307055577457,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/delucionqa": 0.46291666666666664,
+    "TIGER-Lab/MMLU-Pro": 0.2125,
+    "openhermes/teknium": 0.1575
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9786259541984734,
+    "aws-titan-text-premier-v1": 0.6702290076335878,
+    "openai-gpt-4o": 0.9587786259541985,
+    "openai-gpt-4o-mini": 0.9595419847328246,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.9374045801526718,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9435114503816796,
+    "wxai-llama-3-1-70b-instruct": 0.9488549618320612,
+    "wxai-llama-3-1-8b-instruct": 0.9572519083969468,
+    "wxai-llama-3-2-1b-instruct": 0.7679389312977101,
+    "wxai-llama-3-2-3b-instruct": 0.9122137404580157,
+    "wxai-llama-3-3-70b-instruct": 0.9610687022900766,
+    "wxai-llama-3-405b-instruct": 0.9534351145038168,
+    "wxai-mixtral-8x7b-instruct-v01": 0.954198473282443
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/emanual",
+   "test_questions": 15,
+   "rule_choice": "openai-gpt-4o-mini",
+   "rule_test_mean_score": 0.9666666666666668,
+   "knn_test_mean_score": 0.9600000000000001,
+   "single_test_mean_score": 0.9800000000000001,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o-mini",
+   "knn_most_picked_share": 0.5333333333333333,
+   "knn_share_of_gain_over_single": -0.0023649980291683085,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/emanual": 0.792,
+    "rungalileo/ragbench/delucionqa": 0.076,
+    "openhermes/teknium": 0.074
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9570000000000001,
+    "aws-titan-text-premier-v1": 0.6449999999999997,
+    "openai-gpt-4o": 0.9619999999999999,
+    "openai-gpt-4o-mini": 0.9650000000000002,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.8930000000000003,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.909,
+    "wxai-llama-3-1-70b-instruct": 0.944,
+    "wxai-llama-3-1-8b-instruct": 0.9449999999999998,
+    "wxai-llama-3-2-1b-instruct": 0.6809999999999995,
+    "wxai-llama-3-2-3b-instruct": 0.8609999999999998,
+    "wxai-llama-3-3-70b-instruct": 0.924,
+    "wxai-llama-3-405b-instruct": 0.9460000000000001,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9369999999999998
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/expertqa",
+   "test_questions": 17,
+   "rule_choice": "openai-gpt-4o-mini",
+   "rule_test_mean_score": 0.9,
+   "knn_test_mean_score": 0.888235294117647,
+   "single_test_mean_score": 0.876470588235294,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.7647058823529411,
+   "knn_share_of_gain_over_single": 0.0015766653527788724,
+   "neighbours_top_labels_share": {
+    "TIGER-Lab/MMLU-Pro": 0.4476470588235294,
+    "openhermes/teknium": 0.42,
+    "rungalileo/ragbench/cuad": 0.03529411764705882
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9185567010309281,
+    "aws-titan-text-premier-v1": 0.5216494845360823,
+    "openai-gpt-4o": 0.9247422680412372,
+    "openai-gpt-4o-mini": 0.9443298969072165,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.8783505154639175,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.8969072164948451,
+    "wxai-llama-3-1-70b-instruct": 0.870103092783505,
+    "wxai-llama-3-1-8b-instruct": 0.8845360824742271,
+    "wxai-llama-3-2-1b-instruct": 0.6969072164948449,
+    "wxai-llama-3-2-3b-instruct": 0.8742268041237111,
+    "wxai-llama-3-3-70b-instruct": 0.854639175257732,
+    "wxai-llama-3-405b-instruct": 0.8762886597938143,
+    "wxai-mixtral-8x7b-instruct-v01": 0.8845360824742271
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/finqa",
+   "test_questions": 15,
+   "rule_choice": "openai-gpt-4o",
+   "rule_test_mean_score": 0.9266666666666666,
+   "knn_test_mean_score": 0.9266666666666666,
+   "single_test_mean_score": 0.9266666666666666,
+   "best_possible_test_mean_score": 0.9933333333333334,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.8,
+   "knn_share_of_gain_over_single": 0.0,
+   "neighbours_top_labels_share": {
+    "TIGER-Lab/MMLU-Pro": 0.33266666666666667,
+    "rungalileo/ragbench/finqa": 0.292,
+    "rungalileo/ragbench/tatqa": 0.2786666666666667
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.8520000000000002,
+    "aws-titan-text-premier-v1": 0.694,
+    "openai-gpt-4o": 0.899,
+    "openai-gpt-4o-mini": 0.8330000000000001,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.6299999999999999,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.7199999999999999,
+    "wxai-llama-3-1-70b-instruct": 0.8200000000000002,
+    "wxai-llama-3-1-8b-instruct": 0.8440000000000001,
+    "wxai-llama-3-2-1b-instruct": 0.31199999999999994,
+    "wxai-llama-3-2-3b-instruct": 0.7710000000000001,
+    "wxai-llama-3-3-70b-instruct": 0.81,
+    "wxai-llama-3-405b-instruct": 0.8490000000000001,
+    "wxai-mixtral-8x7b-instruct-v01": 0.742
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/hagrid",
+   "test_questions": 27,
+   "rule_choice": "aws-claude-3-5-sonnet-v1",
+   "rule_test_mean_score": 0.9962962962962962,
+   "knn_test_mean_score": 0.951851851851852,
+   "single_test_mean_score": 0.9407407407407407,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.5555555555555556,
+   "knn_share_of_gain_over_single": 0.0023649980291683085,
+   "neighbours_top_labels_share": {
+    "openhermes/teknium": 0.4137037037037037,
+    "TIGER-Lab/MMLU-Pro": 0.3488888888888889,
+    "lighteval/MATH/all": 0.05925925925925926
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.975609756097561,
+    "aws-titan-text-premier-v1": 0.8231707317073166,
+    "openai-gpt-4o": 0.9329268292682925,
+    "openai-gpt-4o-mini": 0.9085365853658537,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.9207317073170732,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9439024390243903,
+    "wxai-llama-3-1-70b-instruct": 0.948780487804878,
+    "wxai-llama-3-1-8b-instruct": 0.9451219512195121,
+    "wxai-llama-3-2-1b-instruct": 0.8256097560975605,
+    "wxai-llama-3-2-3b-instruct": 0.8975609756097557,
+    "wxai-llama-3-3-70b-instruct": 0.9195121951219509,
+    "wxai-llama-3-405b-instruct": 0.9390243902439024,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9048780487804877
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/hotpotqa",
+   "test_questions": 22,
+   "rule_choice": "aws-claude-3-5-sonnet-v1",
+   "rule_test_mean_score": 0.9863636363636363,
+   "knn_test_mean_score": 0.990909090909091,
+   "single_test_mean_score": 0.990909090909091,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.45454545454545453,
+   "knn_share_of_gain_over_single": 0.0,
+   "neighbours_top_labels_share": {
+    "openhermes/teknium": 0.38636363636363635,
+    "TIGER-Lab/MMLU-Pro": 0.2268181818181818,
+    "lighteval/MATH/all": 0.09272727272727273
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9723404255319148,
+    "aws-titan-text-premier-v1": 0.8212765957446806,
+    "openai-gpt-4o": 0.9712765957446812,
+    "openai-gpt-4o-mini": 0.9500000000000001,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.9021276595744682,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9617021276595745,
+    "wxai-llama-3-1-70b-instruct": 0.9563829787234045,
+    "wxai-llama-3-1-8b-instruct": 0.9010638297872344,
+    "wxai-llama-3-2-1b-instruct": 0.7457446808510638,
+    "wxai-llama-3-2-3b-instruct": 0.9117021276595745,
+    "wxai-llama-3-3-70b-instruct": 0.9617021276595745,
+    "wxai-llama-3-405b-instruct": 0.9638297872340427,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9202127659574469
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/msmarco",
+   "test_questions": 19,
+   "rule_choice": "openai-gpt-4o",
+   "rule_test_mean_score": 0.9789473684210527,
+   "knn_test_mean_score": 0.9789473684210526,
+   "single_test_mean_score": 0.9789473684210527,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.6842105263157895,
+   "knn_share_of_gain_over_single": 0.0,
+   "neighbours_top_labels_share": {
+    "openhermes/teknium": 0.4494736842105263,
+    "TIGER-Lab/MMLU-Pro": 0.3910526315789474,
+    "rungalileo/ragbench/msmarco": 0.018421052631578946
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9648936170212767,
+    "aws-titan-text-premier-v1": 0.6159574468085103,
+    "openai-gpt-4o": 0.9691489361702127,
+    "openai-gpt-4o-mini": 0.9648936170212765,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.9117021276595745,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9617021276595746,
+    "wxai-llama-3-1-70b-instruct": 0.94468085106383,
+    "wxai-llama-3-1-8b-instruct": 0.9500000000000001,
+    "wxai-llama-3-2-1b-instruct": 0.7095744680851058,
+    "wxai-llama-3-2-3b-instruct": 0.8585106382978723,
+    "wxai-llama-3-3-70b-instruct": 0.9574468085106381,
+    "wxai-llama-3-405b-instruct": 0.9457446808510638,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9489361702127661
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/pubmedqa",
+   "test_questions": 24,
+   "rule_choice": "openai-gpt-4o-mini",
+   "rule_test_mean_score": 0.8833333333333334,
+   "knn_test_mean_score": 0.9,
+   "single_test_mean_score": 0.9375,
+   "best_possible_test_mean_score": 0.9958333333333332,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.5,
+   "knn_share_of_gain_over_single": -0.007094994087504927,
+   "neighbours_top_labels_share": {
+    "TIGER-Lab/MMLU-Pro": 0.4975,
+    "openhermes/teknium": 0.24916666666666668,
+    "rungalileo/ragbench/pubmedqa": 0.13875
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9372093023255815,
+    "aws-titan-text-premier-v1": 0.5302325581395348,
+    "openai-gpt-4o": 0.9337209302325583,
+    "openai-gpt-4o-mini": 0.961627906976744,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.8348837209302323,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.9093023255813953,
+    "wxai-llama-3-1-70b-instruct": 0.9174418604651166,
+    "wxai-llama-3-1-8b-instruct": 0.8988372093023257,
+    "wxai-llama-3-2-1b-instruct": 0.5593023255813953,
+    "wxai-llama-3-2-3b-instruct": 0.8593023255813953,
+    "wxai-llama-3-3-70b-instruct": 0.8883720930232557,
+    "wxai-llama-3-405b-instruct": 0.9255813953488371,
+    "wxai-mixtral-8x7b-instruct-v01": 0.9116279069767442
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/tatqa",
+   "test_questions": 17,
+   "rule_choice": "wxai-llama-3-1-70b-instruct",
+   "rule_test_mean_score": 0.9823529411764705,
+   "knn_test_mean_score": 0.9352941176470588,
+   "single_test_mean_score": 0.9411764705882353,
+   "best_possible_test_mean_score": 1.0,
+   "knn_most_picked": "openai-gpt-4o",
+   "knn_most_picked_share": 0.6470588235294118,
+   "knn_share_of_gain_over_single": -0.0007883326763894362,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/tatqa": 0.4582352941176471,
+    "TIGER-Lab/MMLU-Pro": 0.3070588235294118,
+    "rungalileo/ragbench/finqa": 0.18411764705882352
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.9600000000000001,
+    "aws-titan-text-premier-v1": 0.8577777777777776,
+    "openai-gpt-4o": 0.9355555555555556,
+    "openai-gpt-4o-mini": 0.9355555555555556,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.7855555555555556,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.8677777777777778,
+    "wxai-llama-3-1-70b-instruct": 0.9644444444444445,
+    "wxai-llama-3-1-8b-instruct": 0.8933333333333334,
+    "wxai-llama-3-2-1b-instruct": 0.551111111111111,
+    "wxai-llama-3-2-3b-instruct": 0.8522222222222222,
+    "wxai-llama-3-3-70b-instruct": 0.9366666666666668,
+    "wxai-llama-3-405b-instruct": 0.9222222222222223,
+    "wxai-mixtral-8x7b-instruct-v01": 0.8755555555555555
+   }
+  },
+  {
+   "source": "rungalileo/ragbench/techqa",
+   "test_questions": 17,
+   "rule_choice": "aws-claude-3-5-sonnet-v1",
+   "rule_test_mean_score": 0.6588235294117648,
+   "knn_test_mean_score": 0.7352941176470589,
+   "single_test_mean_score": 0.611764705882353,
+   "best_possible_test_mean_score": 0.9176470588235294,
+   "knn_most_picked": "aws-claude-3-5-sonnet-v1",
+   "knn_most_picked_share": 0.5882352941176471,
+   "knn_share_of_gain_over_single": 0.016554986204178165,
+   "neighbours_top_labels_share": {
+    "rungalileo/ragbench/techqa": 0.5888235294117647,
+    "openhermes/teknium": 0.09941176470588235,
+    "TIGER-Lab/MMLU-Pro": 0.09529411764705882
+   },
+   "train_mean_score_by_model": {
+    "aws-claude-3-5-sonnet-v1": 0.8395604395604395,
+    "aws-titan-text-premier-v1": 0.5868131868131866,
+    "openai-gpt-4o": 0.7670329670329665,
+    "openai-gpt-4o-mini": 0.8076923076923074,
+    "wxai-granite-3-2b-instruct-8k-max-tokens": 0.7032967032967028,
+    "wxai-granite-3-8b-instruct-8k-max-tokens": 0.7538461538461535,
+    "wxai-llama-3-1-70b-instruct": 0.8065934065934061,
+    "wxai-llama-3-1-8b-instruct": 0.66043956043956,
+    "wxai-llama-3-2-1b-instruct": 0.3538461538461538,
+    "wxai-llama-3-2-3b-instruct": 0.4989010989010986,
+    "wxai-llama-3-3-70b-instruct": 0.7857142857142853,
+    "wxai-llama-3-405b-instruct": 0.7934065934065931,
+    "wxai-mixtral-8x7b-instruct-v01": 0.5582417582417578
+   }
+  }
+ ],
+ "seconds": {
+  "embedding_this_run": 0.5,
+  "neighbour_search": 5.8,
+  "total": 14.7
+ }
+}
