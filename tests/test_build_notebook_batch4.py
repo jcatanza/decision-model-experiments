@@ -90,8 +90,14 @@ class BuiltNotebookTests(unittest.TestCase):
             self.assertIn("batch4/rows_2025_condB.jsonl", settings)
             for old in ("batch1", "batch2", "batch3", "Unsloth trains", "LORA_R", "SEED = "):
                 self.assertNotIn(old, settings)
-            for name, value in (("BATCH_SIZE", 8), ("TRIAL_TRAIN_PLAYS", 50), ("LATENCY_PLAYS", 100),
-                                ("WARMUP_CALLS", 5), ("IDLE_SECONDS", 30)):
+            if mode == b4.HELDOUT_ALONE:  # each play alone; the reading check's 8 plays; no latency timing
+                expected = (("BATCH_SIZE", 1), ("CHECK_PLAYS", 8), ("IDLE_SECONDS", 30))
+                for gone in ("TRIAL_TRAIN_PLAYS", "LATENCY_PLAYS", "WARMUP_CALLS"):
+                    self.assertNotRegex(settings, rf"(?m)^{gone} = ")
+            else:
+                expected = (("BATCH_SIZE", 8), ("TRIAL_TRAIN_PLAYS", 50), ("LATENCY_PLAYS", 100),
+                            ("WARMUP_CALLS", 5), ("IDLE_SECONDS", 30))
+            for name, value in expected:
                 self.assertRegex(settings, rf"(?m)^{name} = {value}\b")
             for placeholder in ("__MODE__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__", "__CAP__", "__SPENT_BEFORE__"):
                 self.assertNotIn(placeholder, self.texts[mode])
@@ -194,6 +200,7 @@ class BuiltNotebookTests(unittest.TestCase):
             self.assertEqual(trial.count(marker), 1, marker)
             self.assertNotIn(marker, full)
         self.assertNotIn("proof", full)
+        self.assertNotIn("proof", steps(self.notebooks[b4.HELDOUT_ALONE]))
         step = cell(self.notebooks["trial"], "4 read the rows and define the recording")
         # After the idle reading, before the 4-bit load, and the card freed in between.
         self.assertLess(step.index('phase("idle")'), step.index("phase(lr.PROOF_PHASE)"))
@@ -214,6 +221,44 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertTrue(namespace["OUT_DIR"].startswith(b4.DRIVE_FOLDER + "/trial_"))
         self.assertEqual(namespace["ROWS_SHA256"], {"A": ZA, "B": ZB})
         self.assertEqual((namespace["CU_PER_HOUR"], namespace["COMPUTE_UNITS_AT_START"]), (2.73, 571.5))
+        alone = run_settings(inputs_and_settings(b4.HELDOUT_ALONE), fake_nvidia_smi(L4))
+        self.assertRegex(alone["OUT_DIR"], "^" + re.escape(b4.DRIVE_FOLDER) + r"/heldout_alone_\d\d-\d\d-\d{4}_\d{6}UTC$")
+        self.assertEqual((alone["MODE"], alone["BATCH_SIZE"], alone["CHECK_PLAYS"]), ("heldout_alone", 1, 8))
+        self.assertEqual((alone["COMPUTE_UNIT_CAP"], alone["ROWS_SHA256"]), (9.0, {"A": ZA, "B": ZB}))
+
+    def test_the_held_out_alone_notebook_is_the_full_run_s_with_three_cells_swapped(self):
+        full, alone = sources(self.notebooks["full"]), sources(self.notebooks[b4.HELDOUT_ALONE])
+        self.assertEqual(len(full), len(alone))
+        settings, step4 = (full.index(cell(self.notebooks["full"], marker))
+                           for marker in ("MODE = ", "4 read the rows and define the recording"))
+        same = [i for i in range(len(full)) if i not in (0, settings, step4)]
+        # Every other cell, the modules, the mount, the install, the run of the models and the
+        # finish among them, is the full run's word for word.
+        self.assertEqual([full[i] for i in same], [alone[i] for i in same])
+        expected = b4.ONE_MODEL
+        for old, new in b4.ALONE_STEP_SWAPS:
+            self.assertEqual(expected.count(old), 1, old)
+            expected = expected.replace(old, new)
+        self.assertEqual(alone[step4], bn.guarded("4 read the rows and define the recording", expected))
+        self.assertEqual(alone[step4], bn.guarded("4 read the rows and define the recording", b4.one_model_text(b4.HELDOUT_ALONE)))
+        step = alone[step4]
+        for gone in ("latency_timing", "LATENCY", "WARMUP_CALLS", "TRIAL_TRAIN_PLAYS", "proof"):
+            self.assertNotIn(gone, step)
+        self.assertIn("lr.chosen_rows(rows, MODE)", step)
+        self.assertIn('first = ids["B"][:CHECK_PLAYS]', step)
+        self.assertIn("lr.check_letter_reading(model, first, pad_id, letter_ids)", step)
+        self.assertIn("lr.check_layers(model, first, pad_id, letter_ids, layers)", step)
+        self.assertIn("batch_size=BATCH_SIZE", step)
+        self.assertIn("guard=within_cap", step)
+        expected_settings = b4.settings_text("full", ZA, ZB)
+        for old, new in b4.ALONE_SETTINGS_SWAPS:
+            expected_settings = expected_settings.replace(old, new)
+        self.assertEqual(alone[settings], expected_settings.replace('MODE = "full"', 'MODE = "heldout_alone"'))
+        intro = sources(self.notebooks[b4.HELDOUT_ALONE], "markdown")[0]
+        self.assertTrue(intro.startswith("# Decision model, batch 4: held-out-alone run\n"))
+        self.assertIn("`MyDrive/decision-model-experiments/batch4/heldout_alone_<UTC date and time>UTC`", intro)
+        self.assertIn("only the 651 held-out plays", intro)
+        self.assertIn("each play alone", intro)
 
     def test_a_missing_or_wrong_rate_stops_the_run_at_once(self):
         for rate in ("0.0", "-1", "None", "'2.73'", "True"):
@@ -239,6 +284,16 @@ class CommittedNotebookTests(unittest.TestCase):
             saved = (b4.DEFAULT_OUT / b4.notebook_name(mode)).read_text()
             spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
             self.assertGreaterEqual(spent, 4.20, mode)
+
+    def test_the_held_out_alone_notebook_counts_the_full_run_too(self):
+        # Before the held-out-alone run: the trial (0.22), the two reruns (3.48 and 0.50) and the
+        # full run of 15 December 2026 at 03:18 UTC (1.43), 5.63 units of the cap of 9.
+        saved = (b4.DEFAULT_OUT / b4.notebook_name(b4.HELDOUT_ALONE)).read_text()
+        spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
+        self.assertEqual(spent, round(0.22 + 3.48 + 0.50 + 1.43, 2))
+        self.assertEqual(spent, 5.63)
+        self.assertIn('MODE = \\"heldout_alone\\"', saved)
+        self.assertIn("COMPUTE_UNIT_CAP = 9.0", saved)
 
     def test_the_settings_carry_the_batch_s_cap_and_the_units_spent_before(self):
         settings = cell(b4.build("full", ZA, ZB, 0.75), "MODE = ")
@@ -276,7 +331,7 @@ class MountAndInstallTests(unittest.TestCase):
     Colab. On 15 December 2026, Drive failed to mount in step 2, step 3 still ran, installed the
     packages and stopped at a NameError (ENERGY), and the runtime stayed on."""
 
-    def run_steps(self, mount, mounted):
+    def run_steps(self, mount, mounted, mode="trial"):
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder)
         rows = {}
@@ -289,7 +344,7 @@ class MountAndInstallTests(unittest.TestCase):
         colab.runtime = types.SimpleNamespace(unassign=lambda: released.append(True))
         google = types.ModuleType("google")
         google.colab = colab
-        namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
+        namespace = run_settings(inputs_and_settings(mode), fake_nvidia_smi(L4))
         namespace.update({
             "OUT_DIR": str(folder / "drive" / "trial_run"), "FALLBACK_DIR": str(folder / "run_record"),
             "ROWS_PATHS": {c: str(path) for c, path in rows.items()},
@@ -304,7 +359,7 @@ class MountAndInstallTests(unittest.TestCase):
             commands.append(command)
             return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
-        nb = b4.build("trial", ZA, ZB)
+        nb = b4.build(mode, ZA, ZB)
         output = io.StringIO()
         with notebook_modules(), swapped_modules({"google": google, "google.colab": colab}), \
                 mock.patch("os.path.ismount", ismount), contextlib.redirect_stdout(output):
@@ -351,6 +406,14 @@ class MountAndInstallTests(unittest.TestCase):
 
     def test_a_mount_that_returns_without_drive_stops_the_same_way(self):
         self.check_a_stop_at_step_2(*self.run_steps(lambda path: None, mounted=False))
+
+    def test_the_held_out_alone_run_stops_the_same_way_on_a_failed_mount(self):
+        def refused(path):
+            raise ValueError("mount failed")
+
+        found = self.run_steps(refused, mounted=False, mode=b4.HELDOUT_ALONE)
+        self.check_a_stop_at_step_2(*found)
+        self.assertIn("Press Run all again, and complete all three of Google's approval steps", found[-1])
 
     def test_with_drive_mounted_steps_2_and_3_run_and_the_energy_counter_is_set(self):
         folder, namespace, errors, released, commands, _ = self.run_steps(lambda path: None, mounted=True)
@@ -567,7 +630,7 @@ class FakeRunTests(unittest.TestCase):
     def lines(self, path):
         return [json.loads(line) for line in Path(path).read_text().splitlines()]
 
-    def check_model(self, out_dir, key, plays, latency, rows, proof=False):
+    def check_model(self, out_dir, key, plays, latency, rows, proof=False, batch_size=8):
         import numpy as np
 
         spec = TINY_MODELS[key]
@@ -599,7 +662,8 @@ class FakeRunTests(unittest.TestCase):
             by_condition[condition] = index
             mine = [c for c in calls if c["condition"] == condition]
             recording = [c for c in mine if c["phase"] == "recording"]
-            self.assertEqual(len(recording), -(-plays // 8))
+            self.assertEqual(len(recording), -(-plays // batch_size))
+            self.assertEqual(max(c["batch_size"] for c in recording), batch_size)
             self.assertEqual(sum(c["batch_size"] for c in recording), plays)
             self.assertEqual([k for c in recording for k in c["play_keys"]], index["play_keys"])
             self.assertEqual(len([c for c in mine if c["phase"] == "warm-up"]), min(5, latency))
@@ -616,9 +680,9 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(by_condition["A"]["play_keys"], by_condition["B"]["play_keys"])
         metrics = json.loads((run / "metrics.json").read_text())
         self.assertEqual(set(metrics["phases"]), {
-            "download", "idle", "load", "reading_check", "record_condA", "save_condA", "record_condB",
-            "save_condB", "latency_condA", "latency_condB",
-        } | ({"proof_float32"} if proof else set()))
+            "download", "idle", "load", "reading_check", "record_condA", "save_condA", "record_condB", "save_condB",
+        } | ({"latency_condA", "latency_condB"} if latency else set()) | ({"proof_float32"} if proof else set()))
+        self.assertEqual(metrics["setup"]["batch size"], batch_size)
         if proof:
             found = metrics["reading check"][lr.PROOF_RECORD]
             self.assertEqual(found, json.loads((run / "proof_float32.json").read_text()))
@@ -650,11 +714,14 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(check["layers in the output"], spec["layers"])
         self.assertLess(max(check["in a batch against alone, largest difference by layer"].values()), 1e-5)
         self.assertLess(metrics["reading check"]["letter scores"]["in a batch against alone"], 1e-4)
+        self.assertEqual(metrics["reading check"]["letter scores"]["plays"], 8)  # the check reads 8 plays in every run
+        self.assertEqual(check["plays"], 8)
         self.assertEqual(metrics["loaded model"]["output layer is the input embedding"], spec["ties_embeddings"] is not False)
+        label = "one at a time" if batch_size == 1 else f"batches of {batch_size}"
         for condition in lr.CONDITIONS:
             block = metrics["by condition"][condition]
-            self.assertEqual(block["recording, batches of 8"]["plays"], plays)
-            self.assertEqual(set(block[lr.PER_DECISION]), {"batches of 8", "one at a time"})
+            self.assertEqual(block[f"recording, {label}"]["plays"], plays)
+            self.assertEqual(set(block[lr.PER_DECISION]), {label, "one at a time"})
             self.assertGreater(block["recording, cost and co2"]["usd per 1,000 decisions"], 0)
             self.assertGreater(block["recording, cost and co2"]["usd per million input tokens"], 0)
         self.assertEqual(metrics["output tokens"], 0)
@@ -719,6 +786,62 @@ class FakeRunTests(unittest.TestCase):
         for key in lr.MODEL_ORDER:
             self.check_model(out_dir, key, plays=len(rows), latency=heldout, rows=rows)
         self.assertEqual(self.float32_loads, [])  # the full run makes no 32-bit proof reading
+
+    def test_a_held_out_alone_run_reads_each_held_out_play_alone(self):
+        import numpy as np
+        import torch
+
+        seen = []
+        real = lr.check_cap
+
+        def spy(*args, **kwargs):
+            seen.append(kwargs)
+            return real(*args, **kwargs)
+
+        out_dir, namespace, released, models, downloads, error = self.run_cells(
+            b4.HELDOUT_ALONE, spent_before=5.63, cap_check=spy)
+        self.assertIsNone(error)
+        self.assertEqual(released, [])  # the last cell, not run here, releases the runtime after a good run
+        rows = ur.read_rows(namespace["ROWS_PATHS"]["B"])
+        heldout = [row["play_key"] for row in rows if row["split"] == "heldout"]
+        self.assertGreater(len(heldout), 8)
+        self.assertEqual(namespace["PLAYS"]["plays per model and condition"], len(heldout))
+        self.assertEqual((namespace["PLAYS"]["training plays"], namespace["PLAYS"]["plays per forward pass"]), (0, 1))
+        for key in lr.MODEL_ORDER:
+            self.check_model(out_dir, key, plays=len(heldout), latency=0, rows=rows, batch_size=1)
+            for condition in lr.CONDITIONS:
+                index = json.loads((out_dir / lr.model_folder(key) / f"cond{condition}" / "index.json").read_text())
+                self.assertEqual(index["play_keys"], heldout)  # every held-out play, in file order
+                self.assertEqual(set(index["splits"]), {"heldout"})
+        self.assertEqual(downloads, [(lr.MODELS[k]["repo"], lr.MODELS[k]["revision"]) for k in lr.MODEL_ORDER])
+        self.assertEqual(self.float32_loads, [])  # no 32-bit proof reading
+        # The reading check's prompt is the first held-out play's, as in batch 3's check.
+        metrics = json.loads((out_dir / "qwen3.5-4b" / "metrics.json").read_text())
+        first = namespace["EXAMPLES"]["B"][0]
+        self.assertEqual(first["play_key"], heldout[0])
+        self.assertEqual(metrics["reading check"]["prompt, first held-out play"]["B"], ob.prompt_text(self.tokenizer, first))
+        # The cap: once as the recording is defined, then before every phase and every call, with
+        # the 5.63 units spent before.
+        phases = sum(len(json.loads((out_dir / lr.model_folder(k) / "metrics.json").read_text())["phases"])
+                     for k in lr.MODEL_ORDER)
+        calls = sum(len(self.lines(out_dir / lr.model_folder(k) / "calls.jsonl")) for k in lr.MODEL_ORDER)
+        self.assertEqual(calls, 3 * 2 * len(heldout))  # one call per play, model and condition
+        self.assertEqual(len(seen), 1 + phases + calls)
+        self.assertTrue(all(k == {"spent_before": 5.63, "cap": 9.0} for k in seen))
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual(batch["mode"], b4.HELDOUT_ALONE)
+        self.assertIn("Condition B, seconds per play, one at a time", batch["models"][1])
+        self.assertNotIn("Condition B, seconds per play, batches of 8", batch["models"][1])
+        # Each saved row is that play read alone by the same reading, to the last bit.
+        model, layers = models["4B"], lr.layers_to_record(TINY_MODELS["4B"]["layers"])
+        folder = out_dir / "qwen3.5-4b" / "condA"
+        ids = ob.encode(self.tokenizer, namespace["EXAMPLES"]["A"])
+        with torch.no_grad():
+            alone = [lr.read_layers(model, [one], 0, [1, 2, 3], layers)[1] for one in ids]
+        for layer in layers:
+            saved = np.load(folder / f"layer{layer:02d}.npy")
+            self.assertTrue(np.array_equal(saved, torch.cat([one[layer] for one in alone]).numpy()), layer)
 
     def test_a_padding_fault_in_the_proof_reading_stops_the_run_before_any_4_bit_load(self):
         out_dir, _, released, models, downloads, error = self.run_cells("trial", leaky_proof=True)
@@ -837,13 +960,33 @@ class CommandLineTests(unittest.TestCase):
             ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "0.62", "--out", name],
                                 capture_output=True, text=True)
             self.assertEqual(ok.returncode, 0, ok.stderr)
-            for mode in b4.MODES:
+            for mode in b4.DEFAULT_MODES:
                 self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.62", (Path(name) / b4.notebook_name(mode)).read_text())
         with tempfile.TemporaryDirectory() as name:
             bad = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "9", "--out", name],
                                  capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(list(Path(name).iterdir()), [])
+
+    def test_a_named_mode_writes_that_notebook_alone(self):
+        # The held-out-alone notebook carries 5.63 units spent before; the trial and full notebooks,
+        # which carry 4.2, stay as they are.
+        script = str(ROOT / "decision_model" / "build_notebook_batch4.py")
+        shas = ["--rows-sha256-a", "AB" * 32, "--rows-sha256-b", "CD" * 32]
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "5.63",
+                                 "--mode", "heldout_alone", "--out", name], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual([p.name for p in Path(name).iterdir()], [b4.notebook_name(b4.HELDOUT_ALONE)])
+            saved = (Path(name) / b4.notebook_name(b4.HELDOUT_ALONE)).read_text()
+            self.assertEqual(saved, bn.text_of(b4.build(b4.HELDOUT_ALONE, "ab" * 32, "cd" * 32, 5.63)))
+        for bad_args in (["--mode", "test"], ["--mode", "heldout_alone"]):  # an unknown mode; no units spent before
+            with tempfile.TemporaryDirectory() as name:
+                bad = subprocess.run([sys.executable, "-I", script, *shas, *bad_args, "--out", name],
+                                     capture_output=True, text=True)
+                self.assertNotEqual(bad.returncode, 0, bad_args)
+                self.assertEqual(list(Path(name).iterdir()), [], bad_args)
+        self.assertIn("--mode heldout_alone needs --units-spent-before", bad.stderr)
 
     def test_the_units_spent_so_far_reach_the_trial_notebook(self):
         script = str(ROOT / "decision_model" / "build_notebook_batch4.py")

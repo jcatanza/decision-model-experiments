@@ -104,9 +104,17 @@ class PlaysTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertEqual(lr.chosen_rows(rows, "full"), rows)
 
+    def test_the_held_out_alone_run_reads_every_held_out_play_in_file_order(self):
+        rows = self.rows()
+        chosen = lr.chosen_rows(rows, lr.HELDOUT_ALONE)
+        self.assertEqual(chosen, [r for r in rows if r["split"] == "heldout"])
+        self.assertEqual(len(chosen), 20)  # every fourth of the 80 plays, the trial plays among them
+        self.assertTrue(any(r["trial"] for r in chosen))
+        self.assertEqual(lr.RUN_MODES, ("trial", "full", "heldout_alone"))
+
     def test_a_2026_play_stops_the_run(self):
         rows = self.rows() + [{"play_key": "2026_01_A_B:1", "game_id": "2026_01_A_B", "split": "train", "trial": False}]
-        for mode in ("trial", "full"):
+        for mode in lr.RUN_MODES:  # a 2026 training play stops even the run that reads only held-out plays
             with self.assertRaisesRegex(ValueError, "2026"):
                 lr.chosen_rows(rows, mode)
         with self.assertRaises(ValueError):
@@ -504,6 +512,46 @@ class SumsTests(unittest.TestCase):
         self.assertEqual(block["one at a time"]["card_j"], 87.5 / 20)
         self.assertAlmostEqual(block["batches of 8"]["usd"], 0.125 / 3600 * 2.0 * 0.10)
         self.assertEqual(block["batches of 8"]["input tokens"], 100)
+
+    def alone(self):
+        # Four plays, each read alone: 0.25 s and 17,500 mJ per call.
+        return [
+            {"call": number, "batch_size": 1, "seconds": 0.25, "word pieces, total": 100,
+             "word pieces with padding, total": 100, "card_energy_mj, counter": 17_500,
+             "card_energy_j, power trace": 20.0, "model": "4B", "condition": "B", "phase": "recording"}
+            for number in range(1, 5)
+        ]
+
+    def test_the_label_says_how_the_recording_read_its_plays(self):
+        self.assertEqual(lr.reading_label(self.calls()), "batches of 8")  # its last batch held 4
+        self.assertEqual(lr.reading_label(self.alone()), "one at a time")
+
+    def test_a_recording_read_one_at_a_time_is_labelled_so(self):
+        phases = {"record_condB": {"start": 0.0, "end": 1.0, "seconds": 1.0}}
+        metrics = lr.model_metrics(
+            key="4B", mode=lr.HELDOUT_ALONE, phases=phases, samples=[], calls=self.alone(), idle={}, download={},
+            facts={}, census={}, reading_check={}, letter_ids=[1, 2, 3], longest=10, cu_per_hour=2.0,
+            usd_per_cu=0.10, codecarbon={}, not_recorded={}, setup={}, energy_counter={"available": True},
+        )
+        block = metrics["by condition"]["B"]
+        self.assertNotIn("recording, batches of 8", block)
+        self.assertEqual(block["recording, one at a time"]["plays"], 4)
+        self.assertEqual(block["latency timing, one play at a time"], {"calls": 0})
+        self.assertEqual(set(block[lr.PER_DECISION]), {"one at a time"})
+        self.assertEqual(block[lr.PER_DECISION]["one at a time"]["seconds"], 0.25)
+        self.assertEqual(block[lr.PER_DECISION]["one at a time"]["card_j"], 17.5)
+        self.assertEqual(block["recording, cost and co2"]["co2 from"], "the counter")
+        self.assertAlmostEqual(metrics["this model, all phases"]["usd per 1,000 decisions"], 1.0 / 3600 * 2.0 * 0.10 * 1000 / 4)
+        summary = lr.model_summary("4B", metrics)
+        self.assertEqual(summary["Condition B, seconds per play, one at a time"], 0.25)
+        self.assertNotIn("Condition B, seconds per play, batches of 8", summary)
+
+    def test_a_latency_timing_beside_a_recording_read_alone_keeps_its_own_label(self):
+        recording = lr.calls_summary(self.alone())
+        latency = lr.calls_summary([dict(c, seconds=0.5) for c in self.alone()])
+        block = lr.per_decision_block(recording, latency, 2.0, 0.10, recording_label="one at a time")
+        self.assertEqual(block["one at a time"]["seconds"], 0.25)
+        self.assertEqual(block["one at a time, latency timing"]["seconds"], 0.5)
 
 
 if __name__ == "__main__":
