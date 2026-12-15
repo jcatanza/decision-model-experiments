@@ -93,10 +93,11 @@ PROOF_RECORD = "32-bit proof reading, float32"
 PROOF_PHASE = "proof_float32"
 LICENSE = "apache-2.0"
 OUTPUT_TOKENS = "zero: the model reads each prompt and writes no text"
-# The batch's cap in compute units (the plan of 14 December 2026, sections 6 and 8). A run checks
-# it before every phase and every call, and stops at the first check that finds the batch at the
-# cap. A phase under way, such as a download, ends first, so the batch can pass the cap by its rest.
-COMPUTE_UNIT_CAP = 6.0
+# The batch's cap in compute units: 6 in the plan of 14 December 2026 (sections 6 and 8), raised to
+# 9 by Joseph on 15 December 2026, after the failed rerun's idle runtime. A run checks it before
+# every phase and every call, and stops at the first check that finds the batch at the cap. A phase
+# under way, such as a download, ends first, so the batch can pass the cap by its rest.
+COMPUTE_UNIT_CAP = 9.0
 # What each hidden_states index holds in transformers' output (output_hidden_states=True), as the
 # notebook's reading check confirms on the card: index 0 is the word-piece embeddings, the input
 # of layer 1; index k, for k from 1 to L - 1, is the output of layer k; index L, the last, is the

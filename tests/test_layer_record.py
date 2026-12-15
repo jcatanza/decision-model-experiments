@@ -269,12 +269,12 @@ class ReadingsTests(unittest.TestCase):
 
 class CapTests(unittest.TestCase):
     def test_the_run_stops_when_the_batch_reaches_its_cap(self):
-        self.assertEqual(lr.COMPUTE_UNIT_CAP, 6.0)  # the plan of 14 December 2026, section 6
+        self.assertEqual(lr.COMPUTE_UNIT_CAP, 9.0)  # the plan's 6, raised to 9 on 15 December 2026
         # One hour at 2.73 units an hour, after 0.5 units spent before: 3.23 units, under the cap.
         self.assertAlmostEqual(lr.check_cap(0.0, 2.73, spent_before=0.5, clock=lambda: 3600.0), 3.23)
-        # Two hours at the same rate, after 0.6 units: 6.06 units, past the cap.
-        with self.assertRaisesRegex(RuntimeError, r"6\.06 compute units \(0\.60 before this run\).*cap of 6"):
-            lr.check_cap(0.0, 2.73, spent_before=0.6, clock=lambda: 7200.0)
+        # Three hours at the same rate, after 0.9 units: 9.09 units, past the cap.
+        with self.assertRaisesRegex(RuntimeError, r"9\.09 compute units \(0\.90 before this run\).*cap of 9"):
+            lr.check_cap(0.0, 2.73, spent_before=0.9, clock=lambda: 10800.0)
         with self.assertRaisesRegex(RuntimeError, "cap of 1"):
             lr.check_cap(0.0, 2.73, cap=1.0, clock=lambda: 3600.0)
 
