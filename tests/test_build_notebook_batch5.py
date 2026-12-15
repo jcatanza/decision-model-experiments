@@ -194,6 +194,38 @@ class BuiltNotebookTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             b5.build("full", ZA, 1, spent_before=45.0)
 
+    def test_only_runs_the_named_runs_of_the_part_into_their_own_folder(self):
+        # Part 1 stopped during 4-bit LoRA's seed 3409 on 15 December 2026; seed 3409 runs again
+        # alone, with the 0.74 units of the trial and the 12.71 of part 1 counted before it.
+        only = b5.build("full", ZA, 1, spent_before=13.45, only=["lora_4bit_seed3409"])
+        settings = cell(only, "MODE = ")
+        self.assertIn("RUNS = [['lora_4bit', 3409]]", settings)
+        self.assertIn('OUT_DIR = f"{OUT_ROOT}/full_part1_lora_4bit_seed3409_{STARTED_UTC:%m-%d-%Y_%H%M%S}UTC"', settings)
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 13.45\n", settings)
+        self.assertIn("COMPUTE_UNIT_CAP = 45.0\n", settings)
+        namespace = run_settings(inputs_and_settings("full", part=1, spent_before=13.45, only=["lora_4bit_seed3409"]),
+                                 fake_nvidia_smi(L4))
+        self.assertEqual(namespace["RUNS"], [["lora_4bit", 3409]])
+        self.assertTrue(namespace["OUT_DIR"].startswith(b5.DRIVE_FOLDER + "/full_part1_lora_4bit_seed3409_"))
+        intro = sources(only, "markdown")[0]
+        self.assertIn("full run, part 1 of 3, lora_4bit_seed3409 only", intro)
+        self.assertIn("This notebook runs only `lora_4bit_seed3409` of part 1 of the full run", intro)
+        self.assertIn("one subfolder per run: `lora_4bit_seed3409`.", intro)
+        self.assertIn("spent before this run (13.45)", intro)
+        # Every cell but the intro and the settings is part 1's, so the run is part 1's code.
+        whole = sources(b5.build("full", ZA, 1, spent_before=13.45))
+        self.assertEqual(sources(only)[:1] + sources(only)[2:], whole[:1] + whole[2:])  # code cells; 1 is the settings
+        # The part's order, whatever the order named; the trial, a run of another part, a repeat
+        # and an empty list stop the build.
+        two = cell(b5.build("full", ZA, 1, only=["lora_4bit_seed3409", "head_only"]), "MODE = ")
+        self.assertIn("RUNS = [['head_only', None], ['lora_4bit', 3409]]", two)
+        self.assertEqual(b5.notebook_name("full", 1, ["lora_4bit_seed3409"]),
+                         "decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb")
+        for mode, part, bad in (("trial", 1, ["lora_4bit_seed3407"]), ("full", 1, ["lora_16bit_seed3409"]),
+                                ("full", 1, ["lora_4bit_seed3409"] * 2), ("full", 1, []), ("full", 2, ["head_only"])):
+            with self.assertRaises(ValueError, msg=(mode, part, bad)):
+                b5.build(mode, ZA, part, only=bad)
+
     def test_settings_cell_runs_and_a_missing_rate_stops_the_run(self):
         namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
         self.assertTrue(namespace["OUT_DIR"].startswith(b5.DRIVE_FOLDER + "/trial_"))
@@ -206,13 +238,21 @@ class BuiltNotebookTests(unittest.TestCase):
 
 class CommittedNotebookTests(unittest.TestCase):
     def test_the_committed_notebooks_match_the_builder(self):
-        for mode in b5.MODES:
-            saved = (b5.DEFAULT_OUT / b5.notebook_name(mode)).read_text()
+        paths = sorted(b5.DEFAULT_OUT.glob("decision_model_batch5_*.ipynb"))
+        self.assertIn(b5.DEFAULT_OUT / b5.notebook_name("full", 1, ["lora_4bit_seed3409"]), paths)
+        for path in paths:
+            saved = path.read_text()
+            mode = "trial" if path.name == b5.notebook_name("trial") else "full"
             sha = re.search(r'ROWS_SHA256 = \\"([0-9a-f]{64})\\"', saved).group(1)
             part = int(re.search(r"PART = (\d)", saved).group(1)) if mode == "full" else 1
             group = int(re.search(r"GROUP_SIZE = (\d)", saved).group(1))
             spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
-            self.assertEqual(saved, bn.text_of(b5.build(mode, sha, part, group, spent)),
+            runs = [tuple(run) for run in json.loads(re.search(r"RUNS = (\[.*?\]\])", saved).group(1)
+                                                     .replace("'", '"').replace("None", "null"))]
+            only = None if runs == list(pb.runs_for(mode, None if mode == "trial" else part)) else [
+                pb.run_name(*run) for run in runs]
+            self.assertEqual(path.name, b5.notebook_name(mode, part, only))
+            self.assertEqual(saved, bn.text_of(b5.build(mode, sha, part, group, spent, only)),
                              "run decision_model/build_notebook_batch5.py")
 
 
@@ -355,12 +395,12 @@ def fake_add_lora(model, seed, method):
 @unittest.skipUnless(HAS_TORCH, "torch is not installed")
 class FakeRunTests(unittest.TestCase):
     def run_cells(self, mode, part=1, nvml=None, cap_check=None, spent_before=None, peak=None, oom_at=None,
-                  free=24e9, read_last=None, train_steps=None):
+                  free=24e9, read_last=None, train_steps=None, only=None):
         """peak(group rows) gives torch's reserved peak after a training call; oom_at(method, rows)
         says whether a training group runs out of memory."""
         import torch
 
-        nb = b5.build(mode, ZA, part)
+        nb = b5.build(mode, ZA, part, only=only)
         cells = [cell(nb, "4 read the rows and check the cap"), cell(nb, "5 download the model"),
                  cell(nb, "6 the float32 proof reading") if mode == "trial" else cell(nb, "PROOF = None"),
                  cell(nb, "RESULTS = []"), cell(nb, "8 gather the batch's metrics")]
@@ -423,7 +463,7 @@ class FakeRunTests(unittest.TestCase):
         now = time.time()
         out_dir = folder / "drive" / f"{mode}_run"
         out_dir.mkdir(parents=True)  # step 2, which the test skips, makes it on Colab
-        namespace = run_settings(inputs_and_settings(mode, part=part), fake_nvidia_smi(L4))
+        namespace = run_settings(inputs_and_settings(mode, part=part, only=only), fake_nvidia_smi(L4))
         namespace.update({
             "ROWS_PATH": str(rows_path), "ROWS_SHA256": sha, "OUT_DIR": str(out_dir), "MODEL_DIR": str(folder / "model"),
             "START": now - 300, "PACKAGES": {}, "NOT_RECORDED": {}, "PINNED_FILES": {"4B": pins},
@@ -552,6 +592,19 @@ class FakeRunTests(unittest.TestCase):
         batch = json.loads((out_dir / "batch_metrics.json").read_text())
         self.assertIsNone(batch["full run forecast"])
         self.assertIsNone(batch["float32 proof reading"])
+
+    def test_only_seed_3409_runs_just_that_seed_and_finishes(self):
+        out_dir, _, released, _, loads, error = self.run_cells("full", part=1, train_steps=3, only=["lora_4bit_seed3409"])
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        self.assertEqual([kind for kind, _ in loads], ["4-bit"])
+        self.assertEqual(sorted(p.name for p in out_dir.iterdir() if p.is_dir()), ["lora_4bit_seed3409"])
+        run = out_dir / "lora_4bit_seed3409"
+        self.assertEqual(json.loads((run / "metrics.json").read_text())["seed"], 3409)
+        self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual([r["run"] for r in batch["runs"]], ["lora_4bit_seed3409"])
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
 
     def test_part_1_records_every_training_and_validation_row(self):
         out_dir, _, _, _, _, error = self.run_cells("full", part=1, train_steps=3)
@@ -836,6 +889,24 @@ class CommandLineTests(unittest.TestCase):
                 args = {"--rows-sha256": "AB" * 32}
                 args.update(dict(zip(bad[::2], bad[1::2])))
                 run = subprocess.run([sys.executable, "-I", script, *[x for kv in args.items() for x in kv], "--out", name],
+                                     capture_output=True, text=True)
+                self.assertNotEqual(run.returncode, 0, bad)
+                self.assertEqual(list(Path(name).iterdir()), [])
+
+    def test_only_writes_one_notebook_under_its_own_name(self):
+        script = str(ROOT / "decision_model" / "build_notebook_batch5.py")
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, "--rows-sha256", "AB" * 32, "--units-spent-before", "13.45",
+                                 "--only", "lora_4bit_seed3409", "--out", name], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual([p.name for p in Path(name).iterdir()],
+                             ["decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb"])
+            saved = (Path(name) / "decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb").read_text(encoding="utf-8")
+            self.assertEqual(saved, bn.text_of(b5.build("full", "ab" * 32, 1, 8, 13.45, ["lora_4bit_seed3409"])))
+        for bad in (["--only", "lora_4bit_seed3409", "--mode", "trial"], ["--only", "lora_16bit_seed3409"],
+                    ["--only", "lora_4bit_seed3409", "--part", "2"]):
+            with tempfile.TemporaryDirectory() as name:
+                run = subprocess.run([sys.executable, "-I", script, "--rows-sha256", "AB" * 32, *bad, "--out", name],
                                      capture_output=True, text=True)
                 self.assertNotEqual(run.returncode, 0, bad)
                 self.assertEqual(list(Path(name).iterdir()), [])
