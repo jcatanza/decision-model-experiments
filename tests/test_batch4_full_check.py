@@ -9,14 +9,19 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from decision_model import batch4_full_check as fc  # noqa: E402
+from decision_model import fit_frozen_heads as ff  # noqa: E402
 from decision_model import layer_record as lr  # noqa: E402
 from decision_model import rows as dr  # noqa: E402
-from test_fit_frozen_heads import SIGNAL_LAYER, made_up_numbers  # noqa: E402
+from decision_model import run_metrics as rm  # noqa: E402
+from decision_model import scorer as sc  # noqa: E402
+import test_fit_frozen_heads as tf  # noqa: E402  (a module, so its test classes do not run twice)
+from test_fit_frozen_heads import FAST, LAYERS, SIGNAL_LAYER, made_up_numbers  # noqa: E402
 from test_rows import made_up_table  # noqa: E402
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None
@@ -189,6 +194,19 @@ class TestReadingMode(unittest.TestCase):
                         "score_keys": [r["play_key"] for r, h in zip(rows, held) if h], "score": numbers[held]},
                        folder / "features.pt")
             out = fc.reading_mode_check(folder / "run", folder / "features.pt", rows, table)
+            # A held-out-alone run that read the held-out plays as batch 3 did, in reverse order.
+            back = [i for i, h in enumerate(held) if h][::-1]
+            lr.save_numbers(folder / "alone" / lr.model_folder("4B") / "condB", [rows[i]["play_key"] for i in back],
+                            ["heldout"] * len(back), [40] * len(back), {32: numbers[back]}, model_key="4B",
+                            condition="B", rows_sha256=sha)
+            with_alone = fc.reading_mode_check(folder / "run", folder / "features.pt", rows, table, folder / "alone")
+        alike = with_alone["held-out plays, the held-out-alone run against batch 3"]
+        self.assertEqual((alike["identical"], alike["largest difference"]), (alike["plays"], 0.0))
+        found = {name: entry["points given up"] for name, entry in with_alone["points given up, by the numbers each head trains and scores on"].items()}
+        self.assertEqual(len(found), 6)
+        for train_from in ("batch 3's", "batch 4's"):
+            self.assertEqual(found[f"trains on {train_from}, scores on the held-out-alone run's"],
+                             found[f"trains on {train_from}, scores on batch 3's"])
         counts = out["plays with identical numbers, by split"]
         self.assertEqual(counts["train"]["identical"], counts["train"]["plays"])
         self.assertEqual(counts["heldout"]["identical"], 0)
@@ -197,6 +215,134 @@ class TestReadingMode(unittest.TestCase):
         for score_from in ("batch 3's", "batch 4's"):
             self.assertAlmostEqual(points[f"trains on batch 3's, scores on {score_from}"],
                                    points[f"trains on batch 4's, scores on {score_from}"])
+
+
+
+class TestHeldOutAloneRun(unittest.TestCase):
+    """heldout_alone_checks and alone_costs on a made-up held-out-alone run of 3 held-out plays."""
+
+    def make_folder(self, folder, batch_size=1, recorded=3):
+        folder = Path(folder)
+        (folder / "finished.json").write_text(json.dumps({"status": "ok"}))
+        (folder / "versions.json").write_text(json.dumps({"modules, SHA-256": {"layer_record.py": "ab"}}))
+        (folder / "batch_metrics.json").write_text(json.dumps({
+            "mode": "heldout_alone", "models": [], "seconds": {"wall, settings cell to the last model": 120.0},
+            "cost": {"compute_units_run": 0.1}, "card_energy": {"readings": 10}}))
+        for key in lr.MODEL_ORDER:
+            model = folder / lr.model_folder(key)
+            model.mkdir()
+            calls = [{"phase": "recording", "condition": c, "batch_size": batch_size} for c in lr.CONDITIONS for _ in range(3)]
+            (model / "calls.jsonl").write_text("".join(json.dumps(call) + "\n" for call in calls))
+            block = {
+                f"recording, {lr.ONE_AT_A_TIME}": {"plays": 3, "calls": 3, "seconds per play": 0.2, "seconds per call, mean": 0.2,
+                                                   "card_j per play, counter": 9.0, "card_j per play, power trace": 9.0},
+                lr.PER_DECISION: {lr.ONE_AT_A_TIME: {"usd": 2e-6, "input tokens": 150.0}},
+            }
+            phases = {f"record_cond{c}": {"seconds": 0.75, "card_wh, power trace": 0.0075} for c in lr.CONDITIONS}
+            (model / "metrics.json").write_text(json.dumps({"by condition": {c: block for c in lr.CONDITIONS}, "phases": phases}))
+        conditions = {c: {"plays recorded": recorded, "plays with probabilities": recorded, "plays missing": [],
+                          "plays with broken probabilities": []} for c in lr.CONDITIONS}
+        return {"finished.json": "ok", "models": {key: {"conditions": conditions} for key in lr.MODEL_ORDER}}
+
+    def check(self, **kw):
+        rows = {c: [{"split": "heldout"}] * 3 + [{"split": "train"}] * 5 for c in lr.CONDITIONS}
+        with tempfile.TemporaryDirectory() as folder:
+            records = self.make_folder(folder, **kw)
+            with mock.patch.object(fc.tc, "records_check", lambda *args: records), \
+                    mock.patch.object(fc.tc, "reading_checks", lambda metrics: {"letter scores": gaps(0.25, 0.0)}):
+                return fc.heldout_alone_checks(folder, rows)
+
+    def test_every_held_out_play_once_and_alone(self):
+        out = self.check()
+        self.assertTrue(out["every call read one play"])
+        self.assertTrue(out["every held-out play recorded"])
+        self.assertTrue(out["every limit held"])
+        self.assertEqual(out["calls"]["4B"], {"calls": 6, "calls expected": 6, "calls reading more than one play": 0,
+                                              "calls outside the recording": 0})
+        self.assertAlmostEqual(out["minutes, clocked"], 2.0)
+        self.assertEqual(out["mode"], "heldout_alone")
+
+    def test_a_call_of_8_or_a_missing_play_is_flagged(self):
+        self.assertFalse(self.check(batch_size=8)["every call read one play"])
+        self.assertFalse(self.check(recorded=2)["every held-out play recorded"])
+
+    def test_a_run_that_did_not_read_one_at_a_time_gives_no_cost(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_folder(folder)
+            path = Path(folder) / lr.model_folder("4B") / "metrics.json"
+            metrics = json.loads(path.read_text())
+            metrics["by condition"]["B"]["recording, batches of 2"] = metrics["by condition"]["B"].pop(f"recording, {lr.ONE_AT_A_TIME}")
+            path.write_text(json.dumps(metrics))
+            self.assertEqual(fc.alone_costs(folder, "4B", "B", {"seconds": 0.4, "card_j, power trace": 18.0}),
+                             {"read one at a time": False})
+
+    def test_the_fits_must_name_the_runs_given(self):
+        def write(folder, top, heads):
+            Path(folder).mkdir()
+            (Path(folder) / "comparison.json").write_text(json.dumps({**top, "heads": heads}))
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            run, held = folder / "full_run", folder / "alone_run"
+            write(folder / "old", {}, [{"head": "h"}])  # written before the fitter named its runs
+            write(folder / "grouped", {"held-out numbers from": "full_run"}, [{"held-out numbers from": None}])
+            write(folder / "alone", {"held-out numbers from": "alone_run", "training numbers from": "full_run"},
+                  [{"held-out numbers from": "alone_run"}])
+            write(folder / "trial", {"held-out numbers from": "trial_run"}, [{"held-out numbers from": None}])
+            for grouped in ("old", "grouped"):
+                fc.check_fits(folder / grouped, folder / "alone", run, held)
+            for grouped, alone, message in (("alone", "alone", "--heads holds"), ("trial", "alone", "--heads holds"),
+                                            ("grouped", "grouped", "--heads-alone holds"), ("grouped", "old", "did not train")):
+                with self.subTest(grouped=grouped, alone=alone), self.assertRaisesRegex(ValueError, message):
+                    fc.check_fits(folder / grouped, folder / alone, run, held)
+
+    def test_the_cost_of_one_decision_over_every_held_out_play(self):
+        reference = {"seconds": 0.4, "card_j, power trace": 18.0}
+        with tempfile.TemporaryDirectory() as folder:
+            self.make_folder(folder)
+            out = fc.alone_costs(folder, "4B", "B", reference)
+        self.assertEqual((out["decisions"], out["calls"]), (3, 3))
+        self.assertAlmostEqual(out["seconds against batch 3's"], 0.5)
+        self.assertAlmostEqual(out["card energy against batch 3's, power trace"], 0.5)
+        self.assertAlmostEqual(out["seconds, whole phase"], 0.25)  # 0.75 seconds over 3 plays
+        self.assertAlmostEqual(out["card_j, power trace, whole phase"], 0.0075 * 3600 / 3)
+        self.assertAlmostEqual(out["card energy against batch 3's, power trace, whole phase"], 9.0 / 18.0)
+
+
+@unittest.skipUnless(HAS_TORCH, "torch is not installed")
+class TestReadingAgainstReading(unittest.TestCase):
+    """The same heads fitted twice, scored on the full run's held-out numbers and on the
+    held-out-alone run's."""
+
+    setUp, make_run = tf.FitterTests.setUp, tf.FitterTests.make_run
+    make_heldout_run = tf.HeldOutAloneTests.make_heldout_run
+
+    def fit(self, sources, name):
+        heads = ff.fit_all(sources, self.rows, self.table, self.folder / name, log=lambda text: None, **FAST)
+        comparison = ff.compare(heads, self.table, rows_sha256=self.shas, fitting=ff.fitting_record(heads, 1.0, 1.0, None, "none"))
+        rm.write_json(self.folder / name / "comparison.json", comparison)
+        return self.folder / name
+
+    def test_one_at_a_time_minus_groups_of_8(self):
+        full, alone = self.make_run(models=("4B",)), self.make_heldout_run(models=("4B",), shift=1.0)
+        grouped = self.fit(ff.run_sources(full), "grouped")
+        one = self.fit(ff.mixed_sources(full, alone), "one")
+        plays = sc.play_records(self.table)
+        out = fc.reading_against_reading(grouped, one, self.rows, plays)
+        self.assertEqual(out["heads with the same strength and cross-check loss in both fits"], 2 * len(LAYERS))
+        self.assertEqual(out["heads whose strength or cross-check loss differs"], [])
+        for head in out["heads"]:
+            self.assertAlmostEqual(head["one at a time minus groups of 8"],
+                                   head["points given up, one at a time"] - head["points given up, groups of 8"])
+        for entry in out["chosen heads, one at a time minus groups of 8"].values():
+            self.assertTrue(entry["same layer chosen in both fits"])
+            head = next(h for h in out["heads"] if h["head"] == entry["head"])
+            self.assertAlmostEqual(entry["difference"], head["one at a time minus groups of 8"], places=9)
+            self.assertLessEqual(entry["range low"], entry["difference"])
+            self.assertLessEqual(entry["difference"], entry["range high"])
+        same = self.fit(ff.run_sources(full), "same")
+        none = fc.reading_against_reading(grouped, same, self.rows, plays)
+        self.assertTrue(all(h["one at a time minus groups of 8"] == 0 for h in none["heads"]))
 
 
 if __name__ == "__main__":
