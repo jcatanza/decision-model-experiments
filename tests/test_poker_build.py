@@ -172,66 +172,21 @@ class CapTests(unittest.TestCase):
                 pb.check_spent_before(bad)
 
 
-def fake_reading(kept, everywhere, alone):
-    """A stand-in for own_build.read_last that returns made-up scores: kept for a batch read at the
-    kept positions, everywhere for every position, alone[i] for decision i read alone."""
-    import torch
+class ReadingLimitTests(unittest.TestCase):
+    def test_batch_5_keeps_no_limits_or_reading_check_of_its_own(self):
+        # Batch 5 uses layer_record's reading checks and limits (pull request 7), with no second copy.
+        for name in ("KEPT_POSITIONS_TOLERANCE", "BATCH_ALONE_TOLERANCE", "FLOAT32_TOLERANCE", "check_reading",
+                     "load_model_float32"):
+            self.assertFalse(hasattr(pb, name), name)
+        self.assertEqual(lr.KEPT_AGAINST_EVERYWHERE_LIMIT, 0.5)
+        self.assertEqual(lr.BATCH_AGAINST_ALONE_LIMIT, 1.0)
+        self.assertEqual(lr.PROOF_LIMIT, 0.01)
 
-    def read_last(model, batch_ids, pad_id, letter_ids, features=False, every_position=False):
-        if len(batch_ids) == 1:
-            return torch.tensor([alone[batch_ids[0][0]]]), None
-        return torch.tensor(everywhere if every_position else kept), None
-
-    return read_last
-
-
-@unittest.skipUnless(HAS_TORCH, "torch is not installed")
-class ReadingCheckTests(unittest.TestCase):
-    BATCH = [[0, 5], [1, 5, 6]]  # each decision's first word piece says which row of alone it is
-
-    def check(self, kept, everywhere, alone, **kwargs):
-        import torch
-
-        model = torch.nn.Module()
-        model.embed = torch.nn.Embedding(2, 1)
-        model.get_input_embeddings = lambda: model.embed
-        with mock.patch.object(ob, "read_last", fake_reading(kept, everywhere, alone)):
-            return pb.check_reading(model, self.BATCH, 0, [1, 2], **kwargs)
-
-    def test_two_named_limits(self):
-        self.assertEqual(pb.KEPT_POSITIONS_TOLERANCE, 0.5)
-        self.assertEqual(pb.BATCH_ALONE_TOLERANCE, 1.0)
-        self.assertLess(pb.FLOAT32_TOLERANCE, 0.1)
-
-    def test_in_a_batch_against_alone_passes_at_075_and_stops_past_1(self):
-        kept = [[40.0, 30.0], [35.0, 33.0]]
-        found = self.check(kept, kept, [[40.75, 30.0], [35.0, 33.0]])
-        self.assertEqual(found["in a batch against alone"], 0.75)  # batch 4's 0.8B difference passes now
-        self.assertEqual(found["kept positions against every position"], 0.0)
-        self.assertEqual(found["limits"], {"kept positions against every position": 0.5, "in a batch against alone": 1.0})
-        with self.assertRaisesRegex(pb.ReadingMismatch, "in a batch against alone differ by 1.25"):
-            self.check(kept, kept, [[41.25, 30.0], [35.0, 33.0]])
-
-    def test_kept_positions_against_everywhere_still_stops_past_05(self):
-        kept = [[40.0, 30.0], [35.0, 33.0]]
-        self.check(kept, [[40.5, 30.0], [35.0, 33.0]], kept)
-        with self.assertRaisesRegex(pb.ReadingMismatch, "kept positions against every position differ by 0.75"):
-            self.check(kept, [[40.75, 30.0], [35.0, 33.0]], kept)
-
-    def test_a_number_that_is_not_a_number_stops(self):
-        kept = [[40.0, 30.0], [35.0, 33.0]]
-        with self.assertRaises(pb.ReadingMismatch):
-            self.check(kept, kept, [[float("nan"), 30.0], [35.0, 33.0]])
-
-    def test_the_float32_limit_stops_a_small_padding_fault(self):
-        kept = [[40.0, 30.0], [35.0, 33.0]]
-        found = self.check(kept, None, [[40.004, 30.0], [35.0, 33.0]], bfloat16=False, kept_limit=None,
-                           alone_limit=pb.FLOAT32_TOLERANCE)
-        self.assertIsNone(found["kept positions against every position"])
-        self.assertEqual(set(found["limits"]), {"in a batch against alone"})
-        with self.assertRaises(pb.ReadingMismatch):
-            self.check(kept, None, [[40.5, 30.0], [35.0, 33.0]], bfloat16=False, kept_limit=None,
-                       alone_limit=pb.FLOAT32_TOLERANCE)
+    def test_the_proof_failure_prefix_is_layer_records_label(self):
+        source = Path(lr.__file__).read_text()
+        self.assertIn('label="32-bit proof reading"', source)
+        self.assertIn('raise RuntimeError(f"{label} failed:', source)
+        self.assertEqual(pb.PROOF_FAILED, "32-bit proof reading failed")
 
 
 @unittest.skipUnless(HAS_TORCH, "torch is not installed")
@@ -257,6 +212,19 @@ class Float32ProofTests(unittest.TestCase):
         self.assertIn("did not run", record["reason"])
         self.assertEqual(loads, [])
 
+    def test_a_card_without_room_for_the_scores_at_every_position_skips_the_read(self):
+        from test_build_notebook_batch4 import VOCAB, tiny_layered_class
+
+        ids = [[5, 6, 7, 8, 9], [10, 11]]
+        scores_bytes = 2 * 5 * VOCAB * 4  # two prompts as wide as the longest, every row of the output layer
+        free = iter([(24e9, 24e9), (scores_bytes + pb.READ_MARGIN_BYTES - 1, 24e9)])
+        record = pb.float32_proof(self.model_dir, ids, 0, [1, 2, 3], margin=0, free=lambda: next(free),
+                                  load=lambda d: (tiny_layered_class()(4, 8, tie=False), None))
+        self.assertFalse(record["ran"])
+        self.assertEqual(record["scores at every position, bytes"], scores_bytes)
+        self.assertIn("scores at every position", record["reason"])
+        self.assertNotIn("comparison", record)
+
     def test_a_sound_model_passes_in_float32_and_tf32_comes_back(self):
         import torch
 
@@ -267,9 +235,12 @@ class Float32ProofTests(unittest.TestCase):
         before = torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32
         ids = [[5, 6, 7, 8, 9], [10, 11], [12, 13, 14]]
         record = pb.float32_proof(self.model_dir, ids, 0, [1, 2, 3], margin=0, free=lambda: (24e9, 24e9),
-                                  load=lambda d: model)
+                                  load=lambda d: (model, None))
         self.assertTrue(record["ran"])
-        self.assertLess(record["comparison"]["in a batch against alone"], 1e-5)
+        self.assertLess(record["comparison"][lr.BATCH], 1e-5)
+        self.assertLess(record["comparison"][lr.KEPT], 1e-5)
+        self.assertEqual(record["comparison"]["limits, logits"], {lr.KEPT: lr.PROOF_LIMIT, lr.BATCH: lr.PROOF_LIMIT})
+        self.assertEqual(record["comparison"]["bfloat16 autocast"], "off")
         self.assertEqual((torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32), before)
 
     def test_a_padding_fault_stops_the_run(self):
@@ -286,6 +257,9 @@ class Float32ProofTests(unittest.TestCase):
             def get_input_embeddings(self):
                 return self.embed
 
+            def get_output_embeddings(self):
+                return self.out
+
             def forward(self, input_ids, attention_mask, logits_to_keep=0, use_cache=False):
                 h = self.embed(input_ids)
                 h = h + h.mean(dim=1, keepdim=True)
@@ -293,9 +267,23 @@ class Float32ProofTests(unittest.TestCase):
                 return type("Out", (), {"logits": self.out(h[:, keep, :]) * 20})()
 
         torch.manual_seed(0)
-        with self.assertRaises(pb.ReadingMismatch):
+        with self.assertRaisesRegex(pb.ReadingMismatch, "in a batch against alone differ by"):
             pb.float32_proof(self.model_dir, [[5, 6, 7, 8, 9], [10, 11]], 0, [1, 2, 3], margin=0,
-                             free=lambda: (24e9, 24e9), load=lambda d: Leaky())
+                             free=lambda: (24e9, 24e9), load=lambda d: (Leaky(), None))
+
+    def test_a_model_not_in_float32_is_not_a_reading_mismatch(self):
+        # Any failure other than a difference past the limit stays a plain error, which the trial
+        # records before it goes on.
+        import torch
+
+        from test_build_notebook_batch4 import tiny_layered_class
+
+        model = tiny_layered_class()(4, 8, tie=False).to(torch.bfloat16)
+        with self.assertRaises(RuntimeError) as caught:
+            pb.float32_proof(self.model_dir, [[5, 6, 7], [10, 11]], 0, [1, 2, 3], margin=0,
+                             free=lambda: (24e9, 24e9), load=lambda d: (model, None))
+        self.assertNotIsInstance(caught.exception, pb.ReadingMismatch)
+        self.assertIn("needs every weight in float32", str(caught.exception))
 
 
 class FakeCounter:
@@ -364,6 +352,24 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual((last["phase"], last["call"], last["batch_size"]), ("longest prompts", 4, 8))
         self.assertEqual(last["word pieces with padding, total"], 8 * max(len(one) for one in self.ids))
         self.assertEqual(len(record["log"]), 3)
+
+    def test_the_widest_group_leaves_the_adapters_as_the_planned_steps_left_them(self):
+        # With as many warm-up steps as planned steps, the schedule's multiplier is back at 1 after
+        # them, so an update by the widest group would change the weights at the full rate.
+        import copy
+
+        import torch
+
+        widest = pb.longest_rows([len(one) for one in self.ids], 8)
+        longest = {"ids": [self.ids[i] for i in widest], "allowed": [self.allowed[i] for i in widest],
+                   "gold": [self.gold[i] for i in widest], "keys": [self.keys[i] for i in widest]}
+        start = copy.deepcopy(self.model)
+        self.train(warmup_steps=3)
+        planned_only = copy.deepcopy(self.model)
+        self.model = start
+        self.train(warmup_steps=3, longest=longest)
+        for (name, a), (_, b) in zip(planned_only.named_parameters(), self.model.named_parameters()):
+            self.assertTrue(torch.equal(a, b), name)
 
     def test_scoring_reads_each_decision_alone_after_untimed_warm_up_calls(self):
         seen = []

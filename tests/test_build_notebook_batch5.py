@@ -255,7 +255,7 @@ class FakeRunTests(unittest.TestCase):
 
         def fake_load_float32(model_dir):
             loads.append(("float32", model_dir))
-            return tiny_model()
+            return tiny_model(), tokenizer
 
         def adding(model, seed, method):
             state["method"] = method
@@ -319,7 +319,7 @@ class FakeRunTests(unittest.TestCase):
             mock.patch.object(pb, "PART_SIZES", SMALL_SIZES),
             mock.patch.object(ob, "load_model", fake_load_4bit),
             mock.patch.object(pb, "load_model_16bit", fake_load_16bit),
-            mock.patch.object(pb, "load_model_float32", fake_load_float32),
+            mock.patch.object(lr, "load_float32", fake_load_float32),
             mock.patch.object(pb, "add_lora", adding),
             mock.patch.object(pb, "_group_loss", group_loss),
             mock.patch.object(ob, "read_last", read_last or ob.read_last),
@@ -367,7 +367,8 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual([kind for kind, _ in loads], ["float32", "4-bit", "4-bit", "16-bit", "16-bit"])
         proof = json.loads((out_dir / "float32_proof.json").read_text())
         self.assertTrue(proof["ran"])
-        self.assertLess(proof["comparison"]["in a batch against alone"], pb.FLOAT32_TOLERANCE)
+        self.assertLess(proof["comparison"][lr.BATCH], lr.PROOF_LIMIT)
+        self.assertLess(proof["comparison"][lr.KEPT], lr.PROOF_LIMIT)
         for run in ("head_only", "lora_4bit_seed3407", "lora_16bit_seed3407", "rslora_64_seed3407"):
             self.assertEqual(json.loads((out_dir / run / "finished.json").read_text())["status"], "ok")
             calls = self.lines(out_dir / run / "calls.jsonl")
@@ -468,7 +469,7 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(released, [True])
 
     def test_a_card_too_full_for_the_proof_records_why_and_the_trial_goes_on(self):
-        out_dir, _, _, _, loads, error = self.run_cells("trial", free=2e9)  # under the 3 GB margin
+        out_dir, _, _, _, loads, error = self.run_cells("trial", free=2e9)  # under the 4 GB margin
         self.assertIsNone(error)
         self.assertNotIn("float32", [kind for kind, _ in loads])
         proof = json.loads((out_dir / "float32_proof.json").read_text())
@@ -545,23 +546,47 @@ class FakeRunTests(unittest.TestCase):
             return 1.0
         return check
 
-    def test_a_stop_before_saving_the_adapters_keeps_the_run_s_scores(self):
+    def test_a_stop_before_saving_the_adapters_keeps_the_training_log(self):
         out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3,
                                                            cap_check=self.stop_at("save_adapters"))
         self.assertIn("cap of 40", str(error))
         run = out_dir / "lora_16bit_seed3407"
-        self.assertEqual(len(self.lines(run / "predictions.jsonl")), 20)
         calls = self.lines(run / "calls.jsonl")
-        self.assertEqual({c["phase"] for c in calls}, {"training", "warm-up", "scoring"})
+        self.assertEqual({c["phase"] for c in calls}, {"training"})
         self.check_calls(calls)
         self.assertEqual(len((run / "train_log.csv").read_text().splitlines()), 1 + 3)
         stopped = json.loads((run / "stopped.json").read_text())
         self.assertIn("cap of 40", stopped["error"])
-        self.assertIn("scoring", stopped["phases so far"])
         self.assertNotIn("save_adapters", stopped["phases so far"])  # the check runs before a phase starts
         self.assertFalse((run / "finished.json").exists())
         self.assertFalse((run / "model").exists())
+        self.assertFalse((run / "predictions.jsonl").exists())
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "7 run lora_16bit_seed3407")
+        self.assertEqual(released, [True])
+
+    def test_a_stop_while_scoring_keeps_the_trained_adapters(self):
+        # The adapters are saved before the reading check and the scoring, so a stop at the cap
+        # during the scoring loses no training.
+        in_scoring = []
+
+        def stop_in_scoring(*args, **kwargs):
+            frame = sys._getframe(1)
+            while frame is not None and frame.f_code.co_name != "score_calls":
+                frame = frame.f_back
+            if frame is not None:
+                in_scoring.append(1)
+                if len(in_scoring) == 4:  # the fourth call of the scoring loop
+                    raise RuntimeError("made-up: the batch reaches its cap of 40")
+            return 1.0
+
+        out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, cap_check=stop_in_scoring)
+        self.assertIn("cap of 40", str(error))
+        run = out_dir / "lora_16bit_seed3407"
+        self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
+        stopped = json.loads((run / "stopped.json").read_text())
+        self.assertIn("save_adapters", stopped["phases so far"])
+        self.assertIn("scoring", stopped["phases so far"])
+        self.assertFalse((run / "finished.json").exists())
         self.assertEqual(released, [True])
 
     def test_a_stop_before_saving_the_numbers_still_saves_them(self):
