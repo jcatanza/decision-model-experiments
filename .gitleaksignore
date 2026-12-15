@@ -1,0 +1,5 @@
+# SHA-256 fingerprints, not secrets: the "keys_sha256" fields of the SPROUT
+# k-nearest-neighbours check's results, which gitleaks' generic-api-key rule matches.
+records/sprout_knn_check_12-14-2026-rev01_results.json:generic-api-key:342
+records/sprout_knn_check_12-14-2026-rev01_results.json:generic-api-key:347
+records/sprout_knn_check_12-14-2026-rev01_results.json:generic-api-key:352

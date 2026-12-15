@@ -1,0 +1,308 @@
+{
+ "preflop": {
+  "json_rows": 63200,
+  "csv_rows": 63200,
+  "json_answer_kinds": {
+   "fold": 30000,
+   "raise": 8000,
+   "call": 25000,
+   "check": 200
+  },
+  "csv_answer_kinds": {
+   "fold": 30000,
+   "call": 25000,
+   "raise": 8000,
+   "check": 200
+  },
+  "csv_index_is_0_to_n": true,
+  "json_empty_outputs": 0,
+  "json_empty_prompts": 0,
+  "csv_empty_answers": 0,
+  "csv_empty_move_lists": 0,
+  "list_length": {
+   "1": 6027,
+   "2": 44507,
+   "3": 10074,
+   "4": 2592
+  },
+  "move_kinds_in_lists": {
+   "fold": 63200,
+   "call": 43803,
+   "allin": 11376,
+   "raise": 16374,
+   "check": 439
+  },
+  "lists_with_2plus_amounts_any_kind": 439,
+  "lists_with_2plus_amounts_same_kind": 439,
+  "lists_with_repeated_entry": 0,
+  "lists_with_check_and_raise": 439,
+  "lists_with_one_move": {
+   "fold": 6027
+  },
+  "lists_with_allin": 11376,
+  "list_shapes_top": [
+   [
+    "['call', 'fold']",
+    34000
+   ],
+   [
+    "['Nbb', 'fold']",
+    6297
+   ],
+   [
+    "['fold']",
+    6027
+   ],
+   [
+    "['allin', 'fold']",
+    4210
+   ],
+   [
+    "['allin', 'call', 'fold']",
+    2589
+   ],
+   [
+    "['Nbb', 'call', 'fold']",
+    2580
+   ],
+   [
+    "['call', 'Nbb', 'fold']",
+    2481
+   ],
+   [
+    "['Nbb', 'allin', 'fold']",
+    1758
+   ],
+   [
+    "['Nbb', 'allin', 'call', 'fold']",
+    994
+   ],
+   [
+    "['allin', 'Nbb', 'call', 'fold']",
+    804
+   ],
+   [
+    "['allin', 'Nbb', 'fold']",
+    666
+   ],
+   [
+    "['Nbb', 'Nbb', 'check', 'fold']",
+    439
+   ],
+   [
+    "['allin', 'call', 'Nbb', 'fold']",
+    355
+   ]
+  ],
+  "gold_in_two_amount_lists": {
+   "larger": 114,
+   "smaller": 116
+  },
+  "csv_gold_not_in_own_list": 0,
+  "json_prompts_unparsed": 0,
+  "same_order_key_matches": 2,
+  "same_collection_of_keys": true,
+  "json_keys_missing_from_csv": 0,
+  "csv_keys_missing_from_json": 0,
+  "distinct_keys": 63200,
+  "keys_shared_by_2plus_csv_rows": 0,
+  "shared_keys_with_differing_lists": 0,
+  "json_gold_not_in_matched_list": 0,
+  "json_rows_without_match": 0,
+  "matched_index_minus_own_index": {
+   "zero": 2,
+   "median_abs": 18451.5
+  },
+  "distinct_prompts": 63099,
+  "rows_whose_prompt_repeats": 202,
+  "extra_copies": 101,
+  "prompts_with_conflicting_answers": 101,
+  "max_copies_of_one_prompt": 2,
+  "extra_copies_same_prompt_and_answer": 0,
+  "csv_extra_copies": 0,
+  "repeat_groups_columns_that_differ": {
+   "correct_decision": 101
+  },
+  "repeat_rows_by_street": {
+   "Preflop": 202
+  },
+  "rows_whose_move_set_appears_in_2plus_orders": 9638,
+  "two_amount_lists_order": {
+   "other": 439
+  },
+  "prompts_mentioning_available_or_legal": 0,
+  "prompt_chars": {
+   "n": 63200,
+   "median": 870.0,
+   "p95": 912,
+   "p99": 921,
+   "max": 970,
+   "min": 809,
+   "mean": 868.7
+  },
+  "prompt_utf8_bytes_mean": 868.7,
+  "prompt_words": {
+   "n": 63200,
+   "median": 166.0,
+   "p95": 175,
+   "p99": 176,
+   "max": 184,
+   "min": 155,
+   "mean": 165.6
+  },
+  "non_ascii_prompts": 0,
+  "prompts_over_426_at_3.5_chars_per_piece": 0,
+  "char_limit_at_3.5": 1403.5,
+  "prompts_over_426_at_4.0_chars_per_piece": 0,
+  "char_limit_at_4.0": 1604.0,
+  "sha256_of_prompt_texts_sorted": "593a97ddabb2aaa6519cf4782b9869f89b5f5b16f36b89871345d9dab65be540"
+ },
+ "postflop": {
+  "json_rows": 500000,
+  "csv_rows": 500000,
+  "json_answer_kinds": {
+   "bet": 49314,
+   "raise": 75686,
+   "check": 125000,
+   "call": 125000,
+   "fold": 125000
+  },
+  "csv_answer_kinds": {
+   "check": 125000,
+   "call": 125000,
+   "bet": 49314,
+   "fold": 125000,
+   "raise": 75686
+  },
+  "csv_index_is_0_to_n": true,
+  "json_empty_outputs": 0,
+  "json_empty_prompts": 0,
+  "csv_empty_answers": 0,
+  "csv_empty_move_lists": 0,
+  "list_length": {
+   "2": 164991,
+   "3": 289075,
+   "4": 45934
+  },
+  "move_kinds_in_lists": {
+   "bet": 171679,
+   "check": 179563,
+   "raise": 291121,
+   "fold": 320437,
+   "call": 320437
+  },
+  "lists_with_2plus_amounts_any_kind": 109949,
+  "lists_with_2plus_amounts_same_kind": 97706,
+  "lists_with_repeated_entry": 0,
+  "lists_with_check_and_raise": 20127,
+  "lists_with_one_move": {},
+  "lists_with_allin": 0,
+  "list_shapes_top": [
+   [
+    "['Fold', 'Call', 'Raise N']",
+    225060
+   ],
+   [
+    "['Check', 'Bet N']",
+    107664
+   ],
+   [
+    "['Check', 'Bet N', 'Bet N']",
+    51772
+   ],
+   [
+    "['Fold', 'Call']",
+    49443
+   ],
+   [
+    "['Fold', 'Call', 'Raise N', 'Raise N']",
+    45934
+   ],
+   [
+    "['Check', 'Bet N', 'Raise N']",
+    12243
+   ],
+   [
+    "['Check', 'Raise N']",
+    7884
+   ]
+  ],
+  "gold_in_two_amount_lists": {
+   "smaller": 10699,
+   "larger": 10957
+  },
+  "csv_gold_not_in_own_list": 0,
+  "json_prompts_unparsed": 0,
+  "same_order_key_matches": 1,
+  "same_collection_of_keys": true,
+  "json_keys_missing_from_csv": 0,
+  "csv_keys_missing_from_json": 0,
+  "distinct_keys": 493813,
+  "keys_shared_by_2plus_csv_rows": 12307,
+  "shared_keys_with_differing_lists": 0,
+  "json_gold_not_in_matched_list": 0,
+  "json_rows_without_match": 0,
+  "matched_index_minus_own_index": {
+   "zero": 1,
+   "median_abs": 146365.0
+  },
+  "distinct_prompts": 493813,
+  "rows_whose_prompt_repeats": 12307,
+  "extra_copies": 6187,
+  "prompts_with_conflicting_answers": 0,
+  "max_copies_of_one_prompt": 4,
+  "extra_copies_same_prompt_and_answer": 6187,
+  "csv_extra_copies": 0,
+  "repeat_groups_columns_that_differ": {
+   "board_river": 6095,
+   "board_turn": 1301
+  },
+  "repeat_rows_by_street": {
+   "Turn": 8476,
+   "Flop": 3831
+  },
+  "rows_whose_move_set_appears_in_2plus_orders": 0,
+  "two_amount_lists_order": {
+   "ascending": 97706
+  },
+  "check_and_raise_lists_raise_vs_chips_left": {
+   "within 1 chip of chips left": 20127
+  },
+  "prompts_mentioning_available_or_legal": 0,
+  "prompt_chars": {
+   "n": 500000,
+   "median": 1055.0,
+   "p95": 1110,
+   "p99": 1125,
+   "max": 1162,
+   "min": 910,
+   "mean": 1048.7
+  },
+  "prompt_utf8_bytes_mean": 1048.7,
+  "prompt_words": {
+   "n": 500000,
+   "median": 204.0,
+   "p95": 215,
+   "p99": 217,
+   "max": 221,
+   "min": 176,
+   "mean": 202.3
+  },
+  "non_ascii_prompts": 0,
+  "prompts_over_426_at_3.5_chars_per_piece": 0,
+  "char_limit_at_3.5": 1403.5,
+  "prompts_over_426_at_4.0_chars_per_piece": 0,
+  "char_limit_at_4.0": 1604.0,
+  "sha256_of_prompt_texts_sorted": "a8dd8a6655c047c80e73d1c3b1ebda05b9182ecbe2a1a862701c886ecc186fcc"
+ },
+ "plan_mix_mean_chars": 1032.2,
+ "plan_mix_longest_of_8_chars": {
+  "n": 10000,
+  "median": 1101.0,
+  "p95": 1128,
+  "p99": 1139,
+  "max": 1155,
+  "min": 1010,
+  "mean": 1100.6
+ }
+}

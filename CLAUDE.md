@@ -23,6 +23,11 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 - **Comparing runs:** `uvx --offline --with pandas --with numpy --with pyarrow --with matplotlib python -I decision_model/compare_runs.py --run condA_seed3407=<predictions.jsonl> ... --rows-a <rows file> --rows-b <rows file> --out <folder>` gives each condition's mean over its seeds, Condition A minus Condition B with ranges, each condition against the rules and the coaches, and two plots. For batch 3, pass `--run untrained=...`, `letter_seedN=...`, `frozen_seedN=...` and `unsloth_seedN=...` (Unsloth's Condition B runs) with `--rows-b` alone; it compares the designs the same way.
 - **Checks before a commit:** `python3 -I tools/precheck.py`, with `CONFIDENTIAL_NAMES_FILE` set to the path in the state file. Then run `/code-review high` on the diff.
 
+## Records
+
+- `records/` holds the project's plans, reports, handoffs, session prompts, data checks, request log and state page, flat, under their original file names. `records/README.md` says what is where.
+- **The log command:** `python3 -I tools/log_request.py new -`, from the repository root, with the text on standard input. It writes the request log and the state page in `records/`; the environment variables `DM_REQUESTS` and `DM_STATE` override those two paths.
+
 ## Rules
 
 - Data stays out of git. Each input file must match its recorded SHA-256 fingerprint.
