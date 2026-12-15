@@ -1,0 +1,2442 @@
+{
+ "run": "full_12-15-2026_031816UTC",
+ "rows file SHA-256": "f1d0af31cc5df86cbd3214f43de508f5d41940718c8bb4b9690a88323509c95b",
+ "batch 3's features file SHA-256": "bb21991845c1a1735ed192f442b5f2dd6d4b9aea9a47ca773bc298e206a93bd2",
+ "model revision": {
+  "batch 3, from its metrics.json beside features.pt": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636",
+  "batch 4": "3764fa359b9082ea5a1e4a5e3ac3aaf6e9671636"
+ },
+ "head": {
+  "model": "4B",
+  "condition": "B",
+  "layer": 32
+ },
+ "batch 3 against batch 4": {
+  "plays per group": 8,
+  "groups": {
+   "batch 3": 338,
+   "batch 4": 420
+  },
+  "plays in the last group": {
+   "batch 3": 8,
+   "batch 4": 3
+  },
+  "padded widths of groups holding training plays": {
+   "batch 3": [
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166
+   ],
+   "batch 4": [
+    156,
+    157,
+    158,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166
+   ]
+  },
+  "training plays in groups at most the cut wide": {
+   "batch 3": 72,
+   "batch 4": 40
+  },
+  "training plays": 2704,
+  "training plays identical bit for bit": 2627,
+  "training plays that differ": 77,
+  "training plays that kept the same group-mates": 40,
+  "groups holding a differing play": {
+   "batch 3": 17,
+   "batch 4": 23
+  },
+  "differing plays: largest difference": {
+   "largest": 1.0146484375,
+   "median": 0.40625,
+   "smallest": 0.25
+  },
+  "differing plays: relative size": {
+   "largest": 0.05502567039073476,
+   "median": 0.027260294456890394,
+   "smallest": 0.019658886580503184
+  },
+  "differing plays: share of numbers changed": {
+   "largest": 0.9703125,
+   "median": 0.937890625,
+   "smallest": 0.892578125
+  },
+  "rule": {
+   "cut, word pieces": 160,
+   "by case": {
+    "same number of plays, same padded width": {
+     "plays": 1658,
+     "identical": 1658,
+     "differ": 0
+    },
+    "same number of plays, padded width changed but stayed on one side of the cut": {
+     "plays": 969,
+     "identical": 969,
+     "differ": 0
+    },
+    "same number of plays, padded width rose across the cut": {
+     "plays": 53,
+     "identical": 0,
+     "differ": 53
+    },
+    "same number of plays, padded width fell across the cut": {
+     "plays": 21,
+     "identical": 0,
+     "differ": 21
+    },
+    "number of plays in the group changed": {
+     "plays": 3,
+     "identical": 0,
+     "differ": 3
+    }
+   },
+   "predicted against found": {
+    "predicted equal, equal": 2627,
+    "predicted equal, differ": 0,
+    "predicted to differ, equal": 0,
+    "predicted to differ, differ": 77
+   },
+   "errors": 0,
+   "errors by cut": {
+    "155": 74,
+    "156": 76,
+    "157": 50,
+    "158": 24,
+    "159": 8,
+    "160": 0,
+    "161": 139,
+    "162": 450,
+    "163": 622,
+    "164": 396,
+    "165": 106,
+    "166": 74
+   },
+   "cuts with no error": [
+    160
+   ],
+   "errors by rounding block": {
+    "1": 969,
+    "2": 688,
+    "4": 330,
+    "8": 0,
+    "16": 0,
+    "32": 0,
+    "64": 74,
+    "128": 74
+   },
+   "rounding blocks with no error": [
+    8,
+    16,
+    32
+   ]
+  },
+  "differing plays": [
+   {
+    "play": "2025_03_ARI_SF:135",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.265625,
+    "relative size": 0.020962698450851566,
+    "share of numbers changed": 0.925390625
+   },
+   {
+    "play": "2025_03_ARI_SF:365",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.328125,
+    "relative size": 0.027812878395602533,
+    "share of numbers changed": 0.932421875
+   },
+   {
+    "play": "2025_03_ARI_SF:463",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.3466796875,
+    "relative size": 0.02032934978284234,
+    "share of numbers changed": 0.92109375
+   },
+   {
+    "play": "2025_03_ARI_SF:765",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.359375,
+    "relative size": 0.026066448793581023,
+    "share of numbers changed": 0.93671875
+   },
+   {
+    "play": "2025_03_ARI_SF:883",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.28125,
+    "relative size": 0.02469803606297568,
+    "share of numbers changed": 0.933984375
+   },
+   {
+    "play": "2025_03_ARI_SF:1189",
+    "own word pieces": 143,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.40625,
+    "relative size": 0.026365578474710237,
+    "share of numbers changed": 0.9375
+   },
+   {
+    "play": "2025_03_ARI_SF:1439",
+    "own word pieces": 150,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.9140625,
+    "relative size": 0.04951636136544003,
+    "share of numbers changed": 0.961328125
+   },
+   {
+    "play": "2025_03_ARI_SF:1561",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.376953125,
+    "relative size": 0.028236481755986344,
+    "share of numbers changed": 0.931640625
+   },
+   {
+    "play": "2025_09_JAX_LV:285",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.40625,
+    "relative size": 0.02521186209477011,
+    "share of numbers changed": 0.93671875
+   },
+   {
+    "play": "2025_09_JAX_LV:313",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.609375,
+    "relative size": 0.03157800339290566,
+    "share of numbers changed": 0.948046875
+   },
+   {
+    "play": "2025_09_JAX_LV:659",
+    "own word pieces": 143,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.4375,
+    "relative size": 0.027260294456890394,
+    "share of numbers changed": 0.9421875
+   },
+   {
+    "play": "2025_09_JAX_LV:1130",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.2568359375,
+    "relative size": 0.02130900826948912,
+    "share of numbers changed": 0.902734375
+   },
+   {
+    "play": "2025_09_JAX_LV:1502",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.9765625,
+    "relative size": 0.04593645519748156,
+    "share of numbers changed": 0.96796875
+   },
+   {
+    "play": "2025_09_JAX_LV:2354",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.2548828125,
+    "relative size": 0.022268681360501995,
+    "share of numbers changed": 0.9015625
+   },
+   {
+    "play": "2025_09_JAX_LV:2621",
+    "own word pieces": 142,
+    "batch 3 group: plays, padded width": [
+     8,
+     163
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.40625,
+    "relative size": 0.029416279123410997,
+    "share of numbers changed": 0.944140625
+   },
+   {
+    "play": "2025_09_JAX_LV:2928",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     163
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.34375,
+    "relative size": 0.025475028541769317,
+    "share of numbers changed": 0.936328125
+   },
+   {
+    "play": "2025_10_PHI_GB:273",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.0335579157739387,
+    "share of numbers changed": 0.951171875
+   },
+   {
+    "play": "2025_10_PHI_GB:850",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.791015625,
+    "relative size": 0.03213014912585743,
+    "share of numbers changed": 0.95234375
+   },
+   {
+    "play": "2025_10_PHI_GB:892",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.028995682124723025,
+    "share of numbers changed": 0.93984375
+   },
+   {
+    "play": "2025_10_PHI_GB:1640",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     165
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     156
+    ],
+    "largest difference": 0.5625,
+    "relative size": 0.026585358301294833,
+    "share of numbers changed": 0.947265625
+   },
+   {
+    "play": "2025_10_PHI_GB:1671",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     165
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     156
+    ],
+    "largest difference": 0.3984375,
+    "relative size": 0.03593788994098055,
+    "share of numbers changed": 0.94296875
+   },
+   {
+    "play": "2025_10_PHI_GB:2028",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     165
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     156
+    ],
+    "largest difference": 0.328125,
+    "relative size": 0.025070952662929108,
+    "share of numbers changed": 0.9359375
+   },
+   {
+    "play": "2025_12_NYJ_BAL:133",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.3125,
+    "relative size": 0.02797027402235691,
+    "share of numbers changed": 0.951953125
+   },
+   {
+    "play": "2025_12_NYJ_BAL:228",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.54296875,
+    "relative size": 0.028560122445575712,
+    "share of numbers changed": 0.927734375
+   },
+   {
+    "play": "2025_12_NYJ_BAL:331",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.37890625,
+    "relative size": 0.03121335818511902,
+    "share of numbers changed": 0.926953125
+   },
+   {
+    "play": "2025_12_NYJ_BAL:550",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.806640625,
+    "relative size": 0.03668663857427972,
+    "share of numbers changed": 0.955859375
+   },
+   {
+    "play": "2025_12_NYJ_BAL:574",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.3125,
+    "relative size": 0.026658164272283718,
+    "share of numbers changed": 0.927734375
+   },
+   {
+    "play": "2025_12_NYJ_BAL:668",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.40625,
+    "relative size": 0.02608539193938994,
+    "share of numbers changed": 0.9328125
+   },
+   {
+    "play": "2025_12_NYJ_BAL:859",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.82421875,
+    "relative size": 0.02804193731687107,
+    "share of numbers changed": 0.939453125
+   },
+   {
+    "play": "2025_12_NYJ_BAL:1068",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.3125,
+    "relative size": 0.019658886580503184,
+    "share of numbers changed": 0.892578125
+   },
+   {
+    "play": "2025_12_PHI_DAL:4252",
+    "own word pieces": 142,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.02461660824010019,
+    "share of numbers changed": 0.9359375
+   },
+   {
+    "play": "2025_12_PHI_DAL:4420",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.34765625,
+    "relative size": 0.023546823021403752,
+    "share of numbers changed": 0.93203125
+   },
+   {
+    "play": "2025_12_PHI_DAL:4456",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.375,
+    "relative size": 0.024687889580424092,
+    "share of numbers changed": 0.93203125
+   },
+   {
+    "play": "2025_12_SEA_TEN:182",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.02324096831239988,
+    "share of numbers changed": 0.93515625
+   },
+   {
+    "play": "2025_12_SEA_TEN:443",
+    "own word pieces": 142,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.25,
+    "relative size": 0.02474234812014458,
+    "share of numbers changed": 0.939453125
+   },
+   {
+    "play": "2025_12_SEA_TEN:707",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.5859375,
+    "relative size": 0.026406531034541613,
+    "share of numbers changed": 0.93125
+   },
+   {
+    "play": "2025_12_SEA_TEN:1007",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.3125,
+    "relative size": 0.02396408360498293,
+    "share of numbers changed": 0.919140625
+   },
+   {
+    "play": "2025_12_SEA_TEN:1271",
+    "own word pieces": 160,
+    "batch 3 group: plays, padded width": [
+     8,
+     160
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.46875,
+    "relative size": 0.028061861285374575,
+    "share of numbers changed": 0.9265625
+   },
+   {
+    "play": "2025_13_ATL_NYJ:3214",
+    "own word pieces": 150,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.39453125,
+    "relative size": 0.023502732755210816,
+    "share of numbers changed": 0.93046875
+   },
+   {
+    "play": "2025_13_BUF_PIT:756",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     161
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     158
+    ],
+    "largest difference": 0.421875,
+    "relative size": 0.0302706876270743,
+    "share of numbers changed": 0.95
+   },
+   {
+    "play": "2025_14_SEA_ATL:443",
+    "own word pieces": 143,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.25,
+    "relative size": 0.019673854859553905,
+    "share of numbers changed": 0.913671875
+   },
+   {
+    "play": "2025_14_SEA_ATL:467",
+    "own word pieces": 143,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.5234375,
+    "relative size": 0.030577886601263298,
+    "share of numbers changed": 0.946484375
+   },
+   {
+    "play": "2025_14_SEA_ATL:724",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.25,
+    "relative size": 0.02245061492784153,
+    "share of numbers changed": 0.928125
+   },
+   {
+    "play": "2025_14_SEA_ATL:884",
+    "own word pieces": 148,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.625,
+    "relative size": 0.039393496710154685,
+    "share of numbers changed": 0.958203125
+   },
+   {
+    "play": "2025_14_SEA_ATL:1027",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.3125,
+    "relative size": 0.02291993065839889,
+    "share of numbers changed": 0.92265625
+   },
+   {
+    "play": "2025_14_SEA_ATL:1124",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.431640625,
+    "relative size": 0.02676527806142653,
+    "share of numbers changed": 0.937890625
+   },
+   {
+    "play": "2025_14_SEA_ATL:1369",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.34375,
+    "relative size": 0.02165225291680746,
+    "share of numbers changed": 0.93046875
+   },
+   {
+    "play": "2025_14_SEA_ATL:1479",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     158
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.58203125,
+    "relative size": 0.03095824283587731,
+    "share of numbers changed": 0.95625
+   },
+   {
+    "play": "2025_15_IND_SEA:244",
+    "own word pieces": 159,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.5390625,
+    "relative size": 0.03603690162861954,
+    "share of numbers changed": 0.96015625
+   },
+   {
+    "play": "2025_15_IND_SEA:351",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.5390625,
+    "relative size": 0.029994960862886413,
+    "share of numbers changed": 0.94765625
+   },
+   {
+    "play": "2025_15_IND_SEA:616",
+    "own word pieces": 143,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.640625,
+    "relative size": 0.05462954681307734,
+    "share of numbers changed": 0.966015625
+   },
+   {
+    "play": "2025_15_IND_SEA:787",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.32568359375,
+    "relative size": 0.03199825262439474,
+    "share of numbers changed": 0.946875
+   },
+   {
+    "play": "2025_15_IND_SEA:930",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.65625,
+    "relative size": 0.03461273939258586,
+    "share of numbers changed": 0.95703125
+   },
+   {
+    "play": "2025_15_IND_SEA:1108",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.4375,
+    "relative size": 0.03317851676124098,
+    "share of numbers changed": 0.950390625
+   },
+   {
+    "play": "2025_15_IND_SEA:1358",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.80859375,
+    "relative size": 0.0417668352507982,
+    "share of numbers changed": 0.95859375
+   },
+   {
+    "play": "2025_15_IND_SEA:1391",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.859375,
+    "relative size": 0.03420421034793667,
+    "share of numbers changed": 0.948828125
+   },
+   {
+    "play": "2025_16_NYJ_NO:298",
+    "own word pieces": 144,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.375,
+    "relative size": 0.02713131710396865,
+    "share of numbers changed": 0.93359375
+   },
+   {
+    "play": "2025_16_NYJ_NO:628",
+    "own word pieces": 149,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.4375,
+    "relative size": 0.034685166797454585,
+    "share of numbers changed": 0.951171875
+   },
+   {
+    "play": "2025_16_NYJ_NO:799",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.5078125,
+    "relative size": 0.043743584193231565,
+    "share of numbers changed": 0.96875
+   },
+   {
+    "play": "2025_16_NYJ_NO:1029",
+    "own word pieces": 159,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.375,
+    "relative size": 0.023717531682360602,
+    "share of numbers changed": 0.937109375
+   },
+   {
+    "play": "2025_16_NYJ_NO:1218",
+    "own word pieces": 150,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 0.296875,
+    "relative size": 0.024252750424683188,
+    "share of numbers changed": 0.913671875
+   },
+   {
+    "play": "2025_16_NYJ_NO:1389",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.2734375,
+    "relative size": 0.024232150114629303,
+    "share of numbers changed": 0.901953125
+   },
+   {
+    "play": "2025_16_NYJ_NO:1508",
+    "own word pieces": 158,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.28125,
+    "relative size": 0.02092999784474945,
+    "share of numbers changed": 0.930078125
+   },
+   {
+    "play": "2025_16_NYJ_NO:1640",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     159
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     164
+    ],
+    "largest difference": 0.9609375,
+    "relative size": 0.04569010683641829,
+    "share of numbers changed": 0.9671875
+   },
+   {
+    "play": "2025_18_TEN_JAX:164",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.375,
+    "relative size": 0.026535363911075676,
+    "share of numbers changed": 0.945703125
+   },
+   {
+    "play": "2025_18_TEN_JAX:760",
+    "own word pieces": 155,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.02353358939605827,
+    "share of numbers changed": 0.93125
+   },
+   {
+    "play": "2025_18_TEN_JAX:865",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.6943359375,
+    "relative size": 0.038024642551687714,
+    "share of numbers changed": 0.958984375
+   },
+   {
+    "play": "2025_18_TEN_JAX:989",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.46875,
+    "relative size": 0.02957882466919923,
+    "share of numbers changed": 0.953125
+   },
+   {
+    "play": "2025_18_WAS_PHI:181",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.587890625,
+    "relative size": 0.025618343063005127,
+    "share of numbers changed": 0.9296875
+   },
+   {
+    "play": "2025_18_WAS_PHI:448",
+    "own word pieces": 157,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     161
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.03263965787289312,
+    "share of numbers changed": 0.9484375
+   },
+   {
+    "play": "2025_18_WAS_PHI:667",
+    "own word pieces": 142,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.5,
+    "relative size": 0.03409556005958005,
+    "share of numbers changed": 0.9546875
+   },
+   {
+    "play": "2025_18_WAS_PHI:1466",
+    "own word pieces": 142,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     162
+    ],
+    "largest difference": 0.25,
+    "relative size": 0.0210129175133014,
+    "share of numbers changed": 0.913671875
+   },
+   {
+    "play": "2025_20_LA_CHI:1306",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     157
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     163
+    ],
+    "largest difference": 1.0146484375,
+    "relative size": 0.05502567039073476,
+    "share of numbers changed": 0.9703125
+   },
+   {
+    "play": "2025_20_LA_CHI:2824",
+    "own word pieces": 156,
+    "batch 3 group: plays, padded width": [
+     8,
+     164
+    ],
+    "batch 4 group: plays, padded width": [
+     8,
+     157
+    ],
+    "largest difference": 0.4375,
+    "relative size": 0.02344378343219904,
+    "share of numbers changed": 0.93203125
+   },
+   {
+    "play": "2025_22_SEA_NE:2666",
+    "own word pieces": 162,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     3,
+     162
+    ],
+    "largest difference": 0.328125,
+    "relative size": 0.03082288344852742,
+    "share of numbers changed": 0.9453125
+   },
+   {
+    "play": "2025_22_SEA_NE:2786",
+    "own word pieces": 162,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     3,
+     162
+    ],
+    "largest difference": 0.25,
+    "relative size": 0.022988482830049835,
+    "share of numbers changed": 0.947265625
+   },
+   {
+    "play": "2025_22_SEA_NE:2883",
+    "own word pieces": 162,
+    "batch 3 group: plays, padded width": [
+     8,
+     162
+    ],
+    "batch 4 group: plays, padded width": [
+     3,
+     162
+    ],
+    "largest difference": 0.375,
+    "relative size": 0.03399626517708656,
+    "share of numbers changed": 0.957421875
+   }
+  ],
+  "held-out plays, batch 3 alone against batch 4 in groups": {
+   "plays": 651,
+   "identical bit for bit": 0,
+   "largest difference": {
+    "largest": 1.2890625,
+    "median": 0.4296875,
+    "smallest": 0.21875
+   },
+   "relative size": {
+    "largest": 0.06738047882206905,
+    "median": 0.02743059288907812,
+    "smallest": 0.018887128194966973
+   }
+  }
+ },
+ "trial run": "trial_12-15-2026_022238UTC",
+ "inside batch 4: the trial against the full run": {
+  "0.8B, Condition A": {
+   "plays read by both runs": 100,
+   "layers": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24
+   ],
+   "counts by layer": {
+    "3": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "6": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "9": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "15": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "18": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "21": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "3": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "6": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "9": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "12": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "15": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "18": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "21": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "24": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    }
+   }
+  },
+  "0.8B, Condition B": {
+   "plays read by both runs": 100,
+   "layers": [
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21,
+    24
+   ],
+   "counts by layer": {
+    "3": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "6": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "9": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "15": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "18": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "21": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 41,
+     "same number of plays and padded width: identical": 54
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "3": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "6": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "9": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "12": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "15": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "18": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "21": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    },
+    "24": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1
+     },
+     "differ": {
+      "165 to 166": 1
+     }
+    }
+   }
+  },
+  "4B, Condition A": {
+   "plays read by both runs": 100,
+   "layers": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32
+   ],
+   "counts by layer": {
+    "4": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "8": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "16": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "20": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "28": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "32": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "4": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "8": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "12": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "16": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "20": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "24": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "28": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "32": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    }
+   }
+  },
+  "4B, Condition B": {
+   "plays read by both runs": 100,
+   "layers": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32
+   ],
+   "counts by layer": {
+    "4": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "8": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "16": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "20": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "28": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "32": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "4": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "8": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "12": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "16": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "20": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "24": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "28": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "32": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    }
+   }
+  },
+  "9B, Condition A": {
+   "plays read by both runs": 100,
+   "layers": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32
+   ],
+   "counts by layer": {
+    "4": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "8": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "16": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "20": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "28": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    },
+    "32": {
+     "number of plays changed: differ": 4,
+     "padded width changed: differ": 1,
+     "padded width changed: identical": 43,
+     "same number of plays and padded width: identical": 52
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "4": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "8": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "12": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "16": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "20": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "24": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "28": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    },
+    "32": {
+     "identical": {
+      "129 to 130": 22,
+      "129 to 131": 3,
+      "130 to 129": 1,
+      "131 to 129": 5,
+      "131 to 130": 11,
+      "131 to 132": 1
+     },
+     "differ": {
+      "131 to 128": 1
+     }
+    }
+   }
+  },
+  "9B, Condition B": {
+   "plays read by both runs": 100,
+   "layers": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32
+   ],
+   "counts by layer": {
+    "4": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "8": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "12": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "16": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "20": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "24": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "28": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    },
+    "32": {
+     "number of plays changed: differ": 4,
+     "padded width changed: identical": 42,
+     "same number of plays and padded width: identical": 54
+    }
+   },
+   "every layer gives the same counts": true,
+   "padded widths of the plays whose width changed, by layer": {
+    "4": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "8": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "12": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "16": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "20": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "24": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "28": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    },
+    "32": {
+     "identical": {
+      "162 to 163": 8,
+      "162 to 164": 6,
+      "162 to 165": 1,
+      "163 to 162": 3,
+      "163 to 164": 11,
+      "163 to 165": 1,
+      "164 to 161": 1,
+      "164 to 162": 3,
+      "164 to 163": 2,
+      "165 to 163": 4,
+      "165 to 164": 1,
+      "165 to 166": 1
+     },
+     "differ": {}
+    }
+   }
+  }
+ },
+ "effect on the head": {
+  "points given up, by the numbers each head trains and scores on": {
+   "trains on batch 3's, scores on batch 3's": 0.1773700981361171,
+   "trains on batch 3's, scores on batch 4's": 0.15490803101258188,
+   "trains on batch 3's, scores on the held-out-alone run's": 0.1773700981361171,
+   "trains on batch 4's, scores on batch 3's": 0.18363830611299356,
+   "trains on batch 4's, scores on batch 4's": 0.15712943061389154,
+   "trains on batch 4's, scores on the held-out-alone run's": 0.18363830611299356
+  },
+  "scored on": "the held-out-alone run's",
+  "trained on batch 3's": 0.1773700981361171,
+  "trained on batch 4's": 0.18363830611299356,
+  "batch 4's minus batch 3's": 0.0062682079768764665
+ }
+}

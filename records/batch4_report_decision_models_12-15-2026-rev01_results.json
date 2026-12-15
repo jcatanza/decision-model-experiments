@@ -1,0 +1,3932 @@
+{
+ "run": {
+  "run": "full_12-15-2026_031816UTC",
+  "finished": {
+   "status": "ok",
+   "step": null,
+   "error": null,
+   "finished_utc": "2026-12-15 03:50:13"
+  },
+  "checks": {
+   "0.8B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.75,
+       "limit": 1.0,
+       "share of the limit": 0.75
+      }
+     },
+     "largest letter score": 21.375
+    },
+    "hidden numbers, in a batch against alone": {
+     "3": 0.0078125,
+     "6": 0.005859375,
+     "9": 0.0068359375,
+     "12": 0.01171875,
+     "15": 0.013671875,
+     "18": 0.03515625,
+     "21": 0.0625,
+     "24": 0.8125
+    },
+    "hidden numbers, largest by layer": {
+     "3": 0.3671875,
+     "6": 0.35546875,
+     "9": 0.376953125,
+     "12": 0.39453125,
+     "15": 0.515625,
+     "18": 1.0859375,
+     "21": 2.375,
+     "24": 19.125
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "bfloat16 step at the largest letter score": 0.125,
+    "passes 64": false,
+    "every limit held": true,
+    "32-bit proof reading in this run": false
+   },
+   "4B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.25,
+       "limit": 1.0,
+       "share of the limit": 0.25
+      }
+     },
+     "largest letter score": 23.5
+    },
+    "hidden numbers, in a batch against alone": {
+     "4": 0.03125,
+     "8": 0.046875,
+     "12": 0.046875,
+     "16": 0.0625,
+     "20": 0.0625,
+     "24": 0.25,
+     "28": 0.3125,
+     "32": 0.7421875
+    },
+    "hidden numbers, largest by layer": {
+     "4": 2.140625,
+     "8": 2.796875,
+     "12": 3.171875,
+     "16": 3.625,
+     "20": 7.4375,
+     "24": 11.3125,
+     "28": 13.875,
+     "32": 24.75
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "bfloat16 step at the largest letter score": 0.125,
+    "passes 64": false,
+    "every limit held": true,
+    "32-bit proof reading in this run": false
+   },
+   "9B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.125,
+       "limit": 1.0,
+       "share of the limit": 0.125
+      }
+     },
+     "largest letter score": 23.75
+    },
+    "hidden numbers, in a batch against alone": {
+     "4": 0.0625,
+     "8": 0.125,
+     "12": 0.125,
+     "16": 0.25,
+     "20": 0.4375,
+     "24": 1.0,
+     "28": 1.25,
+     "32": 0.25
+    },
+    "hidden numbers, largest by layer": {
+     "4": 9.0,
+     "8": 13.625,
+     "12": 15.875,
+     "16": 18.125,
+     "20": 16.5,
+     "24": 20.0,
+     "28": 38.5,
+     "32": 36.0
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "bfloat16 step at the largest letter score": 0.125,
+    "passes 64": false,
+    "every limit held": true,
+    "32-bit proof reading in this run": false
+   }
+  },
+  "every limit held": true,
+  "against the trial": {
+   "0.8B": {
+    "largest letter score": {
+     "full": 21.375,
+     "trial": 21.375
+    },
+    "in a batch against alone": {
+     "full": 0.75,
+     "trial": 0.75
+    },
+    "kept positions against every position": {
+     "full": 0.0,
+     "trial": 0.0
+    },
+    "hidden numbers, in a batch against alone, same as the trial": true
+   },
+   "4B": {
+    "largest letter score": {
+     "full": 23.5,
+     "trial": 23.5
+    },
+    "in a batch against alone": {
+     "full": 0.25,
+     "trial": 0.25
+    },
+    "kept positions against every position": {
+     "full": 0.0,
+     "trial": 0.0
+    },
+    "hidden numbers, in a batch against alone, same as the trial": true
+   },
+   "9B": {
+    "largest letter score": {
+     "full": 23.75,
+     "trial": 23.75
+    },
+    "in a batch against alone": {
+     "full": 0.125,
+     "trial": 0.125
+    },
+    "kept positions against every position": {
+     "full": 0.0,
+     "trial": 0.0
+    },
+    "hidden numbers, in a batch against alone, same as the trial": true
+   }
+  },
+  "trial's 32-bit proof reading": {
+   "gaps": {
+    "kept positions against every position": {
+     "logits": 0.0,
+     "limit": 0.01,
+     "share of the limit": 0.0
+    },
+    "in a batch against alone": {
+     "logits": 4.57763671875e-05,
+     "limit": 0.01,
+     "share of the limit": 0.00457763671875
+    }
+   },
+   "largest letter score": 24.09895896911621
+  },
+  "records": {
+   "finished.json": "ok",
+   "models": {
+    "0.8B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1050,
+     "calls without a counter reading": [],
+     "card Wh, counter": 4.76906,
+     "card Wh, power trace": 4.756633019566701,
+     "counter over trace": 1.0026125581650254,
+     "conditions": {
+      "A": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 2.6250000000000004
+      },
+      "B": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 3.5
+      }
+     },
+     "card peak allocated GB, torch": 1.824502272,
+     "card peak used MiB, nvidia-smi": 2496.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "calls expected": 1050,
+     "every play recorded": true
+    },
+    "4B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1050,
+     "calls without a counter reading": [],
+     "card Wh, counter": 10.285407222222222,
+     "card Wh, power trace": 10.311227702697119,
+     "counter over trace": 0.9974958868895755,
+     "conditions": {
+      "A": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 6.375
+      },
+      "B": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 5.0
+      }
+     },
+     "card peak allocated GB, torch": 8.3595136,
+     "card peak used MiB, nvidia-smi": 8928.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "calls expected": 1050,
+     "every play recorded": true
+    },
+    "9B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1050,
+     "calls without a counter reading": [],
+     "card Wh, counter": 14.416818055555556,
+     "card Wh, power trace": 14.399487855244514,
+     "counter over trace": 1.0012035289369496,
+     "conditions": {
+      "A": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 3.875
+      },
+      "B": {
+       "plays recorded": 3355,
+       "plays with probabilities": 3355,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 4.125
+      }
+     },
+     "card peak allocated GB, torch": 17.335112704,
+     "card peak used MiB, nvidia-smi": 16924.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "calls expected": 1050,
+     "every play recorded": true
+    }
+   },
+   "batch not recorded": {},
+   "power trace": {
+    "readings": 1883,
+    "readings, batch_metrics.json": 1883,
+    "first reading, UTC": "2026-12-15 03:18:47.762838",
+    "last reading, UTC": "2026-12-15 03:50:12.737801",
+    "longest gap, seconds": 1.8350000381469727,
+    "gaps over 1.5 seconds": 2,
+    "readings without the counter": 68,
+    "first reading with the counter, UTC": "2026-12-15 03:19:56.144917",
+    "readings with a blank cell": 0,
+    "card watts, largest": 77.81,
+    "card power limit, watts": 72.0,
+    "card temperature C, largest": 79.0,
+    "card clock MHz while busy (over 90% use), lowest": 1065.0,
+    "card clock MHz, highest": 2040.0
+   }
+  },
+  "full run counts": {
+   "A": {
+    "plays": 3355,
+    "full calls": 419,
+    "plays in the last, part-filled call": 3,
+    "timed plays, one at a time": 100,
+    "warm-up calls": 5
+   },
+   "B": {
+    "plays": 3355,
+    "full calls": 419,
+    "plays in the last, part-filled call": 3,
+    "timed plays, one at a time": 100,
+    "warm-up calls": 5
+   }
+  },
+  "seconds by model and phase": {
+   "0.8B": {
+    "download": 24.8658287525177,
+    "idle": 30.008450508117676,
+    "load": 7.399969816207886,
+    "reading_check": 5.096606969833374,
+    "record_condA": 115.94051957130432,
+    "save_condA": 0.6830055713653564,
+    "record_condB": 115.09108805656433,
+    "save_condB": 0.6691064834594727,
+    "latency_condA": 25.326462507247925,
+    "latency_condB": 25.59363317489624,
+    "between phases": 17.491324424743652,
+    "all": 368.16599583625793
+   },
+   "4B": {
+    "download": 54.02182912826538,
+    "idle": 30.00606107711792,
+    "load": 5.969692230224609,
+    "reading_check": 6.846562147140503,
+    "record_condA": 191.88381242752075,
+    "save_condA": 1.3956589698791504,
+    "record_condB": 219.280606508255,
+    "save_condB": 1.476012945175171,
+    "latency_condA": 35.15389633178711,
+    "latency_condB": 36.09869647026062,
+    "between phases": 18.284234046936035,
+    "all": 600.4170622825623
+   },
+   "9B": {
+    "download": 108.34678769111633,
+    "idle": 30.006076335906982,
+    "load": 9.028976440429688,
+    "reading_check": 7.606488466262817,
+    "record_condA": 268.48303604125977,
+    "save_condA": 2.2464311122894287,
+    "record_condB": 315.7757353782654,
+    "save_condB": 2.202927350997925,
+    "latency_condA": 35.829705476760864,
+    "latency_condB": 36.102397441864014,
+    "between phases": 18.223833322525024,
+    "all": 833.8523950576782
+   },
+   "run": {
+    "setup: mount, install and the rows": 101.27747297286987,
+    "models": 1802.4354531764984,
+    "after the last model": 13.395381927490234,
+    "all, settings cell to the last model": 1917.1083080768585
+   }
+  },
+  "trial's seconds by model and phase": {
+   "0.8B": {
+    "download": 17.202306032180786,
+    "idle": 30.008398056030273,
+    "proof_float32": 8.928674221038818,
+    "load": 5.286862373352051,
+    "reading_check": 4.867781162261963,
+    "record_condA": 3.668555736541748,
+    "save_condA": 0.09546446800231934,
+    "record_condB": 3.6914262771606445,
+    "save_condB": 0.08216142654418945,
+    "latency_condA": 13.463655710220337,
+    "latency_condB": 13.827363729476929,
+    "between phases": 0.9314122200012207,
+    "all": 102.05406141281128
+   },
+   "4B": {
+    "download": 53.742382764816284,
+    "idle": 30.006045818328857,
+    "load": 6.204322576522827,
+    "reading_check": 7.118419885635376,
+    "record_condA": 5.864415645599365,
+    "save_condA": 0.11816740036010742,
+    "record_condB": 6.4139628410339355,
+    "save_condB": 0.12746930122375488,
+    "latency_condA": 18.896519899368286,
+    "latency_condB": 19.454058170318604,
+    "between phases": 0.9223864078521729,
+    "all": 148.86815071105957
+   },
+   "9B": {
+    "download": 119.69389033317566,
+    "idle": 30.006088495254517,
+    "load": 9.347171068191528,
+    "reading_check": 7.686507701873779,
+    "record_condA": 8.086359024047852,
+    "save_condA": 0.15563559532165527,
+    "record_condB": 9.439485788345337,
+    "save_condB": 0.15906333923339844,
+    "latency_condA": 18.93887758255005,
+    "latency_condB": 19.64642572402954,
+    "between phases": 0.9691169261932373,
+    "all": 224.12862157821655
+   },
+   "run": {
+    "setup: mount, install and the rows": 105.90202903747559,
+    "models": 475.0508337020874,
+    "after the last model": 11.882636547088623,
+    "all, settings cell to the last model": 592.8354992866516
+   }
+  },
+  "minutes, clocked": 31.951805134614307,
+  "compute units, clocked": 1.4538071336249512,
+  "trial's prediction, clocked": {
+   "low": {
+    "minutes": 30.76756397762431,
+    "compute units": 1.3999241609819062,
+    "compute units, billed": 1.4403572406895286
+   },
+   "central": {
+    "minutes": 31.175543605619715,
+    "compute units": 1.418487234055697,
+    "compute units, billed": 1.4689203137633196
+   },
+   "high": {
+    "minutes": 38.984430593820434,
+    "compute units": 1.7737915920188299,
+    "compute units, billed": 1.8967511357264524
+   }
+  },
+  "card Wh, whole run": {
+   "wh, counter, rows read to the end": 29.575733888888887,
+   "wh, power trace, whole run": 29.841868875143263,
+   "readings": 1883
+  },
+  "per model": [
+   {
+    "model": "0.8B",
+    "seconds": 368.16599583625793,
+    "compute_units": 0.2791925468424956,
+    "usd": 0.027919254684249564,
+    "card_wh, counter": 4.76906,
+    "card_wh, power trace": 4.756633019566701,
+    "download_seconds": 24.8658287525177,
+    "card_peak_allocated_bytes": 1824502272,
+    "Condition A, seconds per play, batches of 8": 0.03374322358897179,
+    "Condition A, card_j per play, batches of 8": 1.8784649776453055,
+    "Condition A, seconds per play, one at a time": 0.23465447697999708,
+    "Condition A, card_j per play, one at a time": 9.362169999999999,
+    "Condition B, seconds per play, batches of 8": 0.03351402571594598,
+    "Condition B, card_j per play, batches of 8": 2.075130551415797,
+    "Condition B, seconds per play, one at a time": 0.23753620599999295,
+    "Condition B, card_j per play, one at a time": 9.45853
+   },
+   {
+    "model": "4B",
+    "seconds": 600.4170622825623,
+    "compute_units": 0.455316272230943,
+    "usd": 0.045531627223094305,
+    "card_wh, counter": 10.285407222222222,
+    "card_wh, power trace": 10.311227702697119,
+    "download_seconds": 54.02182912826538,
+    "card_peak_allocated_bytes": 8359513600,
+    "Condition A, seconds per play, batches of 8": 0.056234658065275604,
+    "Condition A, card_j per play, batches of 8": 4.089781222056632,
+    "Condition A, seconds per play, one at a time": 0.32844498821000345,
+    "Condition A, card_j per play, one at a time": 17.10507,
+    "Condition B, seconds per play, batches of 8": 0.06435123058301055,
+    "Condition B, card_j per play, batches of 8": 4.676191058122205,
+    "Condition B, seconds per play, one at a time": 0.33778106535001146,
+    "Condition B, card_j per play, one at a time": 18.51309
+   },
+   {
+    "model": "9B",
+    "seconds": 833.8523950576782,
+    "compute_units": 0.6323380662520726,
+    "usd": 0.06323380662520726,
+    "card_wh, counter": 14.416818055555556,
+    "card_wh, power trace": 14.399487855244514,
+    "download_seconds": 108.34678769111633,
+    "card_peak_allocated_bytes": 17335112704,
+    "Condition A, seconds per play, batches of 8": 0.07909029845275738,
+    "Condition A, card_j per play, batches of 8": 5.716398509687035,
+    "Condition A, seconds per play, one at a time": 0.33449874543999614,
+    "Condition A, card_j per play, one at a time": 19.30678,
+    "Condition B, seconds per play, batches of 8": 0.09304723603725794,
+    "Condition B, card_j per play, batches of 8": 6.706535916542474,
+    "Condition B, seconds per play, one at a time": 0.33717760060001867,
+    "Condition B, card_j per play, one at a time": 21.95761
+   }
+  ],
+  "cost": {
+   "method": "hours x CU_PER_HOUR x USD_PER_CU",
+   "cu_per_hour": 2.73,
+   "usd_per_cu": 0.1,
+   "compute_units_at_start": 559.38,
+   "compute_units_run": 1.4538071336249512,
+   "usd_run": 0.1453807133624951,
+   "compute_units_setup": 0.076802083671093
+  },
+  "modules, SHA-256, the run's": {
+   "layer_record.py": "eb82771e22718cf4fe3967a0d7178bfd4ec07b1ea45fb65cd56dbfea51486e08",
+   "own_build.py": "5a59e82baae80d663ba43fc11a2bb8558bdf9206d2eade498bb1bca1778d97a6",
+   "run_metrics.py": "48a144b54af9c9c884a3a013aec198296a69c730941a9eaf0b3d60ffe8733be1",
+   "batch_runs.py": "168287d7d069ae9b0e04f17abce779cb333dd24f65a4b09f8ec9c5186ab4181e",
+   "unsloth_rows.py": "92e63814d9e3c865f4ca18a3de675858609db9ea2f105f0a1517e0548aa42436",
+   "step_guard.py": "ede32ca3cbbfa194e642c7ba1fccc64f249e6f2f0ecc6560064304d8f3e77a2c"
+  },
+  "bill": {
+   "billed units (the balance)": 1.43,
+   "clocked units": 1.4538071336249512,
+   "clock minus bill, units": 0.023807133624951238,
+   "clock minus bill, units, low and high": [
+    0.013807133624951229,
+    0.03380713362495125
+   ],
+   "clock minus bill, minutes, low and high": [
+    0.30345348626266433,
+    0.7430139258231043
+   ],
+   "batch before the full run": 4.2,
+   "batch after the full run": 5.63,
+   "batch cap": 9.0
+  }
+ },
+ "heads": {
+  "best layer by the cross-check": {
+   "0.8B, Condition A": {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.31830490204511974,
+    "range low": 0.22014150788577574,
+    "range high": 0.438821521684921,
+    "best action chosen": 0.8095238095238095,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.21886871868168858
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.2621153159762995
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.8393035946904447
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.14093480390900268,
+     "range low": 0.04440276040652885,
+     "range high": 0.2651038490992496,
+     "share of redraws below zero": 0.0004
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.024015589257162944,
+     "range low": -0.06520038549387963,
+     "range high": 0.10437584565322988,
+     "share of redraws below zero": 0.2803
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.03390052657989207,
+     "range low": -0.16376508072098023,
+     "range high": 0.1174491504793518,
+     "share of redraws below zero": 0.7049
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.11837146815943522,
+     "range low": 0.015005284878398353,
+     "range high": 0.23963605736616045,
+     "share of redraws below zero": 0.012
+    }
+   },
+   "0.8B, Condition B": {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.21863315073701547,
+    "range low": 0.15716625752085678,
+    "range high": 0.2872515224214699,
+    "best action chosen": 0.8494623655913979,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.1737619972540816
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.17179057192204816
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.5068500252365233
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.04126305260089839,
+     "range low": -0.01536532892256054,
+     "range high": 0.11076345449529869,
+     "share of redraws below zero": 0.0939
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.07565616205094133,
+     "range low": -0.22151057067654245,
+     "range high": 0.05772447720986773,
+     "share of redraws below zero": 0.8596
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.1406331152201348,
+     "range low": -0.236976815395513,
+     "range high": -0.039915226228057044,
+     "share of redraws below zero": 0.9968
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.06396647815463302,
+     "range low": 0.006348724289869824,
+     "range high": 0.1373702516389282,
+     "share of redraws below zero": 0.0127
+    }
+   },
+   "4B, Condition A": {
+    "head": "qwen3.5-4b_condA_layer20",
+    "layer": 20,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.19993343388568457,
+    "range low": 0.1482597395297822,
+    "range high": 0.2581993151508465,
+    "best action chosen": 0.837173579109063,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.21486923438770725
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.14356950303439192
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.28186625428560147
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.02256333574956745,
+     "range low": -0.026647044612395875,
+     "range high": 0.06932208576525481,
+     "share of redraws below zero": 0.1727
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.09435587890227227,
+     "range low": -0.20896429478123857,
+     "range high": -0.00011704150713349132,
+     "share of redraws below zero": 0.975
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.1603329241372116,
+     "range low": -0.24577253258970877,
+     "range high": -0.07208309096891234,
+     "share of redraws below zero": 0.9999
+    }
+   },
+   "4B, Condition B": {
+    "head": "qwen3.5-4b_condB_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.15466667258238248,
+    "range low": 0.1106367881569497,
+    "range high": 0.2007385830680097,
+    "best action chosen": 0.869431643625192,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.14996651063379832
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.13646918785836062
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.2177105155677822
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.02270342555373464,
+     "range low": -0.06336345506800027,
+     "range high": 0.0115922959457598,
+     "share of redraws below zero": 0.895
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.13962264020557436,
+     "range low": -0.2651781231338617,
+     "range high": -0.03573170669808715,
+     "share of redraws below zero": 0.9984
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.20847173706984024,
+     "range low": -0.2860988230685456,
+     "range high": -0.13163918669800512,
+     "share of redraws below zero": 1.0
+    }
+   },
+   "9B, Condition A": {
+    "head": "qwen3.5-9b_condA_layer20",
+    "layer": 20,
+    "strength": 0.1,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.1955213594890123,
+    "range low": 0.1373578472689459,
+    "range high": 0.26528633589640355,
+    "best action chosen": 0.847926267281106,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.18762101106285775
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.15201860766495856
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.333414893905155
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.018151261352895232,
+     "range low": -0.04819018457774002,
+     "range high": 0.09257642411272136,
+     "share of redraws below zero": 0.3237
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.09876795329894449,
+     "range low": -0.23175734785301214,
+     "range high": 0.02583353599259266,
+     "share of redraws below zero": 0.9387
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.1665385897093909,
+     "range low": -0.2623008822078932,
+     "range high": -0.06385208112433884,
+     "share of redraws below zero": 0.9989
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.004412074396672222,
+     "range low": -0.07104257291663436,
+     "range high": 0.07139858447350222,
+     "share of redraws below zero": 0.5733
+    }
+   },
+   "9B, Condition B": {
+    "head": "qwen3.5-9b_condB_layer32",
+    "layer": 32,
+    "strength": 0.1,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.2012403145068968,
+    "range low": 0.1380704588966979,
+    "range high": 0.27172401359256454,
+    "best action chosen": 0.858678955453149,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.14727437540170504
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.16149980050252785
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.5068500252365233
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.02387021637077974,
+     "range low": -0.0261252990300568,
+     "range high": 0.0900605614259123,
+     "share of redraws below zero": 0.2354
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.09304899828105999,
+     "range low": -0.2356488205479995,
+     "range high": 0.03803950429427318,
+     "share of redraws below zero": 0.9141
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.16129978390126137,
+     "range low": -0.2641167320498377,
+     "range high": -0.053502477077375966,
+     "share of redraws below zero": 0.998
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.04657364192451438,
+     "range low": -0.01019514580727564,
+     "range high": 0.11872558572516312,
+     "share of redraws below zero": 0.0631
+    }
+   }
+  },
+  "batch 3's frozen model": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 0.1773700981361171,
+   "range low": 0.13068786262605808,
+   "range high": 0.22784885057876375,
+   "best action chosen": 0.858678955453149,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.16754278004678252
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 0.11329424589095491
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 0.3735232473550844
+    }
+   }
+  },
+  "the heuristic rules": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 0.2942893127879568,
+   "range low": 0.18731749974805315,
+   "range high": 0.42307811323573347,
+   "best action chosen": 0.815668202764977,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.21844018885453337
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 0.18009846581648642
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 0.8680239950233983
+    }
+   }
+  },
+  "the coaches": {
+   "plays": 614,
+   "games": 57,
+   "points given up": 0.36748059956245016,
+   "range low": 0.2976301837593445,
+   "range high": 0.43797348933437685,
+   "best action chosen": 0.742671009771987,
+   "by kind": {
+    "close": {
+     "plays": 319,
+     "points given up": 0.31469500295370567
+    },
+    "between": {
+     "plays": 209,
+     "points given up": 0.4790050230067583
+    },
+    "clear": {
+     "plays": 86,
+     "points given up": 0.2922480509383701
+    }
+   }
+  },
+  "always trying for a first down": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 1.6147977856606903,
+   "best action chosen": 0.42089093701996927,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.520469885133735
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 2.0850519828866907
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 4.657541814767416
+    }
+   }
+  },
+  "Condition A minus Condition B, best layers": {
+   "0.8B": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.09967175130810428,
+    "range low": -0.009613854478691172,
+    "range high": 0.23153541044292567,
+    "share of redraws below zero": 0.0394
+   },
+   "4B": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.04526676130330208,
+    "range low": 0.0041754893028288125,
+    "range high": 0.08887452605128854,
+    "share of redraws below zero": 0.0138
+   },
+   "9B": {
+    "plays": 651,
+    "games": 57,
+    "difference": -0.0057189550178845085,
+    "range low": -0.06448207586935019,
+    "range high": 0.04793688787557978,
+    "share of redraws below zero": 0.5671
+   }
+  },
+  "untrained letter design, points given up": {
+   "0.8B, Condition A": 5.205183982303954,
+   "0.8B, Condition B": 5.207203448442633,
+   "4B, Condition A": 1.6147977856606903,
+   "4B, Condition B": 1.6147977856606903,
+   "9B, Condition A": 1.6147977856606903,
+   "9B, Condition B": 1.6147977856606903
+  },
+  "heads with the strength at an end of the range": [],
+  "heads": [
+   {
+    "head": "qwen3.5-0.8b_condA_layer03",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 3,
+    "strength": 0.01,
+    "cross-check loss": 0.5499816420515613,
+    "points given up": 0.33570819609998,
+    "best action chosen": 0.794162826420891,
+    "wall seconds, fitting": 8.003202210878953,
+    "processor seconds, fitting": 26.813299567
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer06",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 6,
+    "strength": 0.1,
+    "cross-check loss": 0.5006755117833968,
+    "points given up": 0.2804133941909812,
+    "best action chosen": 0.8125960061443932,
+    "wall seconds, fitting": 6.982585706049576,
+    "processor seconds, fitting": 27.541053622999996
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer09",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 9,
+    "strength": 0.1,
+    "cross-check loss": 0.505066284766564,
+    "points given up": 0.28614271422628046,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 7.305669100023806,
+    "processor seconds, fitting": 28.771215593
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer12",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.4989417544483433,
+    "points given up": 0.31439098353578543,
+    "best action chosen": 0.7987711213517665,
+    "wall seconds, fitting": 8.042917364975438,
+    "processor seconds, fitting": 31.736837866000002
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer15",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 15,
+    "strength": 0.01,
+    "cross-check loss": 0.4744727174205893,
+    "points given up": 0.2947140009933873,
+    "best action chosen": 0.8233486943164362,
+    "wall seconds, fitting": 8.362893237033859,
+    "processor seconds, fitting": 32.976896929999995
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer18",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 18,
+    "strength": 0.01,
+    "cross-check loss": 0.485892944787381,
+    "points given up": 0.3548943007172747,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 8.664199776947498,
+    "processor seconds, fitting": 34.18062593099998
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer21",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 21,
+    "strength": 0.01,
+    "cross-check loss": 0.466768789573534,
+    "points given up": 0.29632841298574103,
+    "best action chosen": 0.8079877112135176,
+    "wall seconds, fitting": 8.347206250065938,
+    "processor seconds, fitting": 32.83157755299999
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.46371676089495595,
+    "points given up": 0.3183049020451198,
+    "best action chosen": 0.8095238095238095,
+    "wall seconds, fitting": 9.453805889002979,
+    "processor seconds, fitting": 37.276696430000015
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer03",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 3,
+    "strength": 0.01,
+    "cross-check loss": 0.500578654588327,
+    "points given up": 0.44174475298312643,
+    "best action chosen": 0.7818740399385561,
+    "wall seconds, fitting": 8.18900876515545,
+    "processor seconds, fitting": 32.25618622600001
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer06",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 6,
+    "strength": 0.01,
+    "cross-check loss": 0.49081077237100995,
+    "points given up": 0.3675748707028082,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 8.076323674060404,
+    "processor seconds, fitting": 31.810247941
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer09",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 9,
+    "strength": 0.1,
+    "cross-check loss": 0.47521613194392276,
+    "points given up": 0.32951355571922475,
+    "best action chosen": 0.8110599078341014,
+    "wall seconds, fitting": 9.095780643168837,
+    "processor seconds, fitting": 35.809575506000044
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer12",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.01,
+    "cross-check loss": 0.4455316758014747,
+    "points given up": 0.302528529534851,
+    "best action chosen": 0.8187403993855606,
+    "wall seconds, fitting": 8.370828273938969,
+    "processor seconds, fitting": 32.97296962300004
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer15",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 15,
+    "strength": 0.01,
+    "cross-check loss": 0.39904228752181375,
+    "points given up": 0.2793800339421306,
+    "best action chosen": 0.8356374807987711,
+    "wall seconds, fitting": 8.318970682099462,
+    "processor seconds, fitting": 32.77975772799999
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer18",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 18,
+    "strength": 0.01,
+    "cross-check loss": 0.4052294781927526,
+    "points given up": 0.2289851102299819,
+    "best action chosen": 0.8463901689708141,
+    "wall seconds, fitting": 8.437735718907788,
+    "processor seconds, fitting": 33.24531987700004
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer21",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 21,
+    "strength": 0.01,
+    "cross-check loss": 0.3901315045779979,
+    "points given up": 0.23634360818093686,
+    "best action chosen": 0.8402457757296466,
+    "wall seconds, fitting": 8.929890841944143,
+    "processor seconds, fitting": 35.12967095099998
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3836178977108566,
+    "points given up": 0.21863315073701547,
+    "best action chosen": 0.8494623655913979,
+    "wall seconds, fitting": 8.045637633185834,
+    "processor seconds, fitting": 31.682906198000012
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer04",
+    "model": "4B",
+    "condition": "A",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.4361435534686027,
+    "points given up": 0.31041534806027654,
+    "best action chosen": 0.8095238095238095,
+    "wall seconds, fitting": 16.455200440017506,
+    "processor seconds, fitting": 64.832301358
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer08",
+    "model": "4B",
+    "condition": "A",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.41517352493556997,
+    "points given up": 0.2349285899841839,
+    "best action chosen": 0.8125960061443932,
+    "wall seconds, fitting": 16.655503883957863,
+    "processor seconds, fitting": 65.67074032900007
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer12",
+    "model": "4B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.40115903820511856,
+    "points given up": 0.18655778623369093,
+    "best action chosen": 0.8556067588325653,
+    "wall seconds, fitting": 19.897000164957717,
+    "processor seconds, fitting": 78.40794788799997
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer16",
+    "model": "4B",
+    "condition": "A",
+    "layer": 16,
+    "strength": 0.01,
+    "cross-check loss": 0.3904042328603169,
+    "points given up": 0.1656526758584978,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 20.654670184012502,
+    "processor seconds, fitting": 81.52960688400003
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer20",
+    "model": "4B",
+    "condition": "A",
+    "layer": 20,
+    "strength": 0.01,
+    "cross-check loss": 0.36277856206047465,
+    "points given up": 0.19993343388568455,
+    "best action chosen": 0.837173579109063,
+    "wall seconds, fitting": 18.43601473700255,
+    "processor seconds, fitting": 72.17607316800002
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer24",
+    "model": "4B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3744206005299585,
+    "points given up": 0.1999184924590851,
+    "best action chosen": 0.8602150537634409,
+    "wall seconds, fitting": 16.88557520415634,
+    "processor seconds, fitting": 67.06223865999993
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer28",
+    "model": "4B",
+    "condition": "A",
+    "layer": 28,
+    "strength": 0.01,
+    "cross-check loss": 0.3858256706824669,
+    "points given up": 0.18303946198032223,
+    "best action chosen": 0.847926267281106,
+    "wall seconds, fitting": 16.647049938095734,
+    "processor seconds, fitting": 65.59857079599999
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer32",
+    "model": "4B",
+    "condition": "A",
+    "layer": 32,
+    "strength": 0.01,
+    "cross-check loss": 0.3935495241153875,
+    "points given up": 0.20538426335951696,
+    "best action chosen": 0.847926267281106,
+    "wall seconds, fitting": 16.503813832066953,
+    "processor seconds, fitting": 65.81427865399996
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer04",
+    "model": "4B",
+    "condition": "B",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.41383061042198765,
+    "points given up": 0.32971281569717753,
+    "best action chosen": 0.8387096774193549,
+    "wall seconds, fitting": 16.033071246929467,
+    "processor seconds, fitting": 63.29521101099999
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer08",
+    "model": "4B",
+    "condition": "B",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.39764466934655546,
+    "points given up": 0.2226228951240042,
+    "best action chosen": 0.8494623655913979,
+    "wall seconds, fitting": 17.263286099070683,
+    "processor seconds, fitting": 67.76645760800011
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer12",
+    "model": "4B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.35323195485673714,
+    "points given up": 0.17355947696703233,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 19.061046680202708,
+    "processor seconds, fitting": 75.06072986699996
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer16",
+    "model": "4B",
+    "condition": "B",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.3355336217485236,
+    "points given up": 0.1634406563794419,
+    "best action chosen": 0.8755760368663594,
+    "wall seconds, fitting": 17.02135100401938,
+    "processor seconds, fitting": 66.21058160200005
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer20",
+    "model": "4B",
+    "condition": "B",
+    "layer": 20,
+    "strength": 0.01,
+    "cross-check loss": 0.3267682092429618,
+    "points given up": 0.15886976656083754,
+    "best action chosen": 0.8663594470046083,
+    "wall seconds, fitting": 18.047439028974622,
+    "processor seconds, fitting": 71.63579224799992
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer24",
+    "model": "4B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3261706053152592,
+    "points given up": 0.15466667258238245,
+    "best action chosen": 0.869431643625192,
+    "wall seconds, fitting": 17.85878966189921,
+    "processor seconds, fitting": 69.47353971899997
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer28",
+    "model": "4B",
+    "condition": "B",
+    "layer": 28,
+    "strength": 0.01,
+    "cross-check loss": 0.3319606442423262,
+    "points given up": 0.15592286827365118,
+    "best action chosen": 0.8602150537634409,
+    "wall seconds, fitting": 20.174486296949908,
+    "processor seconds, fitting": 78.70428470299998
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer32",
+    "model": "4B",
+    "condition": "B",
+    "layer": 32,
+    "strength": 0.01,
+    "cross-check loss": 0.33934768699329987,
+    "points given up": 0.15712943061389154,
+    "best action chosen": 0.8648233486943164,
+    "wall seconds, fitting": 17.479338255012408,
+    "processor seconds, fitting": 68.83501313300007
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer04",
+    "model": "9B",
+    "condition": "A",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.42027519722662027,
+    "points given up": 0.23686247318213755,
+    "best action chosen": 0.82642089093702,
+    "wall seconds, fitting": 31.489170183893293,
+    "processor seconds, fitting": 124.00187704999985
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer08",
+    "model": "9B",
+    "condition": "A",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.4183612631622856,
+    "points given up": 0.2294729820445958,
+    "best action chosen": 0.8402457757296466,
+    "wall seconds, fitting": 32.61179535416886,
+    "processor seconds, fitting": 128.22330201499994
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer12",
+    "model": "9B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.40434052958290956,
+    "points given up": 0.15284588496481047,
+    "best action chosen": 0.8556067588325653,
+    "wall seconds, fitting": 34.49196999403648,
+    "processor seconds, fitting": 135.65449246000003
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer16",
+    "model": "9B",
+    "condition": "A",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.39740960273516956,
+    "points given up": 0.17531361446523686,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 30.211803829995915,
+    "processor seconds, fitting": 118.83946361299991
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer20",
+    "model": "9B",
+    "condition": "A",
+    "layer": 20,
+    "strength": 0.1,
+    "cross-check loss": 0.37607717231885923,
+    "points given up": 0.1955213594890123,
+    "best action chosen": 0.847926267281106,
+    "wall seconds, fitting": 29.069734414108098,
+    "processor seconds, fitting": 114.28501573100039
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer24",
+    "model": "9B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.1,
+    "cross-check loss": 0.3796382147884933,
+    "points given up": 0.17908638342502428,
+    "best action chosen": 0.8494623655913979,
+    "wall seconds, fitting": 31.59269016701728,
+    "processor seconds, fitting": 124.21468670499962
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer28",
+    "model": "9B",
+    "condition": "A",
+    "layer": 28,
+    "strength": 0.1,
+    "cross-check loss": 0.3801253843589647,
+    "points given up": 0.21072242897750348,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 29.495970448013395,
+    "processor seconds, fitting": 116.01417448400025
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer32",
+    "model": "9B",
+    "condition": "A",
+    "layer": 32,
+    "strength": 0.1,
+    "cross-check loss": 0.37946904199363213,
+    "points given up": 0.15236370331721502,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 30.88661062112078,
+    "processor seconds, fitting": 121.45936250600016
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer04",
+    "model": "9B",
+    "condition": "B",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.40339428715451936,
+    "points given up": 0.26202381939405384,
+    "best action chosen": 0.8218125960061444,
+    "wall seconds, fitting": 28.714873830089346,
+    "processor seconds, fitting": 112.91563262699992
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer08",
+    "model": "9B",
+    "condition": "B",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.37526487316605606,
+    "points given up": 0.2273177143674458,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 30.611493611941114,
+    "processor seconds, fitting": 120.37363654
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer12",
+    "model": "9B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.3512646432459002,
+    "points given up": 0.17842588269170578,
+    "best action chosen": 0.8571428571428571,
+    "wall seconds, fitting": 28.359694825019687,
+    "processor seconds, fitting": 111.5341737509998
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer16",
+    "model": "9B",
+    "condition": "B",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.3505440153313812,
+    "points given up": 0.18079176047371445,
+    "best action chosen": 0.8540706605222734,
+    "wall seconds, fitting": 30.17676295293495,
+    "processor seconds, fitting": 118.65674681099972
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer20",
+    "model": "9B",
+    "condition": "B",
+    "layer": 20,
+    "strength": 0.1,
+    "cross-check loss": 0.329332441973263,
+    "points given up": 0.17820184476070156,
+    "best action chosen": 0.8571428571428571,
+    "wall seconds, fitting": 29.6811038791202,
+    "processor seconds, fitting": 116.79972654599987
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer24",
+    "model": "9B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.1,
+    "cross-check loss": 0.331374918920754,
+    "points given up": 0.18057218751028306,
+    "best action chosen": 0.8617511520737328,
+    "wall seconds, fitting": 31.102302914019674,
+    "processor seconds, fitting": 122.30412719200012
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer28",
+    "model": "9B",
+    "condition": "B",
+    "layer": 28,
+    "strength": 0.1,
+    "cross-check loss": 0.33341221555450257,
+    "points given up": 0.18357725981256337,
+    "best action chosen": 0.8632872503840245,
+    "wall seconds, fitting": 31.46741756889969,
+    "processor seconds, fitting": 123.80456171900005
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer32",
+    "model": "9B",
+    "condition": "B",
+    "layer": 32,
+    "strength": 0.1,
+    "cross-check loss": 0.3218472271981324,
+    "points given up": 0.2012403145068968,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 31.96502233413048,
+    "processor seconds, fitting": 125.66256152300002
+   }
+  ],
+  "batch 3 reproduction": {
+   "head": "qwen3.5-4b_condB_layer32",
+   "batch 3's points given up": 0.177,
+   "laptop's points given up": 0.15712943061389154,
+   "difference": -0.019870569386108455,
+   "tolerance": 0.005,
+   "held-out plays": 651,
+   "comparable: batch 3's 651 held-out plays": true,
+   "within the tolerance": false,
+   "the plan says stop and ask": true,
+   "strength picked": 0.01,
+   "minus batch 3's frozen model, paired": {
+    "plays": 651,
+    "games": 57,
+    "difference": -0.020240667522225534,
+    "range low": -0.05830687309653939,
+    "range high": 0.011459361091667772,
+    "share of redraws below zero": 0.8799
+   }
+  },
+  "fitting": {
+   "heads": 48,
+   "wall seconds, all heads": 926.4651134500746,
+   "processor seconds, all heads": 3593.657562059,
+   "wall seconds per head, mean": 18.950598111526535,
+   "processor seconds per head, mean": 74.47149471758333,
+   "where": "the laptop's processor; no language model runs",
+   "codecarbon, this process": {
+    "duration": 926.4737429600209,
+    "energy_consumed": 0.004835851049375886,
+    "gpu_energy": 0.0,
+    "cpu_energy": 0.002311201186708258,
+    "ram_energy": 0.0025246498626676273,
+    "gpu_power": 0.0,
+    "cpu_power": 8.918057549826116,
+    "ram_power": 10.0,
+    "emissions": 0.0018589011433800902,
+    "cpu_model": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "gpu_model": "",
+    "country_name": "United States",
+    "region": null,
+    "pue": 1.0,
+    "tracking_mode": "process",
+    "codecarbon_version": "3.3.3",
+    "units": "energy in kWh, power in W, emissions in kg CO2-equivalent, duration in seconds",
+    "estimates": "cpu_energy, cpu_power, ram_energy and ram_power are CodeCarbon's estimates for the processor and memory, not meter readings"
+   },
+   "codecarbon, not recorded": null
+  }
+ },
+ "cost of one decision": {
+  "batch 3's frozen model": {
+   "one at a time": {
+    "seconds": 0.3425390808694309,
+    "card_j, power trace": 17.110890097837586,
+    "decisions": 651,
+    "scoring phase's seconds outside its calls": 0.050339670757665544
+   },
+   "batches of 8": {
+    "seconds": 0.06345477047756579,
+    "card_j, power trace": 4.575114884434334,
+    "decisions": 2704
+   }
+  },
+  "models": {
+   "0.8B, Condition A": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.03374322358897179,
+     "seconds per call": 0.2695440836690485,
+     "card_j, counter": 1.8784649776453055,
+     "card_j, power trace": 1.8484561988861143,
+     "usd": 2.558861122163694e-06,
+     "input tokens": 123.81997019374069,
+     "seconds, whole phase": 0.03455753191395062,
+     "card_j, power trace, whole phase": 1.8929268800202559,
+     "seconds against batch 3's, whole phase": 0.5446010072035217,
+     "card energy against batch 3's, power trace, whole phase": 0.4137441196199157
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.23465447697999708,
+     "seconds per call": 0.23465447697999708,
+     "card_j, counter": 9.362169999999999,
+     "card_j, power trace": 9.093982407376052,
+     "usd": 1.7794631170983113e-05,
+     "input tokens": 122.81,
+     "seconds against batch 3's": 0.6850443937211437,
+     "card energy against batch 3's, power trace": 0.5314733690286116
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.23923906380030663,
+     "seconds per call": 0.23923906380030663,
+     "card_j, counter": 9.33526267281106,
+     "card_j, power trace": 9.183010288783596,
+     "usd": 1.8142295671523252e-05,
+     "input tokens": 123.84331797235023,
+     "seconds, whole phase": 0.24550994420381186,
+     "card_j, power trace, whole phase": 9.423772984064234,
+     "seconds against batch 3's": 0.6984285214786916,
+     "card energy against batch 3's, power trace": 0.5366763643665803,
+     "card energy against batch 3's, power trace, whole phase": 0.5507470932359724
+    }
+   },
+   "0.8B, Condition B": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.03351402571594598,
+     "seconds per call": 0.2677132292309494,
+     "card_j, counter": 2.075130551415797,
+     "card_j, power trace": 2.0380622833354862,
+     "usd": 2.5414802834592366e-06,
+     "input tokens": 157.27183308494784,
+     "seconds, whole phase": 0.0343043481539685,
+     "card_j, power trace, whole phase": 2.085946538740634,
+     "seconds against batch 3's, whole phase": 0.5406110194047063,
+     "card energy against batch 3's, power trace, whole phase": 0.45593314953413244
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.23753620599999295,
+     "seconds per call": 0.23753620599999295,
+     "card_j, counter": 9.45853,
+     "card_j, power trace": 9.30396262439912,
+     "usd": 1.80131622883328e-05,
+     "input tokens": 156.35,
+     "seconds against batch 3's": 0.6934572411331279,
+     "card energy against batch 3's, power trace": 0.5437450986594158
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.24611670597849467,
+     "seconds per call": 0.24611670597849467,
+     "card_j, counter": 10.69984792626728,
+     "card_j, power trace": 10.601923045091265,
+     "usd": 1.866385020336918e-05,
+     "input tokens": 157.27188940092165,
+     "seconds, whole phase": 0.2522580180483113,
+     "card_j, power trace, whole phase": 10.866453695148858,
+     "seconds against batch 3's": 0.7185069375260846,
+     "card energy against batch 3's, power trace": 0.6196009082210807,
+     "card energy against batch 3's, power trace, whole phase": 0.6350606913501315
+    }
+   },
+   "4B, Condition A": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.056234658065275604,
+     "seconds per call": 0.449207804307142,
+     "card_j, counter": 4.089781222056632,
+     "card_j, power trace": 4.044257786577348,
+     "usd": 4.264461569950067e-06,
+     "input tokens": 123.81997019374069,
+     "seconds, whole phase": 0.05719338671461125,
+     "card_j, power trace, whole phase": 4.1127204269060496,
+     "seconds against batch 3's, whole phase": 0.9013252476396834,
+     "card energy against batch 3's, power trace, whole phase": 0.8989327111541037
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.32844498821000345,
+     "seconds per call": 0.32844498821000345,
+     "card_j, counter": 17.10507,
+     "card_j, power trace": 16.857284515075943,
+     "usd": 2.490707827259193e-05,
+     "input tokens": 122.81,
+     "seconds against batch 3's": 0.9588540594443883,
+     "card energy against batch 3's, power trace": 0.9851787030767211
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.33437066220276673,
+     "seconds per call": 0.33437066220276673,
+     "card_j, counter": 18.318038402457756,
+     "card_j, power trace": 18.11155397585315,
+     "usd": 2.535644188370981e-05,
+     "input tokens": 123.84331797235023,
+     "seconds, whole phase": 0.34065328948142526,
+     "card_j, power trace, whole phase": 18.451632529829492,
+     "seconds against batch 3's": 0.9761533234516448,
+     "card energy against batch 3's, power trace": 1.0584811118705053,
+     "card energy against batch 3's, power trace, whole phase": 1.0783560892698003
+    }
+   },
+   "4B, Condition B": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.06435123058301055,
+     "seconds per call": 0.5140437585857153,
+     "card_j, counter": 4.676191058122205,
+     "card_j, power trace": 4.651107542403663,
+     "usd": 4.8799683192116335e-06,
+     "input tokens": 157.27183308494784,
+     "seconds, whole phase": 0.06535934620216245,
+     "card_j, power trace, whole phase": 4.723471073128791,
+     "seconds against batch 3's, whole phase": 1.0300146972443942,
+     "card energy against batch 3's, power trace, whole phase": 1.0324267679483201
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.33778106535001146,
+     "seconds per call": 0.33778106535001146,
+     "card_j, counter": 18.51309,
+     "card_j, power trace": 18.30414828035655,
+     "usd": 2.561506412237587e-05,
+     "input tokens": 156.35,
+     "seconds against batch 3's": 0.9861095688487787,
+     "card energy against batch 3's, power trace": 1.0697367685547676
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.34893188063901687,
+     "seconds per call": 0.34893188063901687,
+     "card_j, counter": 19.934811059907833,
+     "card_j, power trace": 19.70646488422195,
+     "usd": 2.646066761512545e-05,
+     "input tokens": 157.27188940092165,
+     "seconds, whole phase": 0.3553134970218172,
+     "card_j, power trace, whole phase": 20.06675720916542,
+     "seconds against batch 3's": 1.0186629792821298,
+     "card energy against batch 3's, power trace": 1.1516913948686038,
+     "card energy against batch 3's, power trace, whole phase": 1.1727477118038052
+    }
+   },
+   "9B, Condition A": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.07909029845275738,
+     "seconds per call": 0.6317808364500024,
+     "card_j, counter": 5.716398509687035,
+     "card_j, power trace": 5.660488960830531,
+     "usd": 5.997680966000768e-06,
+     "input tokens": 123.81997019374069,
+     "seconds, whole phase": 0.08002474993778234,
+     "card_j, power trace, whole phase": 5.726657040186656,
+     "seconds against batch 3's, whole phase": 1.2611305554414514,
+     "card energy against batch 3's, power trace, whole phase": 1.251696882994163
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.33449874543999614,
+     "seconds per call": 0.33449874543999614,
+     "card_j, counter": 19.30678,
+     "card_j, power trace": 19.016709545510118,
+     "usd": 2.5366154862533042e-05,
+     "input tokens": 122.81,
+     "seconds against batch 3's": 0.976527246441408,
+     "card energy against batch 3's, power trace": 1.111380497260828
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.33260012376191267,
+     "seconds per call": 0.33260012376191267,
+     "card_j, counter": 20.21237788018433,
+     "card_j, power trace": 19.91248188086913,
+     "usd": 2.5222176051945046e-05,
+     "input tokens": 123.84331797235023,
+     "seconds, whole phase": 0.33943117086056007,
+     "card_j, power trace, whole phase": 20.321360535857544,
+     "seconds against batch 3's": 0.9709844579418756,
+     "card energy against batch 3's, power trace": 1.1637315047325094,
+     "card energy against batch 3's, power trace, whole phase": 1.187627319190466
+    }
+   },
+   "9B, Condition B": {
+    "batches of 8": {
+     "decisions": 3355,
+     "calls": 420,
+     "seconds": 0.09304723603725794,
+     "seconds per call": 0.7432701831071438,
+     "card_j, counter": 6.706535916542474,
+     "card_j, power trace": 6.67045458260309,
+     "usd": 7.056082066158727e-06,
+     "input tokens": 157.27183308494784,
+     "seconds, whole phase": 0.09412093453897627,
+     "card_j, power trace, whole phase": 6.747061478532223,
+     "seconds against batch 3's, whole phase": 1.4832759433312015,
+     "card energy against batch 3's, power trace, whole phase": 1.4747305038147536
+    },
+    "one at a time": {
+     "decisions": 100,
+     "calls": 100,
+     "seconds": 0.33717760060001867,
+     "seconds per call": 0.33717760060001867,
+     "card_j, counter": 21.95761,
+     "card_j, power trace": 21.463577420146017,
+     "usd": 2.5569301378834753e-05,
+     "input tokens": 156.35,
+     "seconds against batch 3's": 0.9843478289957346,
+     "card energy against batch 3's, power trace": 1.2543811162026286
+    },
+    "one at a time, every held-out play": {
+     "read one at a time": true,
+     "decisions": 651,
+     "calls": 651,
+     "seconds": 0.34563028701074877,
+     "seconds per call": 0.34563028701074877,
+     "card_j, counter": 22.821880184331796,
+     "card_j, power trace": 22.471962314489115,
+     "usd": 2.621029676498178e-05,
+     "input tokens": 157.27188940092165,
+     "seconds, whole phase": 0.35257107834295925,
+     "card_j, power trace, whole phase": 22.92279730283606,
+     "seconds against batch 3's": 1.0090243896651785,
+     "card energy against batch 3's, power trace": 1.3133134621283695,
+     "card energy against batch 3's, power trace, whole phase": 1.3396613017655323
+    }
+   }
+  }
+ },
+ "reproduction, by reading mode": {
+  "plays": 3355,
+  "plays with identical numbers, by split": {
+   "train": {
+    "plays": 2704,
+    "identical": 2627,
+    "largest difference": 1.0146484375
+   },
+   "heldout": {
+    "plays": 651,
+    "identical": 0,
+    "largest difference": 1.2890625
+   }
+  },
+  "largest difference": 1.2890625,
+  "held-out plays, the held-out-alone run against batch 3": {
+   "plays": 651,
+   "identical": 651,
+   "largest difference": 0.0
+  },
+  "points given up, by the numbers each head trains and scores on": {
+   "trains on batch 3's, scores on batch 3's": {
+    "points given up": 0.1773700981361171,
+    "strength": 0.01
+   },
+   "trains on batch 3's, scores on batch 4's": {
+    "points given up": 0.15490803101258188,
+    "strength": 0.01
+   },
+   "trains on batch 3's, scores on the held-out-alone run's": {
+    "points given up": 0.1773700981361171,
+    "strength": 0.01
+   },
+   "trains on batch 4's, scores on batch 3's": {
+    "points given up": 0.18363830611299356,
+    "strength": 0.01
+   },
+   "trains on batch 4's, scores on batch 4's": {
+    "points given up": 0.15712943061389154,
+    "strength": 0.01
+   },
+   "trains on batch 4's, scores on the held-out-alone run's": {
+    "points given up": 0.18363830611299356,
+    "strength": 0.01
+   }
+  }
+ },
+ "rows files SHA-256": {
+  "A": "c87e62a0d8964c0a8d9745ea3a30fb9815c420d2feaab50f30b08e9d9acf186b",
+  "B": "f1d0af31cc5df86cbd3214f43de508f5d41940718c8bb4b9690a88323509c95b"
+ },
+ "batch 3's frozen predictions SHA-256": "f874a1ab9ddaa4891c11d8b197991584b489a6d8f6d6d7cd162506f68d303791",
+ "held-out-alone run": {
+  "run": "heldout_alone_12-15-2026_053126UTC",
+  "mode": "heldout_alone",
+  "finished": {
+   "status": "ok",
+   "step": null,
+   "error": null,
+   "finished_utc": "2026-12-15 06:00:48"
+  },
+  "checks": {
+   "0.8B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.375,
+       "limit": 1.0,
+       "share of the limit": 0.375
+      }
+     },
+     "largest letter score": 21.25
+    },
+    "hidden numbers, in a batch against alone": {
+     "3": 0.01171875,
+     "6": 0.005859375,
+     "9": 0.00390625,
+     "12": 0.009765625,
+     "15": 0.015625,
+     "18": 0.015625,
+     "21": 0.046875,
+     "24": 0.5625
+    },
+    "hidden numbers, largest by layer": {
+     "3": 0.369140625,
+     "6": 0.357421875,
+     "9": 0.376953125,
+     "12": 0.39453125,
+     "15": 0.51953125,
+     "18": 1.09375,
+     "21": 2.40625,
+     "24": 19.125
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "every limit held": true
+   },
+   "4B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.25,
+       "limit": 1.0,
+       "share of the limit": 0.25
+      }
+     },
+     "largest letter score": 23.625
+    },
+    "hidden numbers, in a batch against alone": {
+     "4": 0.015625,
+     "8": 0.03125,
+     "12": 0.046875,
+     "16": 0.0625,
+     "20": 0.09375,
+     "24": 0.3125,
+     "28": 0.6875,
+     "32": 0.75
+    },
+    "hidden numbers, largest by layer": {
+     "4": 2.140625,
+     "8": 2.8125,
+     "12": 3.15625,
+     "16": 3.609375,
+     "20": 7.34375,
+     "24": 10.9375,
+     "28": 13.875,
+     "32": 25.0
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "every limit held": true
+   },
+   "9B": {
+    "letter scores": {
+     "gaps": {
+      "kept positions against every position": {
+       "logits": 0.0,
+       "limit": 0.5,
+       "share of the limit": 0.0
+      },
+      "in a batch against alone": {
+       "logits": 0.125,
+       "limit": 1.0,
+       "share of the limit": 0.125
+      }
+     },
+     "largest letter score": 23.75
+    },
+    "hidden numbers, in a batch against alone": {
+     "4": 0.0625,
+     "8": 0.0625,
+     "12": 0.125,
+     "16": 0.375,
+     "20": 0.5,
+     "24": 1.0,
+     "28": 2.0,
+     "32": 0.5
+    },
+    "hidden numbers, largest by layer": {
+     "4": 9.0,
+     "8": 13.625,
+     "12": 16.0,
+     "16": 18.375,
+     "20": 16.75,
+     "24": 20.875,
+     "28": 37.75,
+     "32": 36.25
+    },
+    "last layer against the output layer's input": {
+     "reading check": 0.0,
+     "Condition A, every batch": 0.0,
+     "Condition B, every batch": 0.0
+    },
+    "every limit held": true
+   }
+  },
+  "every limit held": true,
+  "calls": {
+   "0.8B": {
+    "calls": 1302,
+    "calls expected": 1302,
+    "calls reading more than one play": 0,
+    "calls outside the recording": 0
+   },
+   "4B": {
+    "calls": 1302,
+    "calls expected": 1302,
+    "calls reading more than one play": 0,
+    "calls outside the recording": 0
+   },
+   "9B": {
+    "calls": 1302,
+    "calls expected": 1302,
+    "calls reading more than one play": 0,
+    "calls outside the recording": 0
+   }
+  },
+  "every call read one play": true,
+  "every held-out play recorded": true,
+  "records": {
+   "finished.json": "ok",
+   "models": {
+    "0.8B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1302,
+     "calls without a counter reading": [],
+     "card Wh, counter": 4.067651944444444,
+     "card Wh, power trace": 4.055714854168357,
+     "counter over trace": 1.0029432765135888,
+     "conditions": {
+      "A": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 2.5
+      },
+      "B": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 3.5
+      }
+     },
+     "card peak allocated GB, torch": 1.824764416,
+     "card peak used MiB, nvidia-smi": 2494.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "every held-out play recorded": true
+    },
+    "4B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1302,
+     "calls without a counter reading": [],
+     "card Wh, counter": 8.058849722222222,
+     "card Wh, power trace": 8.035727238485155,
+     "counter over trace": 1.0028774600046562,
+     "conditions": {
+      "A": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 6.125
+      },
+      "B": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 4.75
+      }
+     },
+     "card peak allocated GB, torch": 8.420132352,
+     "card peak used MiB, nvidia-smi": 8976.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "every held-out play recorded": true
+    },
+    "9B": {
+     "finished.json": "ok",
+     "energy counter": {
+      "available": true,
+      "reason unavailable": null,
+      "failed reads": 0,
+      "last error": null,
+      "units": "millijoules since the driver loaded"
+     },
+     "calls": 1302,
+     "calls without a counter reading": [],
+     "card Wh, counter": 9.541970833333334,
+     "card Wh, power trace": 9.500618119779679,
+     "counter over trace": 1.0043526340109978,
+     "conditions": {
+      "A": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 3.625
+      },
+      "B": {
+       "plays recorded": 651,
+       "plays with probabilities": 651,
+       "plays missing": [],
+       "plays with broken probabilities": [],
+       "largest gap between two letter scores of one play, logits": 4.0
+      }
+     },
+     "card peak allocated GB, torch": 17.3347072,
+     "card peak used MiB, nvidia-smi": 17572.0,
+     "card memory MiB": "23034 MiB",
+     "not recorded": {
+      "output_tokens": "zero: the model reads each prompt and writes no text"
+     },
+     "every held-out play recorded": true
+    }
+   },
+   "batch not recorded": {},
+   "power trace": {
+    "readings": 1627,
+    "readings, batch_metrics.json": 1627,
+    "first reading, UTC": "2026-12-15 05:33:38.689167",
+    "last reading, UTC": "2026-12-15 06:00:48.744644",
+    "longest gap, seconds": 1.7159998416900635,
+    "gaps over 1.5 seconds": 2,
+    "readings without the counter": 55,
+    "first reading with the counter, UTC": "2026-12-15 05:34:34.111294",
+    "readings with a blank cell": 0,
+    "card watts, largest": 69.92,
+    "card power limit, watts": 72.0,
+    "card temperature C, largest": 81.0,
+    "card clock MHz while busy (over 90% use), lowest": 1140.0,
+    "card clock MHz, highest": 2040.0
+   }
+  },
+  "minutes, clocked": 29.372717746098836,
+  "compute units, clocked": 1.336458657447497,
+  "per model": [
+   {
+    "model": "0.8B",
+    "seconds": 393.12371587753296,
+    "compute_units": 0.2981188178737958,
+    "usd": 0.02981188178737958,
+    "card_wh, counter": 4.067651944444444,
+    "card_wh, power trace": 4.055714854168357,
+    "download_seconds": 21.61386251449585,
+    "card_peak_allocated_bytes": 1824764416,
+    "Condition A, seconds per play, one at a time": 0.23923906380030663,
+    "Condition A, card_j per play, one at a time": 9.33526267281106,
+    "Condition B, seconds per play, one at a time": 0.24611670597849467,
+    "Condition B, card_j per play, one at a time": 10.69984792626728
+   },
+   {
+    "model": "4B",
+    "seconds": 553.685581445694,
+    "compute_units": 0.41987823259631796,
+    "usd": 0.041987823259631796,
+    "card_wh, counter": 8.058849722222222,
+    "card_wh, power trace": 8.035727238485155,
+    "download_seconds": 52.72374606132507,
+    "card_peak_allocated_bytes": 8420132352,
+    "Condition A, seconds per play, one at a time": 0.33437066220276673,
+    "Condition A, card_j per play, one at a time": 18.318038402457756,
+    "Condition B, seconds per play, one at a time": 0.34893188063901687,
+    "Condition B, card_j per play, one at a time": 19.934811059907833
+   },
+   {
+    "model": "9B",
+    "seconds": 612.6643605232239,
+    "compute_units": 0.4646038067301114,
+    "usd": 0.04646038067301114,
+    "card_wh, counter": 9.541970833333334,
+    "card_wh, power trace": 9.500618119779679,
+    "download_seconds": 110.29038381576538,
+    "card_peak_allocated_bytes": 17334707200,
+    "Condition A, seconds per play, one at a time": 0.33260012376191267,
+    "Condition A, card_j per play, one at a time": 20.21237788018433,
+    "Condition B, seconds per play, one at a time": 0.34563028701074877,
+    "Condition B, card_j per play, one at a time": 22.821880184331796
+   }
+  ],
+  "card Wh, whole run": {
+   "wh, counter, rows read to the end": 21.78442666666667,
+   "wh, power trace, whole run": 21.945687743526037,
+   "readings": 1627
+  },
+  "modules, SHA-256, the run's": {
+   "layer_record.py": "769556d6f1c72be9f953397448624ed45d9f49f6d70fc1d64d6a61ae64cab3c9",
+   "own_build.py": "5a59e82baae80d663ba43fc11a2bb8558bdf9206d2eade498bb1bca1778d97a6",
+   "run_metrics.py": "48a144b54af9c9c884a3a013aec198296a69c730941a9eaf0b3d60ffe8733be1",
+   "batch_runs.py": "168287d7d069ae9b0e04f17abce779cb333dd24f65a4b09f8ec9c5186ab4181e",
+   "unsloth_rows.py": "92e63814d9e3c865f4ca18a3de675858609db9ea2f105f0a1517e0548aa42436",
+   "step_guard.py": "ede32ca3cbbfa194e642c7ba1fccc64f249e6f2f0ecc6560064304d8f3e77a2c"
+  }
+ },
+ "heads, held-out plays read one at a time": {
+  "best layer by the cross-check": {
+   "0.8B, Condition A": {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.319796567235557,
+    "range low": 0.23893298798221763,
+    "range high": 0.4150010016744762,
+    "best action chosen": 0.8064516129032258,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.2584204961287075
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.23192198578554443
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.7728642552978638
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.14242646909943996,
+     "range low": 0.06327346831416714,
+     "range high": 0.2376399764827284,
+     "share of redraws below zero": 0.0001
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.02550725444760022,
+     "range low": -0.11128101827031373,
+     "range high": 0.14306902027417576,
+     "share of redraws below zero": 0.3289
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.03466380280251185,
+     "range low": -0.13570212516612348,
+     "range high": 0.07813638322900852,
+     "share of redraws below zero": 0.7487
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.14097570608481644,
+     "range low": 0.06072593303728442,
+     "range high": 0.23231199124406612,
+     "share of redraws below zero": 0.0001
+    }
+   },
+   "0.8B, Condition B": {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.27770440394551615,
+    "range low": 0.19352594715605612,
+    "range high": 0.37178624721366604,
+    "best action chosen": 0.8463901689708141,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.18782663799915392
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.16866173372412901
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.8926210713877749
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.10033430580939903,
+     "range low": 0.023166942549883735,
+     "range high": 0.1884166902687841,
+     "share of redraws below zero": 0.004
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.016584908842440692,
+     "range low": -0.12370342312997068,
+     "range high": 0.08749169272556187,
+     "share of redraws below zero": 0.6171
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.08254151261102782,
+     "range low": -0.18778030475091037,
+     "range high": 0.032100343686020404,
+     "share of redraws below zero": 0.9275
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.10930364608430469,
+     "range low": 0.004480547763870991,
+     "range high": 0.2156933733945963,
+     "share of redraws below zero": 0.0198
+    }
+   },
+   "4B, Condition A": {
+    "head": "qwen3.5-4b_condA_layer20",
+    "layer": 20,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.17882086115074058,
+    "range low": 0.13288773578117336,
+    "range high": 0.23026096457788786,
+    "best action chosen": 0.8509984639016898,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.1623772426914406
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.15716625280644042
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.2955369437218262
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": 0.0014507630146234852,
+     "range low": -0.031123058702915846,
+     "range high": 0.032965412473840085,
+     "share of redraws below zero": 0.462
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.11546845163721622,
+     "range low": -0.23010076322559844,
+     "range high": -0.01673123588087057,
+     "share of redraws below zero": 0.99
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.18358727544990314,
+     "range low": -0.26841514386206056,
+     "range high": -0.09895232475863479,
+     "share of redraws below zero": 1.0
+    }
+   },
+   "4B, Condition B": {
+    "head": "qwen3.5-4b_condB_layer24",
+    "layer": 24,
+    "strength": 0.01,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.16840075786121145,
+    "range low": 0.11196995145176612,
+    "range high": 0.23492515073960069,
+    "best action chosen": 0.8709677419354839,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.14472499002645164
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.10690109180765184
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.41140119753841325
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.008969340274905662,
+     "range low": -0.06331855568956139,
+     "range high": 0.05922484131383023,
+     "share of redraws below zero": 0.6482
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.1258885549267454,
+     "range low": -0.26107015399828776,
+     "range high": -0.0016857358145179245,
+     "share of redraws below zero": 0.9763
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.1917912914021912,
+     "range low": -0.2804774108103396,
+     "range high": -0.09635522839007539,
+     "share of redraws below zero": 1.0
+    }
+   },
+   "9B, Condition A": {
+    "head": "qwen3.5-9b_condA_layer20",
+    "layer": 20,
+    "strength": 0.1,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.17702655833914496,
+    "range low": 0.1286252516534528,
+    "range high": 0.23577516179036762,
+    "best action chosen": 0.8433179723502304,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.1974083873769699
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.16043257333494101
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.13972421193452397
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.00034353979697212183,
+     "range low": -0.05674318379389226,
+     "range high": 0.05403639455898871,
+     "share of redraws below zero": 0.5027
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.11726275444881186,
+     "range low": -0.2383821294042147,
+     "range high": -0.015471487039386559,
+     "share of redraws below zero": 0.9909
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.18668872931017808,
+     "range low": -0.2738687666626134,
+     "range high": -0.09600871948119587,
+     "share of redraws below zero": 1.0
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.00179430281159561,
+     "range low": -0.0537000941402039,
+     "range high": 0.04955867855783682,
+     "share of redraws below zero": 0.5248
+    }
+   },
+   "9B, Condition B": {
+    "head": "qwen3.5-9b_condB_layer32",
+    "layer": 32,
+    "strength": 0.1,
+    "plays": 651,
+    "games": 57,
+    "points given up": 0.14983777655256628,
+    "range low": 0.10972211401392747,
+    "range high": 0.1942001387015302,
+    "best action chosen": 0.8678955453149002,
+    "by kind": {
+     "close": {
+      "plays": 342,
+      "points given up": 0.13374034445183527
+     },
+     "between": {
+      "plays": 220,
+      "points given up": 0.1789533630500925
+     },
+     "clear": {
+      "plays": 89,
+      "points given up": 0.13972421193452397
+     }
+    },
+    "minus batch 3's frozen model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.027532321583550807,
+     "range low": -0.07087898598030634,
+     "range high": 0.012124257746581078,
+     "share of redraws below zero": 0.9127
+    },
+    "minus the heuristic rules": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.14445153623539056,
+     "range low": -0.2693530371470606,
+     "range high": -0.041738529369927876,
+     "share of redraws below zero": 0.9997
+    },
+    "minus the coaches": {
+     "plays": 614,
+     "games": 57,
+     "difference": -0.2157998689310158,
+     "range low": -0.2965733486479793,
+     "range high": -0.13629254667668153,
+     "share of redraws below zero": 1.0
+    },
+    "minus the 4B model": {
+     "plays": 651,
+     "games": 57,
+     "difference": -0.018562981308645143,
+     "range low": -0.08765500322603334,
+     "range high": 0.03340192748930094,
+     "share of redraws below zero": 0.6989
+    }
+   }
+  },
+  "batch 3's frozen model": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 0.1773700981361171,
+   "range low": 0.13068786262605808,
+   "range high": 0.22784885057876375,
+   "best action chosen": 0.858678955453149,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.16754278004678252
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 0.11329424589095491
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 0.3735232473550844
+    }
+   }
+  },
+  "the heuristic rules": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 0.2942893127879568,
+   "range low": 0.18731749974805315,
+   "range high": 0.42307811323573347,
+   "best action chosen": 0.815668202764977,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.21844018885453337
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 0.18009846581648642
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 0.8680239950233983
+    }
+   }
+  },
+  "the coaches": {
+   "plays": 614,
+   "games": 57,
+   "points given up": 0.36748059956245016,
+   "range low": 0.2976301837593445,
+   "range high": 0.43797348933437685,
+   "best action chosen": 0.742671009771987,
+   "by kind": {
+    "close": {
+     "plays": 319,
+     "points given up": 0.31469500295370567
+    },
+    "between": {
+     "plays": 209,
+     "points given up": 0.4790050230067583
+    },
+    "clear": {
+     "plays": 86,
+     "points given up": 0.2922480509383701
+    }
+   }
+  },
+  "always trying for a first down": {
+   "plays": 651,
+   "games": 57,
+   "points given up": 1.6147977856606903,
+   "best action chosen": 0.42089093701996927,
+   "by kind": {
+    "close": {
+     "plays": 342,
+     "points given up": 0.520469885133735
+    },
+    "between": {
+     "plays": 220,
+     "points given up": 2.0850519828866907
+    },
+    "clear": {
+     "plays": 89,
+     "points given up": 4.657541814767416
+    }
+   }
+  },
+  "Condition A minus Condition B, best layers": {
+   "0.8B": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.04209216329004091,
+    "range low": -0.04343504289621884,
+    "range high": 0.12414004812240204,
+    "share of redraws below zero": 0.155
+   },
+   "4B": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.010420103289529144,
+    "range low": -0.06000222971660944,
+    "range high": 0.06988784102275318,
+    "share of redraws below zero": 0.3526
+   },
+   "9B": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.027188781786578676,
+    "range low": -0.012456972977693149,
+    "range high": 0.06761632806770015,
+    "share of redraws below zero": 0.0903
+   }
+  },
+  "untrained letter design, points given up": {
+   "0.8B, Condition A": 5.205183982303954,
+   "0.8B, Condition B": 5.205183982303954,
+   "4B, Condition A": 1.6147977856606903,
+   "4B, Condition B": 1.6147977856606903,
+   "9B, Condition A": 1.6147977856606903,
+   "9B, Condition B": 1.6147977856606903
+  },
+  "heads with the strength at an end of the range": [],
+  "heads": [
+   {
+    "head": "qwen3.5-0.8b_condA_layer03",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 3,
+    "strength": 0.01,
+    "cross-check loss": 0.5499816420515613,
+    "points given up": 0.3904545600032097,
+    "best action chosen": 0.7695852534562212,
+    "wall seconds, fitting": 8.05535834399052,
+    "processor seconds, fitting": 27.550031989
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer06",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 6,
+    "strength": 0.1,
+    "cross-check loss": 0.5006755117833968,
+    "points given up": 0.3624377166885121,
+    "best action chosen": 0.7972350230414746,
+    "wall seconds, fitting": 7.155915206996724,
+    "processor seconds, fitting": 27.955366938999997
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer09",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 9,
+    "strength": 0.1,
+    "cross-check loss": 0.505066284766564,
+    "points given up": 0.32359448685742487,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 7.136594831012189,
+    "processor seconds, fitting": 27.84852934500001
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer12",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.4989417544483433,
+    "points given up": 0.31528720884870515,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 8.027306362055242,
+    "processor seconds, fitting": 31.328067191999992
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer15",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 15,
+    "strength": 0.01,
+    "cross-check loss": 0.4744727174205893,
+    "points given up": 0.3074334337649655,
+    "best action chosen": 0.815668202764977,
+    "wall seconds, fitting": 8.754883287008852,
+    "processor seconds, fitting": 34.14750258000001
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer18",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 18,
+    "strength": 0.01,
+    "cross-check loss": 0.485892944787381,
+    "points given up": 0.3117009285394534,
+    "best action chosen": 0.8064516129032258,
+    "wall seconds, fitting": 8.555063741048798,
+    "processor seconds, fitting": 33.34858097699998
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer21",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 21,
+    "strength": 0.01,
+    "cross-check loss": 0.466768789573534,
+    "points given up": 0.2748812025582159,
+    "best action chosen": 0.815668202764977,
+    "wall seconds, fitting": 8.483277899911627,
+    "processor seconds, fitting": 33.10771789500001
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.46371676089495595,
+    "points given up": 0.319796567235557,
+    "best action chosen": 0.8064516129032258,
+    "wall seconds, fitting": 10.009420691989362,
+    "processor seconds, fitting": 39.04604227499999
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer03",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 3,
+    "strength": 0.01,
+    "cross-check loss": 0.500578654588327,
+    "points given up": 0.3677517283133936,
+    "best action chosen": 0.7803379416282642,
+    "wall seconds, fitting": 10.669489686843008,
+    "processor seconds, fitting": 41.58880368000001
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer06",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 6,
+    "strength": 0.01,
+    "cross-check loss": 0.49081077237100995,
+    "points given up": 0.28788441140022636,
+    "best action chosen": 0.8033794162826421,
+    "wall seconds, fitting": 8.886592416791245,
+    "processor seconds, fitting": 34.648844123
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer09",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 9,
+    "strength": 0.1,
+    "cross-check loss": 0.47521613194392276,
+    "points given up": 0.30904500141620833,
+    "best action chosen": 0.8202764976958525,
+    "wall seconds, fitting": 8.914642327930778,
+    "processor seconds, fitting": 34.81066235399999
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer12",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.01,
+    "cross-check loss": 0.4455316758014747,
+    "points given up": 0.2717300230051913,
+    "best action chosen": 0.8218125960061444,
+    "wall seconds, fitting": 9.44057090417482,
+    "processor seconds, fitting": 36.77222336900002
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer15",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 15,
+    "strength": 0.01,
+    "cross-check loss": 0.39904228752181375,
+    "points given up": 0.24733701995777957,
+    "best action chosen": 0.8387096774193549,
+    "wall seconds, fitting": 9.123682675883174,
+    "processor seconds, fitting": 35.35785824499999
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer18",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 18,
+    "strength": 0.01,
+    "cross-check loss": 0.4052294781927526,
+    "points given up": 0.23955242673672153,
+    "best action chosen": 0.8463901689708141,
+    "wall seconds, fitting": 8.878309782128781,
+    "processor seconds, fitting": 34.611439356999995
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer21",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 21,
+    "strength": 0.01,
+    "cross-check loss": 0.3901315045779979,
+    "points given up": 0.2227466032504446,
+    "best action chosen": 0.8325652841781874,
+    "wall seconds, fitting": 9.393312403932214,
+    "processor seconds, fitting": 36.94881799800004
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3836178977108566,
+    "points given up": 0.2777044039455161,
+    "best action chosen": 0.8463901689708141,
+    "wall seconds, fitting": 8.781835644040257,
+    "processor seconds, fitting": 34.13874311400002
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer04",
+    "model": "4B",
+    "condition": "A",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.4361435534686027,
+    "points given up": 0.30398045433109727,
+    "best action chosen": 0.8233486943164362,
+    "wall seconds, fitting": 18.04489044705406,
+    "processor seconds, fitting": 70.196208221
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer08",
+    "model": "4B",
+    "condition": "A",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.41517352493556997,
+    "points given up": 0.26013087044003624,
+    "best action chosen": 0.8279569892473119,
+    "wall seconds, fitting": 16.867209238931537,
+    "processor seconds, fitting": 65.76968748399997
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer12",
+    "model": "4B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.40115903820511856,
+    "points given up": 0.22544883075164857,
+    "best action chosen": 0.8325652841781874,
+    "wall seconds, fitting": 21.33477609581314,
+    "processor seconds, fitting": 83.10789969799998
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer16",
+    "model": "4B",
+    "condition": "A",
+    "layer": 16,
+    "strength": 0.01,
+    "cross-check loss": 0.3904042328603169,
+    "points given up": 0.18504498948829934,
+    "best action chosen": 0.8494623655913979,
+    "wall seconds, fitting": 21.65452002407983,
+    "processor seconds, fitting": 84.50122899200005
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer20",
+    "model": "4B",
+    "condition": "A",
+    "layer": 20,
+    "strength": 0.01,
+    "cross-check loss": 0.36277856206047465,
+    "points given up": 0.17882086115074058,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 18.64040840184316,
+    "processor seconds, fitting": 72.66105648500002
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer24",
+    "model": "4B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3744206005299585,
+    "points given up": 0.1992901491875556,
+    "best action chosen": 0.8402457757296466,
+    "wall seconds, fitting": 17.039030039915815,
+    "processor seconds, fitting": 66.50379278800006
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer28",
+    "model": "4B",
+    "condition": "A",
+    "layer": 28,
+    "strength": 0.01,
+    "cross-check loss": 0.3858256706824669,
+    "points given up": 0.19824803189111276,
+    "best action chosen": 0.8448540706605223,
+    "wall seconds, fitting": 19.39763631299138,
+    "processor seconds, fitting": 75.59714872300003
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer32",
+    "model": "4B",
+    "condition": "A",
+    "layer": 32,
+    "strength": 0.01,
+    "cross-check loss": 0.3935495241153875,
+    "points given up": 0.21144501971150362,
+    "best action chosen": 0.8433179723502304,
+    "wall seconds, fitting": 16.62103973911144,
+    "processor seconds, fitting": 64.84081818200002
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer04",
+    "model": "4B",
+    "condition": "B",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.41383061042198765,
+    "points given up": 0.3207956140793708,
+    "best action chosen": 0.8141321044546851,
+    "wall seconds, fitting": 16.3758830470033,
+    "processor seconds, fitting": 63.87593894399993
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer08",
+    "model": "4B",
+    "condition": "B",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.39764466934655546,
+    "points given up": 0.2642854098023449,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 16.58624244085513,
+    "processor seconds, fitting": 64.65110738699991
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer12",
+    "model": "4B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.35323195485673714,
+    "points given up": 0.15937648779361735,
+    "best action chosen": 0.8678955453149002,
+    "wall seconds, fitting": 19.290526472963393,
+    "processor seconds, fitting": 75.18583558899991
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer16",
+    "model": "4B",
+    "condition": "B",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.3355336217485236,
+    "points given up": 0.1590296207338438,
+    "best action chosen": 0.8725038402457758,
+    "wall seconds, fitting": 17.23018618603237,
+    "processor seconds, fitting": 67.15279195099993
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer20",
+    "model": "4B",
+    "condition": "B",
+    "layer": 20,
+    "strength": 0.01,
+    "cross-check loss": 0.3267682092429618,
+    "points given up": 0.133010605012606,
+    "best action chosen": 0.880184331797235,
+    "wall seconds, fitting": 17.8673432408832,
+    "processor seconds, fitting": 69.61896424099996
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer24",
+    "model": "4B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.01,
+    "cross-check loss": 0.3261706053152592,
+    "points given up": 0.16840075786121145,
+    "best action chosen": 0.8709677419354839,
+    "wall seconds, fitting": 18.784095488954335,
+    "processor seconds, fitting": 73.08364064299985
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer28",
+    "model": "4B",
+    "condition": "B",
+    "layer": 28,
+    "strength": 0.01,
+    "cross-check loss": 0.3319606442423262,
+    "points given up": 0.15558799082595084,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 17.95518092182465,
+    "processor seconds, fitting": 69.99741695900002
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer32",
+    "model": "4B",
+    "condition": "B",
+    "layer": 32,
+    "strength": 0.01,
+    "cross-check loss": 0.33934768699329987,
+    "points given up": 0.18363830611299356,
+    "best action chosen": 0.8540706605222734,
+    "wall seconds, fitting": 17.00686456495896,
+    "processor seconds, fitting": 66.06457223000007
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer04",
+    "model": "9B",
+    "condition": "A",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.42027519722662027,
+    "points given up": 0.2697144281700595,
+    "best action chosen": 0.8310291858678955,
+    "wall seconds, fitting": 32.995127987116575,
+    "processor seconds, fitting": 128.9614903669999
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer08",
+    "model": "9B",
+    "condition": "A",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.4183612631622856,
+    "points given up": 0.22660626502652803,
+    "best action chosen": 0.8387096774193549,
+    "wall seconds, fitting": 37.130919579882175,
+    "processor seconds, fitting": 145.12821481399988
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer12",
+    "model": "9B",
+    "condition": "A",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.40434052958290956,
+    "points given up": 0.23410456065845195,
+    "best action chosen": 0.837173579109063,
+    "wall seconds, fitting": 33.89414038602263,
+    "processor seconds, fitting": 132.4117048410003
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer16",
+    "model": "9B",
+    "condition": "A",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.39740960273516956,
+    "points given up": 0.19449743115404322,
+    "best action chosen": 0.8325652841781874,
+    "wall seconds, fitting": 32.42767815780826,
+    "processor seconds, fitting": 126.68143504199998
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer20",
+    "model": "9B",
+    "condition": "A",
+    "layer": 20,
+    "strength": 0.1,
+    "cross-check loss": 0.37607717231885923,
+    "points given up": 0.17702655833914496,
+    "best action chosen": 0.8433179723502304,
+    "wall seconds, fitting": 31.36760242609307,
+    "processor seconds, fitting": 122.53226217400015
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer24",
+    "model": "9B",
+    "condition": "A",
+    "layer": 24,
+    "strength": 0.1,
+    "cross-check loss": 0.3796382147884933,
+    "points given up": 0.18843869030354346,
+    "best action chosen": 0.8494623655913979,
+    "wall seconds, fitting": 32.329086164943874,
+    "processor seconds, fitting": 126.28633490700031
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer28",
+    "model": "9B",
+    "condition": "A",
+    "layer": 28,
+    "strength": 0.1,
+    "cross-check loss": 0.3801253843589647,
+    "points given up": 0.19632418953182043,
+    "best action chosen": 0.8463901689708141,
+    "wall seconds, fitting": 30.473565617809072,
+    "processor seconds, fitting": 119.27955573200006
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer32",
+    "model": "9B",
+    "condition": "A",
+    "layer": 32,
+    "strength": 0.1,
+    "cross-check loss": 0.37946904199363213,
+    "points given up": 0.15834111703155584,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 37.83049787487835,
+    "processor seconds, fitting": 147.63711525100007
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer04",
+    "model": "9B",
+    "condition": "B",
+    "layer": 4,
+    "strength": 0.1,
+    "cross-check loss": 0.40339428715451936,
+    "points given up": 0.2707829905987402,
+    "best action chosen": 0.8294930875576036,
+    "wall seconds, fitting": 33.69732870417647,
+    "processor seconds, fitting": 131.99335197200026
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer08",
+    "model": "9B",
+    "condition": "B",
+    "layer": 8,
+    "strength": 0.1,
+    "cross-check loss": 0.37526487316605606,
+    "points given up": 0.22800214167068872,
+    "best action chosen": 0.8509984639016898,
+    "wall seconds, fitting": 29.962954476010054,
+    "processor seconds, fitting": 117.05172897700004
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer12",
+    "model": "9B",
+    "condition": "B",
+    "layer": 12,
+    "strength": 0.1,
+    "cross-check loss": 0.3512646432459002,
+    "points given up": 0.1855507139026729,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 30.34430748107843,
+    "processor seconds, fitting": 118.61984024799995
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer16",
+    "model": "9B",
+    "condition": "B",
+    "layer": 16,
+    "strength": 0.1,
+    "cross-check loss": 0.3505440153313812,
+    "points given up": 0.17733644215444572,
+    "best action chosen": 0.8556067588325653,
+    "wall seconds, fitting": 32.4579582051374,
+    "processor seconds, fitting": 126.91530350599987
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer20",
+    "model": "9B",
+    "condition": "B",
+    "layer": 20,
+    "strength": 0.1,
+    "cross-check loss": 0.329332441973263,
+    "points given up": 0.17591276521814833,
+    "best action chosen": 0.858678955453149,
+    "wall seconds, fitting": 32.47108526900411,
+    "processor seconds, fitting": 126.93421149699998
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer24",
+    "model": "9B",
+    "condition": "B",
+    "layer": 24,
+    "strength": 0.1,
+    "cross-check loss": 0.331374918920754,
+    "points given up": 0.16952753042130614,
+    "best action chosen": 0.8709677419354839,
+    "wall seconds, fitting": 35.469742396846414,
+    "processor seconds, fitting": 138.65576564999992
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer28",
+    "model": "9B",
+    "condition": "B",
+    "layer": 28,
+    "strength": 0.1,
+    "cross-check loss": 0.33341221555450257,
+    "points given up": 0.1633738682933103,
+    "best action chosen": 0.8663594470046083,
+    "wall seconds, fitting": 34.338031706167385,
+    "processor seconds, fitting": 134.21942415500007
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer32",
+    "model": "9B",
+    "condition": "B",
+    "layer": 32,
+    "strength": 0.1,
+    "cross-check loss": 0.3218472271981324,
+    "points given up": 0.14983777655256628,
+    "best action chosen": 0.8678955453149002,
+    "wall seconds, fitting": 33.95136862783693,
+    "processor seconds, fitting": 132.64465405700003
+   }
+  ],
+  "batch 3 reproduction": {
+   "head": "qwen3.5-4b_condB_layer32",
+   "batch 3's points given up": 0.177,
+   "laptop's points given up": 0.18363830611299356,
+   "difference": 0.006638306112993569,
+   "tolerance": 0.005,
+   "held-out plays": 651,
+   "held-out numbers from": "heldout_alone_12-15-2026_053126UTC",
+   "comparable: batch 3's 651 held-out plays": true,
+   "within the tolerance": false,
+   "the plan says stop and ask": true,
+   "strength picked": 0.01,
+   "minus batch 3's frozen model, paired": {
+    "plays": 651,
+    "games": 57,
+    "difference": 0.006268207976876467,
+    "range low": -0.001483055002515456,
+    "range high": 0.016050570990544407,
+    "share of redraws below zero": 0.0656
+   }
+  },
+  "fitting": {
+   "heads": 48,
+   "wall seconds, all heads": 973.5602545212023,
+   "processor seconds, all heads": 3765.859408479,
+   "wall seconds per head, mean": 20.043822581870092,
+   "processor seconds per head, mean": 78.16603610706251,
+   "where": "the laptop's processor; no language model runs",
+   "codecarbon, this process": {
+    "duration": 973.5758295729756,
+    "energy_consumed": 0.005110060156130436,
+    "gpu_energy": 0.0,
+    "cpu_energy": 0.0024607416035913074,
+    "ram_energy": 0.00264931855253914,
+    "gpu_power": 0.0,
+    "cpu_power": 8.982671673268998,
+    "ram_power": 10.0,
+    "emissions": 0.00196430712401654,
+    "cpu_model": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "gpu_model": "",
+    "country_name": "United States",
+    "region": null,
+    "pue": 1.0,
+    "tracking_mode": "process",
+    "codecarbon_version": "3.3.3",
+    "units": "energy in kWh, power in W, emissions in kg CO2-equivalent, duration in seconds",
+    "estimates": "cpu_energy, cpu_power, ram_energy and ram_power are CodeCarbon's estimates for the processor and memory, not meter readings"
+   },
+   "codecarbon, not recorded": null
+  }
+ },
+ "one at a time against groups of 8": {
+  "heads": [
+   {
+    "head": "qwen3.5-0.8b_condA_layer03",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 3,
+    "points given up, groups of 8": 0.33570819609998,
+    "points given up, one at a time": 0.3904545600032097,
+    "one at a time minus groups of 8": 0.05474636390322973
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer06",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 6,
+    "points given up, groups of 8": 0.2804133941909812,
+    "points given up, one at a time": 0.3624377166885121,
+    "one at a time minus groups of 8": 0.08202432249753089
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer09",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 9,
+    "points given up, groups of 8": 0.28614271422628046,
+    "points given up, one at a time": 0.32359448685742487,
+    "one at a time minus groups of 8": 0.03745177263114441
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer12",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 12,
+    "points given up, groups of 8": 0.31439098353578543,
+    "points given up, one at a time": 0.31528720884870515,
+    "one at a time minus groups of 8": 0.0008962253129197184
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer15",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 15,
+    "points given up, groups of 8": 0.2947140009933873,
+    "points given up, one at a time": 0.3074334337649655,
+    "one at a time minus groups of 8": 0.01271943277157822
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer18",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 18,
+    "points given up, groups of 8": 0.3548943007172747,
+    "points given up, one at a time": 0.3117009285394534,
+    "one at a time minus groups of 8": -0.043193372177821265
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer21",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 21,
+    "points given up, groups of 8": 0.29632841298574103,
+    "points given up, one at a time": 0.2748812025582159,
+    "one at a time minus groups of 8": -0.02144721042752512
+   },
+   {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "model": "0.8B",
+    "condition": "A",
+    "layer": 24,
+    "points given up, groups of 8": 0.3183049020451198,
+    "points given up, one at a time": 0.319796567235557,
+    "one at a time minus groups of 8": 0.001491665190437197
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer03",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 3,
+    "points given up, groups of 8": 0.44174475298312643,
+    "points given up, one at a time": 0.3677517283133936,
+    "one at a time minus groups of 8": -0.07399302466973284
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer06",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 6,
+    "points given up, groups of 8": 0.3675748707028082,
+    "points given up, one at a time": 0.28788441140022636,
+    "one at a time minus groups of 8": -0.07969045930258184
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer09",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 9,
+    "points given up, groups of 8": 0.32951355571922475,
+    "points given up, one at a time": 0.30904500141620833,
+    "one at a time minus groups of 8": -0.020468554303016417
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer12",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 12,
+    "points given up, groups of 8": 0.302528529534851,
+    "points given up, one at a time": 0.2717300230051913,
+    "one at a time minus groups of 8": -0.030798506529659708
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer15",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 15,
+    "points given up, groups of 8": 0.2793800339421306,
+    "points given up, one at a time": 0.24733701995777957,
+    "one at a time minus groups of 8": -0.032043013984351054
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer18",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 18,
+    "points given up, groups of 8": 0.2289851102299819,
+    "points given up, one at a time": 0.23955242673672153,
+    "one at a time minus groups of 8": 0.010567316506739644
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer21",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 21,
+    "points given up, groups of 8": 0.23634360818093686,
+    "points given up, one at a time": 0.2227466032504446,
+    "one at a time minus groups of 8": -0.013597004930492262
+   },
+   {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "model": "0.8B",
+    "condition": "B",
+    "layer": 24,
+    "points given up, groups of 8": 0.21863315073701547,
+    "points given up, one at a time": 0.2777044039455161,
+    "one at a time minus groups of 8": 0.059071253208500624
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer04",
+    "model": "4B",
+    "condition": "A",
+    "layer": 4,
+    "points given up, groups of 8": 0.31041534806027654,
+    "points given up, one at a time": 0.30398045433109727,
+    "one at a time minus groups of 8": -0.00643489372917927
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer08",
+    "model": "4B",
+    "condition": "A",
+    "layer": 8,
+    "points given up, groups of 8": 0.2349285899841839,
+    "points given up, one at a time": 0.26013087044003624,
+    "one at a time minus groups of 8": 0.02520228045585235
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer12",
+    "model": "4B",
+    "condition": "A",
+    "layer": 12,
+    "points given up, groups of 8": 0.18655778623369093,
+    "points given up, one at a time": 0.22544883075164857,
+    "one at a time minus groups of 8": 0.038891044517957635
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer16",
+    "model": "4B",
+    "condition": "A",
+    "layer": 16,
+    "points given up, groups of 8": 0.1656526758584978,
+    "points given up, one at a time": 0.18504498948829934,
+    "one at a time minus groups of 8": 0.01939231362980154
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer20",
+    "model": "4B",
+    "condition": "A",
+    "layer": 20,
+    "points given up, groups of 8": 0.19993343388568455,
+    "points given up, one at a time": 0.17882086115074058,
+    "one at a time minus groups of 8": -0.021112572734943963
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer24",
+    "model": "4B",
+    "condition": "A",
+    "layer": 24,
+    "points given up, groups of 8": 0.1999184924590851,
+    "points given up, one at a time": 0.1992901491875556,
+    "one at a time minus groups of 8": -0.0006283432715294968
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer28",
+    "model": "4B",
+    "condition": "A",
+    "layer": 28,
+    "points given up, groups of 8": 0.18303946198032223,
+    "points given up, one at a time": 0.19824803189111276,
+    "one at a time minus groups of 8": 0.015208569910790531
+   },
+   {
+    "head": "qwen3.5-4b_condA_layer32",
+    "model": "4B",
+    "condition": "A",
+    "layer": 32,
+    "points given up, groups of 8": 0.20538426335951696,
+    "points given up, one at a time": 0.21144501971150362,
+    "one at a time minus groups of 8": 0.0060607563519866625
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer04",
+    "model": "4B",
+    "condition": "B",
+    "layer": 4,
+    "points given up, groups of 8": 0.32971281569717753,
+    "points given up, one at a time": 0.3207956140793708,
+    "one at a time minus groups of 8": -0.008917201617806736
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer08",
+    "model": "4B",
+    "condition": "B",
+    "layer": 8,
+    "points given up, groups of 8": 0.2226228951240042,
+    "points given up, one at a time": 0.2642854098023449,
+    "one at a time minus groups of 8": 0.04166251467834067
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer12",
+    "model": "4B",
+    "condition": "B",
+    "layer": 12,
+    "points given up, groups of 8": 0.17355947696703233,
+    "points given up, one at a time": 0.15937648779361735,
+    "one at a time minus groups of 8": -0.014182989173414984
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer16",
+    "model": "4B",
+    "condition": "B",
+    "layer": 16,
+    "points given up, groups of 8": 0.1634406563794419,
+    "points given up, one at a time": 0.1590296207338438,
+    "one at a time minus groups of 8": -0.00441103564559811
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer20",
+    "model": "4B",
+    "condition": "B",
+    "layer": 20,
+    "points given up, groups of 8": 0.15886976656083754,
+    "points given up, one at a time": 0.133010605012606,
+    "one at a time minus groups of 8": -0.025859161548231535
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer24",
+    "model": "4B",
+    "condition": "B",
+    "layer": 24,
+    "points given up, groups of 8": 0.15466667258238245,
+    "points given up, one at a time": 0.16840075786121145,
+    "one at a time minus groups of 8": 0.013734085278828995
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer28",
+    "model": "4B",
+    "condition": "B",
+    "layer": 28,
+    "points given up, groups of 8": 0.15592286827365118,
+    "points given up, one at a time": 0.15558799082595084,
+    "one at a time minus groups of 8": -0.00033487744770033245
+   },
+   {
+    "head": "qwen3.5-4b_condB_layer32",
+    "model": "4B",
+    "condition": "B",
+    "layer": 32,
+    "points given up, groups of 8": 0.15712943061389154,
+    "points given up, one at a time": 0.18363830611299356,
+    "one at a time minus groups of 8": 0.026508875499102025
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer04",
+    "model": "9B",
+    "condition": "A",
+    "layer": 4,
+    "points given up, groups of 8": 0.23686247318213755,
+    "points given up, one at a time": 0.2697144281700595,
+    "one at a time minus groups of 8": 0.03285195498792193
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer08",
+    "model": "9B",
+    "condition": "A",
+    "layer": 8,
+    "points given up, groups of 8": 0.2294729820445958,
+    "points given up, one at a time": 0.22660626502652803,
+    "one at a time minus groups of 8": -0.0028667170180677604
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer12",
+    "model": "9B",
+    "condition": "A",
+    "layer": 12,
+    "points given up, groups of 8": 0.15284588496481047,
+    "points given up, one at a time": 0.23410456065845195,
+    "one at a time minus groups of 8": 0.08125867569364148
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer16",
+    "model": "9B",
+    "condition": "A",
+    "layer": 16,
+    "points given up, groups of 8": 0.17531361446523686,
+    "points given up, one at a time": 0.19449743115404322,
+    "one at a time minus groups of 8": 0.019183816688806365
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer20",
+    "model": "9B",
+    "condition": "A",
+    "layer": 20,
+    "points given up, groups of 8": 0.1955213594890123,
+    "points given up, one at a time": 0.17702655833914496,
+    "one at a time minus groups of 8": -0.018494801149867346
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer24",
+    "model": "9B",
+    "condition": "A",
+    "layer": 24,
+    "points given up, groups of 8": 0.17908638342502428,
+    "points given up, one at a time": 0.18843869030354346,
+    "one at a time minus groups of 8": 0.009352306878519179
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer28",
+    "model": "9B",
+    "condition": "A",
+    "layer": 28,
+    "points given up, groups of 8": 0.21072242897750348,
+    "points given up, one at a time": 0.19632418953182043,
+    "one at a time minus groups of 8": -0.014398239445683053
+   },
+   {
+    "head": "qwen3.5-9b_condA_layer32",
+    "model": "9B",
+    "condition": "A",
+    "layer": 32,
+    "points given up, groups of 8": 0.15236370331721502,
+    "points given up, one at a time": 0.15834111703155584,
+    "one at a time minus groups of 8": 0.0059774137143408235
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer04",
+    "model": "9B",
+    "condition": "B",
+    "layer": 4,
+    "points given up, groups of 8": 0.26202381939405384,
+    "points given up, one at a time": 0.2707829905987402,
+    "one at a time minus groups of 8": 0.008759171204686389
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer08",
+    "model": "9B",
+    "condition": "B",
+    "layer": 8,
+    "points given up, groups of 8": 0.2273177143674458,
+    "points given up, one at a time": 0.22800214167068872,
+    "one at a time minus groups of 8": 0.0006844273032429182
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer12",
+    "model": "9B",
+    "condition": "B",
+    "layer": 12,
+    "points given up, groups of 8": 0.17842588269170578,
+    "points given up, one at a time": 0.1855507139026729,
+    "one at a time minus groups of 8": 0.007124831210967103
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer16",
+    "model": "9B",
+    "condition": "B",
+    "layer": 16,
+    "points given up, groups of 8": 0.18079176047371445,
+    "points given up, one at a time": 0.17733644215444572,
+    "one at a time minus groups of 8": -0.0034553183192687353
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer20",
+    "model": "9B",
+    "condition": "B",
+    "layer": 20,
+    "points given up, groups of 8": 0.17820184476070156,
+    "points given up, one at a time": 0.17591276521814833,
+    "one at a time minus groups of 8": -0.002289079542553224
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer24",
+    "model": "9B",
+    "condition": "B",
+    "layer": 24,
+    "points given up, groups of 8": 0.18057218751028306,
+    "points given up, one at a time": 0.16952753042130614,
+    "one at a time minus groups of 8": -0.011044657088976922
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer28",
+    "model": "9B",
+    "condition": "B",
+    "layer": 28,
+    "points given up, groups of 8": 0.18357725981256337,
+    "points given up, one at a time": 0.1633738682933103,
+    "one at a time minus groups of 8": -0.020203391519253072
+   },
+   {
+    "head": "qwen3.5-9b_condB_layer32",
+    "model": "9B",
+    "condition": "B",
+    "layer": 32,
+    "points given up, groups of 8": 0.2012403145068968,
+    "points given up, one at a time": 0.14983777655256628,
+    "one at a time minus groups of 8": -0.05140253795433053
+   }
+  ],
+  "heads with the same strength and cross-check loss in both fits": 48,
+  "heads whose strength or cross-check loss differs": [],
+  "chosen heads, one at a time minus groups of 8": {
+   "0.8B, Condition A": {
+    "head": "qwen3.5-0.8b_condA_layer24",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": 0.0014916651904372763,
+    "range low": -0.11154137672553582,
+    "range high": 0.095089149532428,
+    "share of redraws below zero": 0.4568
+   },
+   "0.8B, Condition B": {
+    "head": "qwen3.5-0.8b_condB_layer24",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": 0.059071253208500665,
+    "range low": -0.04228058485187238,
+    "range high": 0.16656303766554825,
+    "share of redraws below zero": 0.131
+   },
+   "4B, Condition A": {
+    "head": "qwen3.5-4b_condA_layer20",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": -0.021112572734943963,
+    "range low": -0.06271622858894932,
+    "range high": 0.021512297992012496,
+    "share of redraws below zero": 0.8438
+   },
+   "4B, Condition B": {
+    "head": "qwen3.5-4b_condB_layer24",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": 0.013734085278828977,
+    "range low": -0.027255082967490574,
+    "range high": 0.07672904177245948,
+    "share of redraws below zero": 0.3664
+   },
+   "9B, Condition A": {
+    "head": "qwen3.5-9b_condA_layer20",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": -0.018494801149867356,
+    "range low": -0.08273192549259131,
+    "range high": 0.025407280782063783,
+    "share of redraws below zero": 0.697
+   },
+   "9B, Condition B": {
+    "head": "qwen3.5-9b_condB_layer32",
+    "same layer chosen in both fits": true,
+    "plays": 651,
+    "games": 57,
+    "difference": -0.05140253795433054,
+    "range low": -0.1207149112119715,
+    "range high": 0.001545534430639602,
+    "share of redraws below zero": 0.9686
+   }
+  }
+ }
+}
