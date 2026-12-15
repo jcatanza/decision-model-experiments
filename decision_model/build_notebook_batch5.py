@@ -1,11 +1,16 @@
 """Build batch 5's two Colab notebooks: four ways of training a decision model, on PokerBench.
 
     python3 -I decision_model/build_notebook_batch5.py --rows-sha256 <hex> [--part 1|2|3] \\
-        [--group-size 8|4] [--units-spent-before <compute units>] [--mode trial|full] [--out <folder>]
+        [--group-size 8|4] [--units-spent-before <compute units>] [--mode trial|full] \\
+        [--only <run> ...] [--out <folder>]
 
 writes decision_model_batch5_trial.ipynb and decision_model_batch5_full.ipynb, by default into
 decision_model/notebooks/; --mode writes only the one named, so a rebuild of the full run leaves the
-trial notebook as it was built. Both read batch 5's rows file (poker_rows.py) and Qwen3.5-4B at batch 3's
+trial notebook as it was built. --only names some of the part's runs, such as lora_4bit_seed3409,
+and writes only a full-run notebook that runs just those, under its own name
+(decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb) and into its own results folder
+(full_part1_lora_4bit_seed3409_<UTC date and time>UTC): a part that stopped part way runs its
+missing runs again with it. Both read batch 5's rows file (poker_rows.py) and Qwen3.5-4B at batch 3's
 pinned revision, and run poker_build.py's runs:
 
 - the trial: a float32 proof reading, head only's recording of 250 rows, and 10 steps of each LoRA
@@ -144,11 +149,34 @@ def check_part(part):
     return part
 
 
-def folder_label(mode, part):
-    return mode if mode == "trial" else f"full_part{part}"
+def chosen_runs(mode, part, only=None):
+    """The runs a notebook runs: all of the trial's or of the part's, or, with only, the named runs of
+    the full run's part, in the part's order. A name the part lacks, a repeat, or only in the trial
+    stops the build."""
+    runs = pb.runs_for(mode, None if mode == "trial" else part)
+    if only is None:
+        return runs
+    if mode != "full":
+        raise ValueError("only the full run's notebook can run some of a part's runs")
+    names = [pb.run_name(method, seed) for method, seed in runs]
+    only = list(only)
+    if not only or len(set(only)) != len(only) or not set(only) <= set(names):
+        raise ValueError(f"only must name some of part {part}'s runs {names}, each once, not {only!r}")
+    return tuple(run for run, name in zip(runs, names) if name in only)
 
 
-def settings_text(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_before=0.0):
+def only_names(mode, part, only):
+    """The names of the runs only picks, in the part's order; None without only."""
+    return None if only is None else [pb.run_name(method, seed) for method, seed in chosen_runs(mode, part, only)]
+
+
+def folder_label(mode, part, only=None):
+    if mode == "trial":
+        return mode
+    return f"full_part{part}" + "".join(f"_{name}" for name in only_names(mode, part, only) or ())
+
+
+def settings_text(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_before=0.0, only=None):
     part = None if mode == "trial" else check_part(part)
     pb.check_group_size(group_size)
     text = bn.SETTINGS
@@ -221,14 +249,14 @@ OUT_DIR = f"{{OUT_ROOT}}/__FOLDER___{{STARTED_UTC:%m-%d-%Y_%H%M%S}}UTC\"""",
         "in. Choose""",
     )
     text = swap(text, 'print(f"Mode {MODE}, card', 'print(f"Mode {MODE}, part {PART}, {len(RUNS)} runs, card')
-    runs = pb.runs_for(mode, part)
+    runs = chosen_runs(mode, part, only)
     pb.check_runs(runs)
     return (
         text.replace("__MODE__", json.dumps(mode))
         .replace("__PART__", repr(part))
         .replace("__RUNS__", repr([list(run) for run in runs]))  # Python, not JSON: None
         .replace("__ROWS_SHA256__", json.dumps(rows_sha256))
-        .replace("__FOLDER__", folder_label(mode, part))
+        .replace("__FOLDER__", folder_label(mode, part, only))
         .replace("__GROUP_SIZE__", str(group_size))
         .replace("__TRAIN_STEPS__", str(pb.TRIAL_STEPS if mode == "trial" else pb.STEPS))
         .replace("__SPENT_BEFORE__", repr(pb.check_spent_before(spent_before)))
@@ -771,32 +799,48 @@ print(json.dumps({key: BATCH_METRICS[key] for key in ("seconds", "card_energy", 
 print("saved to", out)"""
 
 
-def intro_text(mode, part, spent_before, group_size):
+ONLY_WHAT = (
+    "This notebook runs only __ONLY__ of part __PART__ of the full run, in a runtime of its own. Part __PART__ "
+    "as a whole: __PART_RUNS__."
+)
+
+
+def intro_text(mode, part, spent_before, group_size, only=None):
     what = WHAT_IT_DOES[mode]
+    names = only_names(mode, part, only)
+    if names:
+        what = what.replace("This is part __PART__ of the full run: __PART_RUNS__.", ONLY_WHAT)
+        what = what.replace("__ONLY__", " and ".join(f"`{name}`" for name in names))
     if mode == "full":
         what = what.replace("__PART__", str(part)).replace("__PART_RUNS__", PART_RUNS[part])
     title = "trial run" if mode == "trial" else f"full run, part {part} of 3"
+    text = INTRO
+    if names:
+        title += ", " + " and ".join(names) + " only"
+        text = swap(text, "with one subfolder per run, such as `lora_4bit_seed3407`.",
+                    "with one subfolder per run: " + ", ".join(f"`{name}`" for name in names) + ".")
     return (
-        INTRO.replace("__TITLE__", title).replace("__WHAT__", what).replace("__FOLDER__", folder_label(mode, part))
+        text.replace("__TITLE__", title).replace("__WHAT__", what).replace("__FOLDER__", folder_label(mode, part, only))
         .replace("__SPENT_BEFORE__", f"{spent_before:g}").replace("__GROUP_SIZE__", str(group_size))
         .replace("__CAP__", f"{pb.COMPUTE_UNIT_CAP:g}")
     )
 
 
-def build(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_before=0.0):
+def build(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_before=0.0, only=None):
     """One notebook. part picks the full run's part (the trial ignores it); group_size is the rows
     per forward pass while training; spent_before is the compute units the batch spent before
-    this run."""
+    this run; only, if given, names the part's runs to run, and the notebook runs just those."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
     rows_sha256 = bn.check_sha256(rows_sha256)
     part = None if mode == "trial" else check_part(part)
     pb.check_group_size(group_size)
     spent_before = pb.check_spent_before(spent_before)
+    chosen_runs(mode, part, only)
     cells = [
-        bn.markdown(intro_text(mode, part, spent_before, group_size)),
+        bn.markdown(intro_text(mode, part, spent_before, group_size, only)),
         bn.code(b2.INPUTS),
-        bn.code(settings_text(mode, rows_sha256, part, group_size, spent_before)),
+        bn.code(settings_text(mode, rows_sha256, part, group_size, spent_before, only)),
         bn.code(pins_text()),
         *[bn.code(bn.module_cell_text(name)) for name in MODULES],
         bn.code(GUARD_SETUP + bn.guarded("2 mount Drive and check the rows file", MOUNT)),
@@ -822,8 +866,10 @@ def build(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_bef
     }
 
 
-def notebook_name(mode):
-    return f"decision_model_batch5_{mode}.ipynb"
+def notebook_name(mode, part=None, only=None):
+    if only is None:
+        return f"decision_model_batch5_{mode}.ipynb"
+    return f"decision_model_batch5_{folder_label(mode, part, only)}.ipynb"
 
 
 def main(argv=None):
@@ -837,18 +883,27 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the two notebooks")
     parser.add_argument("--mode", choices=MODES, default=None,
                         help="write only this notebook, trial or full (default: both)")
+    parser.add_argument("--only", nargs="+", default=None, metavar="RUN",
+                        help="run only these of the part's runs, such as lora_4bit_seed3409; writes only a full-run "
+                             "notebook, under its own name")
     args = parser.parse_args(argv)
     try:
         sha = bn.check_sha256(args.rows_sha256)
         check_part(args.part)
         pb.check_group_size(args.group_size)
         spent_before = pb.check_spent_before(args.units_spent_before)
+        if args.only is not None:
+            if args.mode == "trial":
+                raise ValueError("--only picks runs of the full run's part; the trial has none")
+            chosen_runs("full", args.part, args.only)
     except ValueError as error:
         parser.error(str(error))
     args.out.mkdir(parents=True, exist_ok=True)
-    for mode in (args.mode,) if args.mode else MODES:
-        path = args.out / notebook_name(mode)
-        path.write_text(bn.text_of(build(mode, sha, args.part, args.group_size, spent_before)), encoding="utf-8")
+    modes = ("full",) if args.only is not None else (args.mode,) if args.mode else MODES
+    for mode in modes:
+        path = args.out / notebook_name(mode, args.part, args.only)
+        path.write_text(bn.text_of(build(mode, sha, args.part, args.group_size, spent_before, args.only)),
+                        encoding="utf-8")
         print("wrote", path)
     return 0
 
