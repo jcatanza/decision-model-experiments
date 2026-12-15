@@ -417,6 +417,32 @@ class TrainingTests(unittest.TestCase):
         for (name, a), (_, b) in zip(planned_only.named_parameters(), self.model.named_parameters()):
             self.assertTrue(torch.equal(a, b), name)
 
+    def test_a_planned_step_whose_gradient_is_not_finite_stops_training_before_its_update(self):
+        import copy
+
+        import torch
+
+        start = copy.deepcopy(self.model)
+        self.train(steps=1)
+        after_step_1 = copy.deepcopy(self.model)
+        self.model = start
+        real, groups = pb._group_loss, []
+
+        def nan_in_step_2(model, ids, *args):
+            groups.append(1)
+            loss = real(model, ids, *args)
+            return loss * float("nan") if len(groups) == 5 else loss  # step 1 has 4 groups, step 2 one
+
+        record = {"log": [], "seconds": {}, "calls": []}
+        with mock.patch.object(pb, "_group_loss", nan_in_step_2):
+            with self.assertRaisesRegex(RuntimeError, "stopped at step 2: .* not finite"):
+                self.train(record=record)
+        self.assertEqual([entry["step"] for entry in record["log"]], [1, 2])
+        self.assertFalse(math.isfinite(record["log"][-1]["grad_norm"]))
+        self.assertEqual(set(record["seconds"]), {1, 2})
+        for (name, a), (_, b) in zip(after_step_1.named_parameters(), self.model.named_parameters()):
+            self.assertTrue(torch.equal(a, b), name)
+
     def test_a_finite_widest_group_records_its_step_at_a_learning_rate_of_0(self):
         widest = pb.longest_rows([len(one) for one in self.ids], 8)
         longest = {"ids": [self.ids[i] for i in widest], "allowed": [self.allowed[i] for i in widest],

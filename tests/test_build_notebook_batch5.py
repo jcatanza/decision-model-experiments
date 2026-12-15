@@ -546,7 +546,7 @@ class FakeRunTests(unittest.TestCase):
             return 1.0
         return check
 
-    def test_a_stop_before_saving_the_adapters_keeps_the_training_log(self):
+    def test_a_stop_before_saving_the_adapters_keeps_the_training_log_and_the_adapters(self):
         out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3,
                                                            cap_check=self.stop_at("save_adapters"))
         self.assertIn("cap of 40", str(error))
@@ -559,7 +559,9 @@ class FakeRunTests(unittest.TestCase):
         self.assertIn("cap of 40", stopped["error"])
         self.assertNotIn("save_adapters", stopped["phases so far"])  # the check runs before a phase starts
         self.assertFalse((run / "finished.json").exists())
-        self.assertFalse((run / "model").exists())
+        # The trained adapters wait in out until saved, so the stop still saves them.
+        self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
+        self.assertIn("model", stopped["saved"])
         self.assertFalse((run / "predictions.jsonl").exists())
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "7 run lora_16bit_seed3407")
         self.assertEqual(released, [True])

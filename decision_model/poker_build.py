@@ -686,7 +686,8 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
                   record=None):
     """Train the LoRA adapters with cross entropy over each decision's letters: AdamW, a cosine
     schedule with warm-up and gradient clipping, as batch 3. Each step adds up groups of group_size
-    rows to 32 rows before one update; the seed shuffles the rows on each pass.
+    rows to 32 rows before one update; the seed shuffles the rows on each pass. A planned step whose
+    gradient is not finite stops training (RuntimeError) before its update.
 
     guard() runs before every group's forward pass and may stop the run (the cost cap). Each group
     is one call, with its seconds, word pieces, card energy and memory. longest, if given, is one
@@ -735,11 +736,18 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
         )
         grad_norm = torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
         rate = scheduler.get_last_lr()[0]
-        optimizer.step()
-        scheduler.step()
+        # A gradient that is not finite would write NaN into every adapter (AdamW adds the rate
+        # times NaN), and the steps after it would spend units on NaN; stop before the update.
+        finite = bool(torch.isfinite(grad_norm))
+        if finite:
+            optimizer.step()
+            scheduler.step()
         ob._sync(device)
         seconds[number] = time.time() - began
         log.append({"step": number, "epoch": step["epoch"], "loss": total, "learning_rate": rate, "grad_norm": float(grad_norm)})
+        if not finite:
+            raise RuntimeError(f"training stopped at step {number}: the gradient's norm is {float(grad_norm)}, not "
+                               f"finite, so the adapters keep step {number - 1}'s weights")
     if longest is not None:
         # The optimizer steps with a learning rate of 0: the card's peak is the same, and the
         # adapters stay as the planned steps left them, so the trial's scores follow those steps.

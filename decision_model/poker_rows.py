@@ -303,7 +303,9 @@ def draw(records_by_kind, seed=pb.DRAW_SEED, sizes=pb.PART_SIZES):
     """Draw the parts with one random generator seeded with seed. For each kind, shuffle the records;
     the first ones are the training rows, the next ones the trial's; walk on for the validation
     rows, skipping any whose prompt is a training or trial prompt. Each part is then shuffled, so
-    the trial's first 50 validation rows hold both kinds. Returns {part: records} and the skips."""
+    the trial's first 50 validation rows can hold both kinds; nothing checks that they do. In the
+    rows file whose SHA-256 begins 30e07b48 they hold 6 pre-flop and 44 post-flop rows. Returns
+    {part: records} and the skips."""
     rng = random.Random(seed)
     order = {}
     for kind in pb.PHASES:
