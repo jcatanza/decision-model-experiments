@@ -103,8 +103,8 @@ Do these in order. Keep main turns short.
 | Push check and settings | `~/.claude/hooks/push_guard.py` and `test_push_guard.py`; `~/.claude/settings.json` with backups `.bak-2026-12-15` and `.bak-2026-12-15b` |
 | Records (state, request log, plans, reports, scripts in `tools/`) | `records/` in the repository; the live state page and request log are the main checkout's copies |
 | Notes folder (new-session prompts, helper reports, the frozen originals until deleted) | `~/projects/Project-THEA-EN.705.801` |
-| Memory, the only copy | `~/.claude/projects/-home-jcatanz-projects-decision-model-experiments/memory/` |
+| Memory, the only copy | `~/.claude/projects/-home-<user>-projects-decision-model-experiments/memory/` |
 | Drive folder | `/mnt/g/My Drive/decision-model-experiments`; notebooks in `/mnt/g/My Drive/Colab Notebooks` |
 | Downloaded data, never in git | `~/data/sprout`, `~/data/sprout_embeddings`, `~/data/models/all-MiniLM-L6-v2`, `~/data/pokerbench`, each with a MANIFEST.txt |
-| Check command | `CONFIDENTIAL_NAMES_FILE=~/.claude/projects/-home-jcatanz-projects-Project-THEA-EN-705-801/memory/feedback-confidentiality-names.md python3 -I tools/precheck.py`, from the repository |
+| Check command | `CONFIDENTIAL_NAMES_FILE=~/.claude/projects/-home-<user>-projects-Project-THEA-EN-705-801/memory/feedback-confidentiality-names.md python3 -I tools/precheck.py`, from the repository |
 | Log command | `python3 -I tools/log_request.py new -`, from the main checkout's root (never a worktree), with the text on standard input |
