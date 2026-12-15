@@ -16,6 +16,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -39,6 +40,7 @@ from decision_model import own_build as ob  # noqa: E402
 from decision_model import rows as dr  # noqa: E402
 from decision_model import run_metrics as rm  # noqa: E402
 from decision_model import scorer  # noqa: E402
+from decision_model import step_guard as sg  # noqa: E402
 from decision_model import unsloth_rows as ur  # noqa: E402
 from test_build_notebook import fake_nvidia_smi, run_settings, sources  # noqa: E402
 from test_build_notebook_batch3 import FakeSampler, FakeTokenizer, swapped_modules  # noqa: E402
@@ -91,12 +93,13 @@ class BuiltNotebookTests(unittest.TestCase):
             for name, value in (("BATCH_SIZE", 8), ("TRIAL_TRAIN_PLAYS", 50), ("LATENCY_PLAYS", 100),
                                 ("WARMUP_CALLS", 5), ("IDLE_SECONDS", 30)):
                 self.assertRegex(settings, rf"(?m)^{name} = {value}\b")
-            for placeholder in ("__MODE__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__"):
+            for placeholder in ("__MODE__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__", "__CAP__", "__SPENT_BEFORE__"):
                 self.assertNotIn(placeholder, self.texts[mode])
 
     def test_the_module_cells_carry_the_modules_word_for_word(self):
         cells = sources(self.notebooks["full"])
         self.assertIn("layer_record.py", b4.MODULES)
+        self.assertIn("step_guard.py", b4.MODULES)
         for name in b4.MODULES:
             self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
 
@@ -227,22 +230,136 @@ class CommittedNotebookTests(unittest.TestCase):
             self.assertEqual(saved, bn.text_of(b4.build(mode, *found.groups(), spent)),
                              "run decision_model/build_notebook_batch4.py")
 
-    def test_the_committed_notebooks_count_the_failed_trial(self):
+    def test_the_committed_notebooks_count_the_trial_and_both_reruns(self):
         # The trial of 14 December 2026, 23:23 to 23:26 UTC, stopped at the reading check. The Colab
-        # balance fell from 563.58 to 563.36 units, so the batch had spent 0.22 before the rerun.
+        # balance fell from 563.58 to 563.36 units: 0.22. The rerun of 15 December 2026 stopped at
+        # its Drive mount, and its runtime stayed on: 563.36 to 559.88, 3.48 more. The second rerun
+        # finished ok at 02:32 UTC: 559.88 to 559.38, 0.50 more, 4.20 in all.
         for mode in b4.MODES:
             saved = (b4.DEFAULT_OUT / b4.notebook_name(mode)).read_text()
             spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
-            self.assertGreaterEqual(spent, 0.22, mode)
+            self.assertGreaterEqual(spent, 4.20, mode)
 
     def test_the_settings_carry_the_batch_s_cap_and_the_units_spent_before(self):
         settings = cell(b4.build("full", ZA, ZB, 0.75), "MODE = ")
-        self.assertIn("COMPUTE_UNIT_CAP = 6.0\n", settings)
+        self.assertIn("COMPUTE_UNIT_CAP = 9.0\n", settings)
         self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.75\n", settings)
         self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.0\n", cell(b4.build("trial", ZA, ZB), "MODE = "))
-        for bad in (-0.1, 6.0, 7):
+        for bad in (-0.1, 9.0, 10):
             with self.assertRaises(ValueError):
                 b4.build("full", ZA, ZB, bad)
+
+
+# ----------------------------------------------------------------------------- steps 2 and 3
+
+@contextlib.contextmanager
+def notebook_modules():
+    """The notebook imports its modules by their own names from its own folder, as on Colab. Each
+    test gets fresh copies, and the names go again afterwards."""
+    names = ("batch_runs", "layer_record", "own_build", "run_metrics", "step_guard", "unsloth_rows")
+    saved = {name: sys.modules.pop(name, None) for name in names}
+    folder = str(ROOT / "decision_model")
+    sys.path.insert(0, folder)
+    try:
+        yield
+    finally:
+        sys.path.remove(folder)
+        for name, module in saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+
+
+class MountAndInstallTests(unittest.TestCase):
+    """The notebook's own cells for steps 2 and 3, run in turn as Run all runs them, with a fake
+    Colab. On 15 December 2026, Drive failed to mount in step 2, step 3 still ran, installed the
+    packages and stopped at a NameError (ENERGY), and the runtime stayed on."""
+
+    def run_steps(self, mount, mounted):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        rows = {}
+        for condition in ("A", "B"):
+            rows[condition] = folder / f"rows_2025_cond{condition}.jsonl"
+            rows[condition].write_text(f'{{"condition": "{condition}"}}\n')
+        released, commands, errors = [], [], {}
+        colab = types.ModuleType("google.colab")
+        colab.drive = types.SimpleNamespace(mount=mount, flush_and_unmount=lambda: None)
+        colab.runtime = types.SimpleNamespace(unassign=lambda: released.append(True))
+        google = types.ModuleType("google")
+        google.colab = colab
+        namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
+        namespace.update({
+            "OUT_DIR": str(folder / "drive" / "trial_run"), "FALLBACK_DIR": str(folder / "run_record"),
+            "ROWS_PATHS": {c: str(path) for c, path in rows.items()},
+            "ROWS_SHA256": {c: hashlib.sha256(path.read_bytes()).hexdigest() for c, path in rows.items()},
+        })
+        real_ismount = os.path.ismount
+
+        def ismount(path):
+            return (mounted and path == "/content/drive") or real_ismount(path)
+
+        def run(command, *args, **kwargs):
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        nb = b4.build("trial", ZA, ZB)
+        output = io.StringIO()
+        with notebook_modules(), swapped_modules({"google": google, "google.colab": colab}), \
+                mock.patch("os.path.ismount", ismount), contextlib.redirect_stdout(output):
+            try:
+                exec(compile(cell(nb, "2 mount Drive and check the rows files"), "step 2", "exec"), namespace)
+            except Exception as caught:
+                errors["step 2"] = caught
+            pins = {namespace["rm"].normalized(name): v for name, v in namespace["PINNED_VERSIONS"].items()}
+            with mock.patch("subprocess.run", run), \
+                    mock.patch.object(namespace["rm"], "package_versions", lambda: dict(pins)):
+                try:
+                    exec(compile(cell(nb, "3 install the pinned packages"), "step 3", "exec"), namespace)
+                except Exception as caught:
+                    errors["step 3"] = caught
+            if "SAMPLER" in namespace:
+                namespace["SAMPLER"].stop()
+        return folder, namespace, errors, released, commands, output.getvalue()
+
+    def check_a_stop_at_step_2(self, folder, namespace, errors, released, commands, printed):
+        step_2 = "2 mount Drive and check the rows files"
+        self.assertIsInstance(errors["step 2"], RuntimeError)
+        self.assertEqual(str(errors["step 2"]), sg.DRIVE_NOT_MOUNTED)
+        self.assertIn(f"Step {step_2!r} failed. RuntimeError: {sg.DRIVE_NOT_MOUNTED}", printed)
+        record = json.loads((folder / "run_record" / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", step_2))
+        self.assertIn(json.dumps(record, indent=1, ensure_ascii=False), printed)
+        self.assertEqual(released, [True])
+        self.assertFalse((folder / "drive").exists())
+        # Even if step 3's cell runs after the failure, it stops before its first line.
+        self.assertIsInstance(errors["step 3"], RuntimeError)
+        self.assertTrue(str(errors["step 3"]).startswith(
+            f"Step {step_2!r} failed, so step '3 install the pinned packages' does not start."))
+        self.assertIn(sg.DRIVE_NOT_MOUNTED, str(errors["step 3"]))
+        self.assertEqual(commands, [])
+        self.assertNotIn("ENERGY", namespace)
+
+    def test_a_failed_drive_mount_stops_the_run_releases_the_runtime_and_installs_nothing(self):
+        def refused(path):
+            raise ValueError("mount failed")  # what Colab's drive.mount raised on 15 December 2026
+
+        found = self.run_steps(refused, mounted=False)
+        self.check_a_stop_at_step_2(*found)
+        self.assertEqual(str(found[2]["step 2"].__cause__), "mount failed")
+
+    def test_a_mount_that_returns_without_drive_stops_the_same_way(self):
+        self.check_a_stop_at_step_2(*self.run_steps(lambda path: None, mounted=False))
+
+    def test_with_drive_mounted_steps_2_and_3_run_and_the_energy_counter_is_set(self):
+        folder, namespace, errors, released, commands, _ = self.run_steps(lambda path: None, mounted=True)
+        self.assertEqual(errors, {})
+        self.assertIsNotNone(namespace["ENERGY"]["counter"])
+        self.assertTrue((folder / "drive" / "trial_run").is_dir())
+        self.assertFalse((folder / "drive" / "trial_run" / "finished.json").exists())
+        self.assertEqual(released, [])
+        self.assertTrue(any("install" in command for command in commands))
 
 
 # ----------------------------------------------------------------------------- a fake run
@@ -416,7 +533,7 @@ class FakeRunTests(unittest.TestCase):
             "SAMPLER": FakeSampler(now), "ENERGY": {"counter": lr.EnergyCounter(nvml=nvml or FakeNvml(clock=time.time))},
             "br": br, "ob": ob, "rm": rm, "ur": ur, "lr": lr, "sys": sys, "time": time, "Path": Path,
             "subprocess": subprocess,
-            "GUARD": rm.RunGuard(out_dir, release=lambda: released.append(True)),
+            "GUARD": sg.StopOnFailure(out_dir, release=lambda: released.append(True)),
             "drive": types.SimpleNamespace(flush_and_unmount=lambda: None),
             "start_tracker": lambda phase, name, run_dir, not_recorded: None,
             "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
@@ -570,8 +687,7 @@ class FakeRunTests(unittest.TestCase):
         self.assertIn("32-bit proof reading, usd", first)
         self.assertGreater(batch["cost"]["usd_run"], 0)
         versions = json.loads((out_dir / "versions.json").read_text())
-        self.assertEqual(set(versions["modules, SHA-256"]), {"layer_record.py", "own_build.py", "run_metrics.py",
-                                                             "batch_runs.py", "unsloth_rows.py"})
+        self.assertEqual(set(versions["modules, SHA-256"]), set(b4.MODULES))
         trace = (out_dir / "power_trace.csv").read_text().splitlines()
         self.assertEqual(trace[0].split(","), list(lr.TRACE_FIELDS))
         self.assertEqual(len(trace) - 1, len(namespace["SAMPLER"].samples))
@@ -670,12 +786,12 @@ class FakeRunTests(unittest.TestCase):
                      for k in lr.MODEL_ORDER)
         calls = sum(len(self.lines(out_dir / lr.model_folder(k) / "calls.jsonl")) for k in lr.MODEL_ORDER)
         self.assertEqual(len(seen), 1 + phases + calls)  # once as the recording is defined, then every phase and call
-        self.assertTrue(all(k == {"spent_before": 0.0, "cap": 6.0} for k in seen))
+        self.assertTrue(all(k == {"spent_before": 0.0, "cap": 9.0} for k in seen))
 
     def test_a_batch_already_at_its_cap_stops_before_any_model(self):
-        # 300 seconds at 2.73 units an hour is 0.23 units; with 5.9 spent before, the batch is past 6.
-        out_dir, _, released, _, downloads, error = self.run_cells("trial", spent_before=5.9)
-        self.assertIn("cap of 6", str(error))
+        # 300 seconds at 2.73 units an hour is 0.23 units; with 8.9 spent before, the batch is past 9.
+        out_dir, _, released, _, downloads, error = self.run_cells("trial", spent_before=8.9)
+        self.assertIn("cap of 9", str(error))
         self.assertEqual(downloads, [])
         record = json.loads((out_dir / "finished.json").read_text())
         self.assertEqual((record["status"], record["step"]), ("failed", "4 read the rows and define the recording"))
@@ -687,11 +803,11 @@ class FakeRunTests(unittest.TestCase):
         def cap_at_the_twentieth_check(*args, **kwargs):
             seen.append(1)
             if len(seen) == 20:
-                raise RuntimeError("made-up: the batch reaches its cap of 6")
+                raise RuntimeError("made-up: the batch reaches its cap of 9")
             return 1.0
 
         out_dir, _, released, _, downloads, error = self.run_cells("trial", cap_check=cap_at_the_twentieth_check)
-        self.assertIn("cap of 6", str(error))
+        self.assertIn("cap of 9", str(error))
         self.assertEqual(len(seen), 20)
         self.assertEqual(downloads, [(lr.MODELS["0.8B"]["repo"], lr.MODELS["0.8B"]["revision"])])
         record = json.loads((out_dir / "finished.json").read_text())
@@ -724,27 +840,28 @@ class CommandLineTests(unittest.TestCase):
             for mode in b4.MODES:
                 self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.62", (Path(name) / b4.notebook_name(mode)).read_text())
         with tempfile.TemporaryDirectory() as name:
-            bad = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "6", "--out", name],
+            bad = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "9", "--out", name],
                                  capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(list(Path(name).iterdir()), [])
 
-    def test_the_failed_trials_0_22_units_reach_the_trial_notebook(self):
+    def test_the_units_spent_so_far_reach_the_trial_notebook(self):
         script = str(ROOT / "decision_model" / "build_notebook_batch4.py")
         shas = ["--rows-sha256-a", "AB" * 32, "--rows-sha256-b", "CD" * 32]
         with tempfile.TemporaryDirectory() as name:
-            ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "0.22", "--out", name],
+            ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "4.20", "--out", name],
                                 capture_output=True, text=True)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             nb = json.loads((Path(name) / b4.notebook_name("trial")).read_text())
-        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.22\n", cell(nb, "MODE = "))
-        self.assertIn("the units the batch spent before this run (0.22)", sources(nb, "markdown")[0])
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 4.2\n", cell(nb, "MODE = "))
+        self.assertIn("the units the batch spent before this run (4.2)", sources(nb, "markdown")[0])
+        self.assertIn("The batch's cap is 9 compute units.", sources(nb, "markdown")[0])
         self.assertIn("spent_before=COMPUTE_UNITS_SPENT_BEFORE", cell(nb, "def within_cap"))
-        # Run the trial's settings: 5.78 of the 6 units are left before it starts.
+        # Run the trial's settings: 4.80 of the 9 units are left before it starts.
         namespace = run_settings(sources(nb)[0].replace("CU_PER_HOUR = 0.0", "CU_PER_HOUR = 2.73", 1) + "\n"
                                  + cell(nb, "MODE = ") + "\n" + cell(nb, "PINNED_VERSIONS = "), fake_nvidia_smi(L4))
-        self.assertEqual(namespace["COMPUTE_UNITS_SPENT_BEFORE"], 0.22)
-        self.assertAlmostEqual(namespace["COMPUTE_UNIT_CAP"] - namespace["COMPUTE_UNITS_SPENT_BEFORE"], 5.78)
+        self.assertEqual(namespace["COMPUTE_UNITS_SPENT_BEFORE"], 4.2)
+        self.assertAlmostEqual(namespace["COMPUTE_UNIT_CAP"] - namespace["COMPUTE_UNITS_SPENT_BEFORE"], 4.80)
 
 
 if __name__ == "__main__":
