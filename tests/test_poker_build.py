@@ -527,6 +527,18 @@ class ForecastTests(unittest.TestCase):
         runs[3]["attempts"] = [attempt(8, None, fits=False), attempt(4, 0.08)]
         found = pb.predict_full_run(runs, setup_seconds=600.0, cu_per_hour=2.73, group_size=4, trial_units=1.5)
         self.assertIn("assumed, none tried both", found["seconds per training row, how found"]["lora_16bit"])
+        self.assertIsNone(found["within the cap"])
+        self.assertIn("lora_4bit, lora_16bit ran only in groups of 8", found["within the cap, why not known"])
+
+    def test_out_of_memory_is_torch_s_error_or_a_failed_allocation_s_text(self):
+        class OutOfMemoryError(RuntimeError):
+            """Stands in for torch.cuda.OutOfMemoryError, which the check knows by its name."""
+
+        self.assertTrue(pb.ran_out_of_memory(OutOfMemoryError("CUDA out of memory. Tried to allocate 2.00 GiB")))
+        self.assertTrue(pb.ran_out_of_memory(RuntimeError("CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling x")))
+        self.assertTrue(pb.ran_out_of_memory(RuntimeError("CUDA error: out of memory")))
+        self.assertFalse(pb.ran_out_of_memory(RuntimeError("mat1 and mat2 shapes cannot be multiplied")))
+        self.assertFalse(pb.ran_out_of_memory(ValueError("out of memory")))  # not a RuntimeError
 
     def test_a_missing_method_or_step_time_stops_the_forecast(self):
         runs = [trial_run("head_only", {"load": 60.0}, recording=0.02), trial_run("lora_4bit", {"load": 60.0}, 0.1)]

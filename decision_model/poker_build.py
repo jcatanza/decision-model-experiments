@@ -627,6 +627,19 @@ def float32_proof(model_dir, batch_ids, pad_id, letter_ids, *, margin=FLOAT32_MA
     return record
 
 
+# The texts of CUDA memory failures that reach Python as a plain RuntimeError rather than
+# torch.cuda.OutOfMemoryError, such as cuBLAS's or cuDNN's own allocations.
+OUT_OF_MEMORY_TEXTS = ("out of memory", "ALLOC_FAILED")
+
+
+def ran_out_of_memory(error):
+    """Whether error is the card running out of memory: torch's OutOfMemoryError, or a
+    RuntimeError whose text names an allocation that failed."""
+    if type(error).__name__ == "OutOfMemoryError":
+        return True
+    return isinstance(error, RuntimeError) and any(text in str(error) for text in OUT_OF_MEMORY_TEXTS)
+
+
 def letter_token_ids(tokenizer, example):
     """The word piece of each letter A to D right after the prompt. Stops unless each letter is
     exactly one word piece added to the prompt's own word pieces."""
@@ -1052,7 +1065,7 @@ def predict_full_run(trial_runs, *, setup_seconds, cu_per_hour, group_size, tria
         if at8 and at4:
             ratios.append(at4 / at8)
     slowdown = statistics.median(ratios) if ratios else 1.0
-    per_model, how = {}, {}
+    per_model, how, assumed = {}, {}, []
     for method in lora_methods:
         run = by_method[method]
         per_row, attempt = _measured_per_row(run, group_size)
@@ -1063,6 +1076,8 @@ def predict_full_run(trial_runs, *, setup_seconds, cu_per_hour, group_size, tria
                 per_row *= slowdown
                 how[method] = (f"groups of 8 x {slowdown:.3f}, the slowdown in groups of 4 "
                                + ("of the methods that tried both" if ratios else "assumed, none tried both"))
+                if not ratios:
+                    assumed.append(method)
         if per_row is None:
             raise ValueError(f"the trial has no step time for {method} in groups of {group_size}")
         first = (attempt["step seconds"] or {}).get("first")
@@ -1087,7 +1102,12 @@ def predict_full_run(trial_runs, *, setup_seconds, cu_per_hour, group_size, tria
         "compute units, trial": trial_units,
         "compute units, trial and full run": total + trial_units,
         "cap": COMPUTE_UNIT_CAP,
-        "within the cap": total + trial_units < COMPUTE_UNIT_CAP,
+        # Groups of 4 run slower per row than groups of 8; with that slowdown assumed, the total
+        # comes out low, so whether the run stays within the cap is not known.
+        "within the cap": None if assumed else total + trial_units < COMPUTE_UNIT_CAP,
+        **({"within the cap, why not known": (
+            f"{', '.join(assumed)} ran only in groups of 8, and no method measured the slowdown in groups of 4, "
+            "so their times assume none and the total comes out low")} if assumed else {}),
         "minutes per model": {"head_only": head_seconds / 60, **{m: s / 60 for m, s in per_model.items()}},
         "seconds per training row, how found": how,
         "method": "the trial's measured seconds, scaled to the full run's rows and steps",

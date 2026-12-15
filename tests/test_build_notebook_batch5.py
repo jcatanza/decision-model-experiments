@@ -564,10 +564,38 @@ class FakeRunTests(unittest.TestCase):
             self.assertTrue((out_dir / "rslora_64_seed3407" / f"train_log_groups{group}.csv").exists())
         batch = json.loads((out_dir / "batch_metrics.json").read_text())
         self.assertEqual(batch["group size advice"]["group size"], 4)
-        # The two methods that fit in groups of 8 never tried 4; the forecast still stands.
-        how = batch["full run forecast"]["seconds per training row, how found"]
+        # The two methods that fit in groups of 8 never tried 4; the forecast still stands, but with
+        # the slowdown assumed it cannot say whether the run stays within the cap.
+        forecast = batch["full run forecast"]
+        how = forecast["seconds per training row, how found"]
         self.assertTrue(how["lora_4bit"].startswith("groups of 8 x 1.000"))
         self.assertEqual(how["rslora_64"], "measured in groups of 4")
+        self.assertIsNone(forecast["within the cap"])
+        self.assertIn("lora_4bit, lora_16bit ran only in groups of 8", forecast["within the cap, why not known"])
+
+    def test_a_cublas_allocation_failure_in_groups_of_8_counts_as_out_of_memory(self):
+        # cuBLAS's own allocation fails as a plain RuntimeError, not torch's OutOfMemoryError.
+        def cublas(method, rows):
+            if method == "lora_16bit" and rows == 8:
+                raise RuntimeError("CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling cublasCreate(handle)")
+            return False
+
+        out_dir, _, _, _, _, error = self.run_cells("trial", oom_at=cublas)
+        self.assertIsNone(error)
+        attempts = json.loads((out_dir / "lora_16bit_seed3407" / "metrics.json").read_text())["training"]["attempts"]
+        self.assertIn("CUBLAS_STATUS_ALLOC_FAILED", attempts[0]["out of memory"])
+        self.assertEqual([(a["group size"], a["fits"]) for a in attempts], [(8, False), (4, True)])
+
+    def test_another_runtime_error_in_training_stops_the_trial(self):
+        def other(method, rows):
+            if method == "lora_16bit":
+                raise RuntimeError("made-up: a shape that does not match")
+            return False
+
+        out_dir, _, released, _, _, error = self.run_cells("trial", oom_at=other)
+        self.assertIn("does not match", str(error))
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "7 run lora_16bit_seed3407")
+        self.assertEqual(released, [True])
 
     def test_groups_of_4_too_big_ask_joseph(self):
         out_dir, _, _, _, _, error = self.run_cells("trial", peak=lambda rows: 22e9)
