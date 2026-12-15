@@ -1,0 +1,1 @@
+Read ~/projects/Project-THEA-EN.705.801/handoff_decision_models_12-12-2026-rev02.md, then the files its section 0 names, in that order. Then continue the decision-model-experiments project at its section 8, item 2: read the Unsloth guide's Colab notebook and its Decision API page, and tell me what they add to section 7 before we plan the first run. The next request number is 158.
