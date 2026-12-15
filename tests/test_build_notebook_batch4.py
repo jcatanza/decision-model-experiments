@@ -22,6 +22,7 @@ import tempfile
 import time
 import types
 import unittest
+import weakref
 from pathlib import Path
 from unittest import mock
 
@@ -171,9 +172,39 @@ class BuiltNotebookTests(unittest.TestCase):
             self.assertIn("runtime.unassign()", "".join(nb["cells"][-1]["source"]))
             self.assertIn("compute-unit balance", "".join(nb["cells"][-2]["source"]))
 
-    def test_trial_and_full_differ_only_in_the_settings_and_intro(self):
+    def test_trial_and_full_differ_only_in_the_settings_intro_and_the_proof_reading(self):
         trial, full = sources(self.notebooks["trial"]), sources(self.notebooks["full"])
-        self.assertEqual(trial[:1] + trial[2:], full[:1] + full[2:])
+        step4 = full.index(cell(self.notebooks["full"], "4 read the rows and define the recording"))
+        self.assertEqual(trial[:1] + trial[2:step4] + trial[step4 + 1:], full[:1] + full[2:step4] + full[step4 + 1:])
+        # The trial's step 4 is the full run's, with the proof step and its record added.
+        without = b4.one_model_text("trial").replace(b4.PROOF_STEP, "", 1).replace("reading_check = proof | {", "reading_check = {", 1)
+        self.assertEqual(without, b4.ONE_MODEL)
+        self.assertEqual(trial[step4], bn.guarded("4 read the rows and define the recording", b4.one_model_text("trial")))
+        self.assertEqual(full[step4], bn.guarded("4 read the rows and define the recording", b4.ONE_MODEL))
+
+    def test_the_trial_carries_the_32_bit_proof_reading_and_the_full_run_does_not(self):
+        def steps(nb):  # every code cell but the modules', which both notebooks carry word for word
+            return "\n".join(c for c in sources(nb) if not c.startswith("%%writefile"))
+
+        trial, full = steps(self.notebooks["trial"]), steps(self.notebooks["full"])
+        for marker in ("lr.proof_float32(", "phase(lr.PROOF_PHASE)", "proof_float32.json", "lr.PROOF_MODEL"):
+            self.assertEqual(trial.count(marker), 1, marker)
+            self.assertNotIn(marker, full)
+        self.assertNotIn("proof", full)
+        step = cell(self.notebooks["trial"], "4 read the rows and define the recording")
+        # After the idle reading, before the 4-bit load, and the card freed in between.
+        self.assertLess(step.index('phase("idle")'), step.index("phase(lr.PROOF_PHASE)"))
+        self.assertLess(step.index("torch.cuda.empty_cache()", step.index("lr.proof_float32(")), step.index('phase("load")'))
+        self.assertIn('lr.proof_float32(model_dir, EXAMPLES["B"][:BATCH_SIZE])', step)
+        # Both notebooks read the bfloat16 check with its two limits, not batch 3's single one.
+        for nb in self.notebooks.values():
+            code = steps(nb)
+            self.assertIn("lr.check_letter_reading(model, first, pad_id, letter_ids)", code)
+            self.assertNotIn("ob.check_reading(", code)
+        intro = {mode: sources(nb, "markdown")[0] for mode, nb in self.notebooks.items()}
+        self.assertIn("32-bit proof reading", intro["trial"])
+        self.assertIn("more than 0.01 logits", intro["trial"])
+        self.assertNotIn("proof", intro["full"])
 
     def test_settings_cell_runs_and_names_the_batch_folder(self):
         namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
@@ -195,6 +226,14 @@ class CommittedNotebookTests(unittest.TestCase):
             spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
             self.assertEqual(saved, bn.text_of(b4.build(mode, *found.groups(), spent)),
                              "run decision_model/build_notebook_batch4.py")
+
+    def test_the_committed_notebooks_count_the_failed_trial(self):
+        # The trial of 14 December 2026, 23:23 to 23:26 UTC, stopped at the reading check. The Colab
+        # balance fell from 563.58 to 563.36 units, so the batch had spent 0.22 before the rerun.
+        for mode in b4.MODES:
+            saved = (b4.DEFAULT_OUT / b4.notebook_name(mode)).read_text()
+            spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
+            self.assertGreaterEqual(spent, 0.22, mode)
 
     def test_the_settings_carry_the_batch_s_cap_and_the_units_spent_before(self):
         settings = cell(b4.build("full", ZA, ZB, 0.75), "MODE = ")
@@ -296,10 +335,11 @@ def working_folder(path):
 @unittest.skipUnless(HAS_TORCH, "torch is not installed")
 class FakeRunTests(unittest.TestCase):
     def run_cells(self, mode, nvml=None, fail_on=None, python_file=False, rows_2026=False, spent_before=None,
-                  cap_check=None):
+                  cap_check=None, leaky_proof=False):
         import torch
 
         torch.manual_seed(0)
+        self.float32_loads, self.freed_before_4bit_load = [], []
         nb = b4.build(mode, ZA, ZB)
         cells = [cell(nb, "4 read the rows and define the recording"), cell(nb, "RESULTS = []"),
                  cell(nb, "6 gather the batch's metrics")]
@@ -321,13 +361,31 @@ class FakeRunTests(unittest.TestCase):
         Tiny = tiny_layered_class()
         contents, siblings, pins = made_up_listing(python_file)
 
+        class Leaky(Tiny):
+            """A made-up padding fault: each pad word piece in a prompt's row moves its scores by 0.05."""
+
+            def forward(self, input_ids, attention_mask, **kwargs):
+                out = super().forward(input_ids, attention_mask, **kwargs)
+                pads = (attention_mask == 0).sum(dim=1).to(out.logits.dtype)
+                out.logits = out.logits + 0.05 * pads[:, None, None]
+                return out
+
         def fake_load(model_dir):
             size = next(k for k in lr.MODEL_ORDER if model_dir.endswith(lr.model_folder(k)))
+            # Whether every float32 model is gone from memory when the 4-bit load starts.
+            self.freed_before_4bit_load.append(all(ref() is None for _, ref in self.float32_loads))
             if size == fail_on:
                 raise RuntimeError("made-up: CUDA out of memory")
             spec = TINY_MODELS[size]
             models[size] = Tiny(spec["layers"], spec["hidden"], tie=spec["ties_embeddings"] is not False)
             return models[size], tokenizer, ARCHITECTURE
+
+        def fake_load_float32(model_dir):
+            size = next(k for k in lr.MODEL_ORDER if model_dir.endswith(lr.model_folder(k)))
+            spec = TINY_MODELS[size]
+            model = (Leaky if leaky_proof else Tiny)(spec["layers"], spec["hidden"], tie=spec["ties_embeddings"] is not False)
+            self.float32_loads.append((size, weakref.ref(model)))
+            return model, tokenizer
 
         class HfApi:
             def model_info(self, repo, revision, files_metadata):
@@ -373,6 +431,7 @@ class FakeRunTests(unittest.TestCase):
         with swapped_modules({"huggingface_hub": hub, "google": google, "google.colab": colab}), \
                 mock.patch.object(lr, "check_cap", cap_check or lr.check_cap), \
                 mock.patch.dict(lr.MODELS, TINY_MODELS), mock.patch.object(ob, "load_model", fake_load), \
+                mock.patch.object(lr, "load_float32", fake_load_float32), \
                 mock.patch.object(cuda, "empty_cache", lambda: None), \
                 mock.patch.object(cuda, "reset_peak_memory_stats", lambda: None), \
                 mock.patch.object(cuda, "memory_allocated", lambda: 0), \
@@ -391,7 +450,7 @@ class FakeRunTests(unittest.TestCase):
     def lines(self, path):
         return [json.loads(line) for line in Path(path).read_text().splitlines()]
 
-    def check_model(self, out_dir, key, plays, latency, rows):
+    def check_model(self, out_dir, key, plays, latency, rows, proof=False):
         import numpy as np
 
         spec = TINY_MODELS[key]
@@ -442,7 +501,28 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(set(metrics["phases"]), {
             "download", "idle", "load", "reading_check", "record_condA", "save_condA", "record_condB",
             "save_condB", "latency_condA", "latency_condB",
-        })
+        } | ({"proof_float32"} if proof else set()))
+        if proof:
+            found = metrics["reading check"][lr.PROOF_RECORD]
+            self.assertEqual(found, json.loads((run / "proof_float32.json").read_text()))
+            self.assertEqual(found["plays"], 8)
+            recorded_b = [c for c in calls if (c["condition"], c["phase"]) == ("B", "recording")]
+            self.assertEqual(found["play_keys"], recorded_b[0]["play_keys"])  # the bfloat16 check's 8 plays
+            self.assertLess(found[lr.BATCH], 1e-4)  # float32 on a tiny network: rounding alone
+            self.assertLess(found[lr.KEPT], 1e-4)
+            self.assertEqual(found["limits, logits"], {lr.KEPT: 0.01, lr.BATCH: 0.01})
+            self.assertEqual(found["weights"], "float32")
+            self.assertIn("card_allocated_bytes after freeing, torch", found)
+            phase = metrics["phases"]["proof_float32"]  # its time, energy, units, USD and CO2, like every phase
+            for field in ("seconds", "card_wh, counter", "card_wh, power trace", "compute_units", "usd", "co2_g, card"):
+                self.assertIsNotNone(phase[field], field)
+            self.assertAlmostEqual(phase["compute_units"], phase["seconds"] / 3600 * 2.73)
+            self.assertLess(phase["end_unix"], metrics["phases"]["load"]["start_unix"] + 1e-6)
+            self.assertGreater(phase["start_unix"], metrics["phases"]["idle"]["end_unix"] - 1e-6)
+        else:
+            self.assertNotIn(lr.PROOF_RECORD, metrics["reading check"])
+            self.assertFalse((run / "proof_float32.json").exists())
+        self.assertEqual(metrics["reading check"]["letter scores"]["limits, logits"], {lr.KEPT: 0.5, lr.BATCH: 1.0})
         whole = metrics["this model, all phases"]
         self.assertEqual(whole["co2 from"], "the counter")
         self.assertGreater(whole["card_wh, counter"], 0)
@@ -472,13 +552,22 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual((namespace["PLAYS"]["training plays"], namespace["PLAYS"]["held-out plays"]), (50, 5))
         rows = ur.read_rows(namespace["ROWS_PATHS"]["B"])
         for key in lr.MODEL_ORDER:
-            metrics = self.check_model(out_dir, key, plays=55, latency=5, rows=rows)
+            metrics = self.check_model(out_dir, key, plays=55, latency=5, rows=rows, proof=key == lr.PROOF_MODEL)
             self.assertTrue(metrics["energy counter"]["available"])
             self.assertNotIn("card energy, NVML counter", metrics["not_recorded"])
         self.assertEqual(downloads, [(lr.MODELS[k]["repo"], lr.MODELS[k]["revision"]) for k in lr.MODEL_ORDER])
+        # One float32 model, the 0.8B's, gone from memory before any 4-bit load.
+        self.assertEqual([size for size, _ in self.float32_loads], ["0.8B"])
+        self.assertEqual(self.freed_before_4bit_load, [True, True, True])
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
         batch = json.loads((out_dir / "batch_metrics.json").read_text())
         self.assertEqual([m["model"] for m in batch["models"]], list(lr.MODEL_ORDER))
+        self.assertLess(batch["models"][0][f"32-bit proof reading, {lr.BATCH}"], 1e-4)
+        self.assertNotIn(f"32-bit proof reading, {lr.BATCH}", batch["models"][1])
+        first = batch["models"][0]
+        self.assertGreater(first["32-bit proof reading, seconds"], 0)
+        self.assertAlmostEqual(first["32-bit proof reading, compute_units"], first["32-bit proof reading, seconds"] / 3600 * 2.73)
+        self.assertIn("32-bit proof reading, usd", first)
         self.assertGreater(batch["cost"]["usd_run"], 0)
         versions = json.loads((out_dir / "versions.json").read_text())
         self.assertEqual(set(versions["modules, SHA-256"]), {"layer_record.py", "own_build.py", "run_metrics.py",
@@ -513,6 +602,21 @@ class FakeRunTests(unittest.TestCase):
         heldout = sum(row["split"] == "heldout" for row in rows)
         for key in lr.MODEL_ORDER:
             self.check_model(out_dir, key, plays=len(rows), latency=heldout, rows=rows)
+        self.assertEqual(self.float32_loads, [])  # the full run makes no 32-bit proof reading
+
+    def test_a_padding_fault_in_the_proof_reading_stops_the_run_before_any_4_bit_load(self):
+        out_dir, _, released, models, downloads, error = self.run_cells("trial", leaky_proof=True)
+        self.assertRegex(str(error), r"^32-bit proof reading failed: in a batch against alone differ by \d+\.\d+ "
+                                     r"logits, above the limit of 0\.01\. The whole record: \{")
+        self.assertIn('"largest letter score, in the batch"', str(error))  # every figure kept for the diagnosis
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "5 record qwen3.5-0.8b"))
+        self.assertIn("32-bit proof reading failed", record["error"])
+        self.assertEqual(downloads, [(lr.MODELS["0.8B"]["repo"], lr.MODELS["0.8B"]["revision"])])
+        self.assertEqual((models, self.freed_before_4bit_load), ({}, []))  # no 4-bit load
+        self.assertFalse((out_dir / "qwen3.5-0.8b" / "proof_float32.json").exists())
+        self.assertFalse((out_dir / "qwen3.5-0.8b" / "finished.json").exists())
+        self.assertEqual(released, [True])
 
     def test_without_the_energy_counter_the_run_uses_the_power_trace(self):
         out_dir, _, released, _, _, error = self.run_cells("trial", nvml=FakeNvml(fail_init=True))
@@ -624,6 +728,23 @@ class CommandLineTests(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(list(Path(name).iterdir()), [])
+
+    def test_the_failed_trials_0_22_units_reach_the_trial_notebook(self):
+        script = str(ROOT / "decision_model" / "build_notebook_batch4.py")
+        shas = ["--rows-sha256-a", "AB" * 32, "--rows-sha256-b", "CD" * 32]
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, *shas, "--units-spent-before", "0.22", "--out", name],
+                                capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            nb = json.loads((Path(name) / b4.notebook_name("trial")).read_text())
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.22\n", cell(nb, "MODE = "))
+        self.assertIn("the units the batch spent before this run (0.22)", sources(nb, "markdown")[0])
+        self.assertIn("spent_before=COMPUTE_UNITS_SPENT_BEFORE", cell(nb, "def within_cap"))
+        # Run the trial's settings: 5.78 of the 6 units are left before it starts.
+        namespace = run_settings(sources(nb)[0].replace("CU_PER_HOUR = 0.0", "CU_PER_HOUR = 2.73", 1) + "\n"
+                                 + cell(nb, "MODE = ") + "\n" + cell(nb, "PINNED_VERSIONS = "), fake_nvidia_smi(L4))
+        self.assertEqual(namespace["COMPUTE_UNITS_SPENT_BEFORE"], 0.22)
+        self.assertAlmostEqual(namespace["COMPUTE_UNIT_CAP"] - namespace["COMPUTE_UNITS_SPENT_BEFORE"], 5.78)
 
 
 if __name__ == "__main__":
