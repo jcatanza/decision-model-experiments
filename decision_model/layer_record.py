@@ -72,6 +72,25 @@ IDLE_SECONDS = 30
 # The last recorded layer must equal the output layer's input, which batch 3 recorded. They are
 # the same numbers, so any difference above this means a wrong index.
 HIDDEN_CHECK_TOLERANCE = 1e-3
+# The reading check's two comparisons of the letter scores of Condition B's first 8 plays, and the
+# limit of each, in logits (check_letter_reading). Batch 3 held both to 0.5 (own_build.CHECK_TOLERANCE).
+KEPT = "kept positions against every position"
+BATCH = "in a batch against alone"
+# The same hidden numbers through the output layer twice: once at the kept positions, once at all.
+KEPT_AGAINST_EVERYWHERE_LIMIT = 0.5
+# Each play read in the batch against the same play read alone. bfloat16 sums the two readings in a
+# different order, and scores between 32 and 64 move in steps of 0.25 in bfloat16: the 0.8B model's
+# trial of 14 December 2026 (23:23 UTC) differed by 0.75, three steps; batch 3's 4B model by 0.25.
+BATCH_AGAINST_ALONE_LIMIT = 1.0
+# The trial's 32-bit proof reading (proof_float32): the 0.8B model, every weight in float32, reads
+# the same 8 plays in the batch and alone, with no bfloat16. float32's step at scores of 32 to 64 is
+# 0.000004, and a tiny made-up Qwen3.5 network differed by 0.00000009, so correct padding stays far
+# under 0.01. A wrong position or a pad word piece leaking into a play moves a score by whole
+# logits, a hundred times the limit or more.
+PROOF_MODEL = "0.8B"
+PROOF_LIMIT = 0.01
+PROOF_RECORD = "32-bit proof reading, float32"
+PROOF_PHASE = "proof_float32"
 LICENSE = "apache-2.0"
 OUTPUT_TOKENS = "zero: the model reads each prompt and writes no text"
 # The batch's cap in compute units (the plan of 14 December 2026, sections 6 and 8). A run checks
@@ -482,6 +501,117 @@ def read_layers(model, batch_ids, pad_id, letter_ids, layers):
     return scores, numbers, {"layers in the output": n_layers, "last layer against the output layer's input": difference}
 
 
+def check_letter_reading(model, batch_ids, pad_id, letter_ids, *, bfloat16=True, limits=None, label="reading check",
+                         facts=None):
+    """own_build.check_reading's two comparisons of the letter scores, each with its own limit in
+    logits: the scores at the kept positions against the scores computed at every position, and
+    each play read in the batch against the same play read alone. Both read through own_build's
+    read_last and its right padding. bfloat16=False reads with no bfloat16 autocast, so a float32
+    model computes in float32. Returns the record, with facts added. Stops the run (RuntimeError)
+    when a difference passes its limit; the message then carries the whole record."""
+    import torch
+
+    limits = {KEPT: KEPT_AGAINST_EVERYWHERE_LIMIT, BATCH: BATCH_AGAINST_ALONE_LIMIT} if limits is None else limits
+    precision = ob._bfloat16(ob._device(model)) if bfloat16 else contextlib.nullcontext()
+    with torch.no_grad(), precision:
+        kept, _ = ob.read_last(model, batch_ids, pad_id, letter_ids)
+        everywhere, _ = ob.read_last(model, batch_ids, pad_id, letter_ids, every_position=True)
+        alone = torch.cat([ob.read_last(model, [ids], pad_id, letter_ids)[0] for ids in batch_ids])
+    differences = {KEPT: float((kept - everywhere).abs().max()), BATCH: float((kept - alone).abs().max())}
+    record = {
+        "plays": len(batch_ids),
+        **differences,
+        "limits, logits": dict(limits),
+        "largest letter score, in the batch": float(kept.abs().max()),
+        **(facts or {}),
+    }
+    failed = [
+        f"{check} differ by {value} logits, above the limit of {limits[check]:g}"
+        for check, value in differences.items() if not value <= limits[check]
+    ]
+    if failed:
+        raise RuntimeError(f"{label} failed: {'; '.join(failed)}. The whole record: {json.dumps(record)}")
+    return record
+
+
+def linear_attention_kernels():
+    """Whether transformers finds the fast kernels for Qwen3.5's linear-attention layers. Without
+    them, as in batch 3's Colab runs, those layers run torch's own code, which strict_float32 keeps
+    in float32; the fast kernels choose their own precision."""
+    try:
+        from transformers.utils import import_utils
+    except ImportError as error:
+        return {"error": repr(error)}
+    found = {}
+    for name in ("is_flash_linear_attention_available", "is_causal_conv1d_available"):
+        check = getattr(import_utils, name, None)
+        found[name] = None if check is None else bool(check())
+    return found
+
+
+@contextlib.contextmanager
+def strict_float32():
+    """torch's float32 matrix products and convolutions in full float32, not TF32, until the end."""
+    import torch
+
+    before = torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32
+    torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
+    try:
+        yield
+    finally:
+        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = before
+
+
+def proof_reading(model, batch_ids, pad_id, letter_ids, limit=PROOF_LIMIT):
+    """The 32-bit proof reading on a model whose every weight is float32: check_letter_reading's
+    two comparisons with no bfloat16 and no TF32, each held to limit. Stops the run when one passes
+    it, or when a weight is not float32."""
+    kinds = sorted({str(weight.dtype).replace("torch.", "") for weight in model.parameters()})
+    if kinds != ["float32"]:
+        raise RuntimeError(f"the 32-bit proof reading needs every weight in float32, not {kinds}")
+    facts = {
+        "weights": "float32",
+        "bfloat16 autocast": "off",
+        "TF32 in torch's matrix products and convolutions": "off",
+        "linear-attention kernels": linear_attention_kernels(),
+    }
+    with strict_float32():
+        return check_letter_reading(
+            model, batch_ids, pad_id, letter_ids, bfloat16=False, limits={KEPT: limit, BATCH: limit},
+            label="32-bit proof reading", facts=facts,
+        )
+
+
+def load_float32(model_dir):
+    """The model with every weight in float32, no 4-bit numbers, in the class its config names, on
+    the card, and its tokenizer: own_build.load_model without its 4-bit settings."""
+    import torch
+    import transformers
+
+    config = transformers.AutoConfig.from_pretrained(model_dir)
+    model = getattr(transformers, config.architectures[0]).from_pretrained(
+        model_dir, dtype=torch.float32, device_map={"": 0}
+    )
+    model.config.use_cache = False
+    return model, transformers.AutoTokenizer.from_pretrained(model_dir)
+
+
+def proof_float32(model_dir, examples, limit=PROOF_LIMIT):
+    """The trial's 32-bit proof reading: load the model in float32, read the examples' prompts in
+    one batch and each alone (proof_reading), and let the model go; the caller then empties the
+    card's cache. Returns the record, or stops the run when a difference passes limit."""
+    model, tokenizer = load_float32(model_dir)
+    try:
+        pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
+        letters = {tuple(ob.letter_token_ids(tokenizer, example)) for example in examples}
+        if len(letters) != 1:
+            raise RuntimeError(f"the letters' word pieces differ between prompts: {sorted(letters)}")
+        result = proof_reading(model, ob.encode(tokenizer, examples), pad_id, list(letters.pop()), limit)
+    finally:
+        del model
+    return {"play_keys": [example["play_key"] for example in examples], **result}
+
+
 def check_layers(model, batch_ids, pad_id, letter_ids, layers):
     """Before recording: each layer's numbers read in a batch against each play read alone, as the
     largest difference, and the last layer against the output layer's input. Only the second stops
@@ -856,10 +986,20 @@ def model_summary(key, metrics):
         "card_wh, counter": whole["card_wh, counter"],
         "card_wh, power trace": whole["card_wh, power trace"],
         "download_seconds": metrics["phases"].get("download", {}).get("seconds"),
+        # The 4-bit model's peak: the trial's float32 proof reading has its own line below.
         "card_peak_allocated_bytes": max(
-            (p["card_peak_allocated_bytes, torch"] or 0 for p in metrics["phases"].values()), default=None
+            (p["card_peak_allocated_bytes, torch"] or 0 for name, p in metrics["phases"].items() if name != PROOF_PHASE),
+            default=None,
         ),
     }
+    proof = metrics.get("reading check", {}).get(PROOF_RECORD)
+    if proof:
+        for check in (KEPT, BATCH):
+            out[f"32-bit proof reading, {check}"] = proof[check]
+    phase = metrics["phases"].get(PROOF_PHASE)
+    if phase:  # included in the model's totals above
+        for name in ("seconds", "compute_units", "usd", "card_peak_allocated_bytes, torch"):
+            out[f"32-bit proof reading, {name}"] = phase[name]
     for condition, block in metrics["by condition"].items():
         for label, figures in block[PER_DECISION].items():
             out[f"Condition {condition}, seconds per play, {label}"] = figures["seconds"]
