@@ -553,66 +553,23 @@ def add_lora(model, seed, method):
     return peft_model, facts
 
 
-# The reading check's limits, in logits (request 228, 14 December 2026), named apart. The scores read
-# at the kept positions must match the scores computed at every position within the first. One
-# decision read in a batch must match it read alone within the second: in bfloat16, scores between
-# 32 and 64 move in steps of 0.25, and batch 4's trial stopped at 0.75 on Qwen3.5-0.8B. The trial's
-# float32 proof reading holds the batch against alone to the third, so a real padding fault, worth
-# several logits, still stops the run. float32 rounds 65,536 times finer than bfloat16, so the 0.25
-# that batch 3's 4B model showed in bfloat16 would be about 0.000004 in float32.
-KEPT_POSITIONS_TOLERANCE = 0.5
-BATCH_ALONE_TOLERANCE = 1.0
-FLOAT32_TOLERANCE = 0.01
-# The proof reading loads the model in float32, 18.64 GB of the L4's 24.15 GB. It runs only if the
-# card has this much free beyond the weights; otherwise the trial records why and goes on.
+# The reading checks use layer_record's code and limits, the same as batch 4's (pull request 7): the
+# bfloat16 checks are lr.check_letter_reading, held to lr.KEPT_AGAINST_EVERYWHERE_LIMIT (0.5 logits)
+# and lr.BATCH_AGAINST_ALONE_LIMIT (1.0); the trial's float32 proof is lr.proof_reading, which holds
+# both comparisons to lr.PROOF_LIMIT (0.01).
+# The proof loads the model in float32, 18.64 GB of the L4's 24.15 GB. It loads only if the card has
+# the weights plus FLOAT32_MARGIN_BYTES free. Its read at every position then holds the 8 decisions'
+# scores for every word piece of the vocabulary, 4 bytes each: with Qwen3.5's 248,320 word pieces,
+# about 2.4 GB at 300 word pieces per prompt and 3.2 GB at 400. It reads only if, after loading, the
+# card has those bytes plus READ_MARGIN_BYTES free. Otherwise the trial records why and goes on.
 FLOAT32_MARGIN_BYTES = 3e9
+READ_MARGIN_BYTES = 1e9
+# The start of lr.proof_reading's message when a difference passes its limit.
+PROOF_FAILED = "32-bit proof reading failed"
 
 
 class ReadingMismatch(RuntimeError):
-    """A reading check found two readings of the same scores further apart than its limit."""
-
-
-def check_reading(model, batch_ids, pad_id, letter_ids, *, bfloat16=True, kept_limit=KEPT_POSITIONS_TOLERANCE,
-                  alone_limit=BATCH_ALONE_TOLERANCE):
-    """Two checks on one batch, as the largest differences in logits: the scores at the kept
-    positions against the scores computed everywhere, and each decision read in the batch against
-    the same decision read alone. kept_limit None skips the first (the float32 proof skips it: the
-    scores at every position would take 2.9 GB in float32). bfloat16=False reads in the model's own
-    numbers. Stops (ReadingMismatch) when a difference passes its limit."""
-    import contextlib
-
-    import torch
-
-    device = ob._device(model)
-    numbers = ob._bfloat16(device) if bfloat16 else contextlib.nullcontext()
-    limits = {"kept positions against every position": kept_limit, "in a batch against alone": alone_limit}
-    with torch.no_grad(), numbers:
-        kept, _ = ob.read_last(model, batch_ids, pad_id, letter_ids)
-        everywhere = None if kept_limit is None else ob.read_last(model, batch_ids, pad_id, letter_ids, every_position=True)[0]
-        alone = torch.cat([ob.read_last(model, [ids], pad_id, letter_ids)[0] for ids in batch_ids])
-    result = {
-        "plays": len(batch_ids),
-        "numbers": "bfloat16 autocast" if bfloat16 else "the model's own (float32 for the proof)",
-        "kept positions against every position": None if everywhere is None else float((kept - everywhere).abs().max()),
-        "in a batch against alone": float((kept - alone).abs().max()),
-        "limits": {check: limit for check, limit in limits.items() if limit is not None},
-    }
-    for check, limit in result["limits"].items():
-        if not result[check] <= limit:  # a NaN fails too
-            raise ReadingMismatch(f"reading check failed: {check} differ by {result[check]} logits, limit {limit}")
-    return result
-
-
-def load_model_float32(model_dir):
-    """The model in float32, for the trial's proof reading only."""
-    import torch
-    import transformers
-
-    config = transformers.AutoConfig.from_pretrained(model_dir)
-    model = getattr(transformers, config.architectures[0]).from_pretrained(model_dir, dtype=torch.float32,
-                                                                          device_map={"": 0})
-    model.config.use_cache = False
-    return model
+    """The float32 proof found two readings of the same scores further apart than its limit."""
 
 
 def float32_need_bytes(model_dir):
@@ -621,10 +578,14 @@ def float32_need_bytes(model_dir):
 
 
 def float32_proof(model_dir, batch_ids, pad_id, letter_ids, *, margin=FLOAT32_MARGIN_BYTES, load=None, free=None):
-    """The trial's float32 proof reading: the same decisions read in float32, in the batch and alone,
-    which must match within FLOAT32_TOLERANCE. It runs only if the card has the weights plus margin
-    free; TF32 is off while it reads, so the sums keep float32's precision. A mismatch stops the run
-    (ReadingMismatch); a card too full to try returns a record that says so."""
+    """The trial's float32 proof reading: lr.load_float32 loads the model with every weight in
+    float32, and lr.proof_reading reads the same decisions at the kept positions, at every position
+    and alone, with no bfloat16 and no TF32. It loads only if the card has the weights plus margin
+    free, and reads only if the card then has room for the scores at every position (a batch as
+    wide as its longest prompt, times the output layer's rows, 4 bytes each) plus READ_MARGIN_BYTES.
+    A difference past lr.PROOF_LIMIT stops the run (ReadingMismatch); a card too full returns a
+    record that says so. load(model_dir) returns the model and its tokenizer, as lr.load_float32
+    does; free() returns the card's free and total bytes, as torch.cuda.mem_get_info does."""
     import torch
 
     need = float32_need_bytes(model_dir)
@@ -634,17 +595,26 @@ def float32_proof(model_dir, batch_ids, pad_id, letter_ids, *, margin=FLOAT32_MA
     if free_bytes < need + margin:
         record["reason"] = "the card lacks the float32 weights plus the margin; the proof reading did not run"
         return record
-    matmul, cudnn = torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32
-    torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
+    model, _ = (load or lr.load_float32)(model_dir)
     try:
-        model = (load or load_model_float32)(model_dir)
-        record["comparison"] = check_reading(model, batch_ids, pad_id, letter_ids, bfloat16=False, kept_limit=None,
-                                             alone_limit=FLOAT32_TOLERANCE)
-        record["ran"] = True
-        record["card peak allocated bytes, torch"] = torch.cuda.max_memory_allocated() if torch.cuda.is_available() else None
-        del model
+        rows = model.get_output_embeddings().weight.shape[0]
+        scores_bytes = len(batch_ids) * max(len(ids) for ids in batch_ids) * rows * 4
+        free_after = (free or torch.cuda.mem_get_info)()[0]
+        record |= {"scores at every position, bytes": scores_bytes, "card free bytes after loading": free_after,
+                   "read margin asked, bytes": READ_MARGIN_BYTES}
+        if free_after < scores_bytes + READ_MARGIN_BYTES:
+            record["reason"] = ("the card lacks room for the scores at every position plus the read margin; "
+                                "the proof reading did not run")
+            return record
+        record["comparison"] = lr.proof_reading(model, batch_ids, pad_id, letter_ids)
+    except RuntimeError as error:
+        if str(error).startswith(PROOF_FAILED):
+            raise ReadingMismatch(str(error)) from error
+        raise
     finally:
-        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = matmul, cudnn
+        del model
+    record["ran"] = True
+    record["card peak allocated bytes, torch"] = torch.cuda.max_memory_allocated() if torch.cuda.is_available() else None
     return record
 
 
@@ -711,8 +681,9 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
 
     guard() runs before every group's forward pass and may stop the run (the cost cap). Each group
     is one call, with its seconds, word pieces, card energy and memory. longest, if given, is one
-    more group ({"ids", "allowed", "gold", "keys"}: the widest prompts) trained after the planned
-    steps, so the card's peak includes the optimizer's state; the trial uses it to measure the peak.
+    more group ({"ids", "allowed", "gold", "keys"}: the widest prompts) put through a training step
+    after the planned steps, at a learning rate of 0, so the card's peak includes the optimizer's
+    state and the adapters do not change; the trial uses it to measure the peak.
 
     record ({"log", "seconds", "calls"}) fills as training goes, so a run that runs out of memory
     keeps what it measured. Returns it: the log in the trainer's format, each step's seconds and
@@ -760,10 +731,14 @@ def train_letters(model, ids, allowed, gold, letter_ids, pad_id, keys, *, seed, 
         seconds[number] = time.time() - began
         log.append({"step": number, "epoch": step["epoch"], "loss": total, "learning_rate": rate, "grad_norm": float(grad_norm)})
     if longest is not None:
+        # The optimizer steps with a learning rate of 0: the card's peak is the same, and the
+        # adapters stay as the planned steps left them, so the trial's scores follow those steps.
         optimizer.zero_grad(set_to_none=True)
         one_group(longest["ids"], longest["allowed"], longest["gold"], longest["keys"], len(longest["ids"]),
                   "longest prompts", len(plan) + 1)
         torch.nn.utils.clip_grad_norm_(params, max_grad_norm)
+        for group in optimizer.param_groups:
+            group["lr"] = 0.0
         optimizer.step()
     optimizer.zero_grad(set_to_none=True)
     model.eval()

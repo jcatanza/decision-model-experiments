@@ -50,7 +50,7 @@ swap = b2.swap
 
 WHAT_IT_DOES = {
     "trial": (
-        "The trial first reads 8 validation decisions in float32, in a batch and alone, as a proof "
+        "The trial first reads 8 validation decisions in float32, in a batch, at every position and alone, as a proof "
         "that the reading has no padding fault. Head only then records 250 rows (the 200 trial "
         "training rows and the first 50 validation rows) and scores the 50 with the untrained letter "
         "design. Each LoRA method trains 10 steps with seed 3407 on the trial rows, plus one step on "
@@ -94,7 +94,7 @@ Claude has already put the rows file in Google Drive, in `MyDrive/decision-model
 
 It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. A failure stops the notebook; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After a failure the notebook writes `finished.json` and then releases the runtime. After a good run, the last cell releases it.
 
-The batch's cap is 40 compute units. Before every phase and every forward pass, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches 40, it stops, writes `finished.json` with "failed" and releases the runtime.
+The batch's cap is 40 compute units. Before every phase, and every forward pass of training, recording and scoring, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches 40, it stops, writes `finished.json` with "failed" and releases the runtime.
 
 The notebook checks the rows file's SHA-256 fingerprint and installs pinned versions. It refuses any model file that is Python code, checks every model file against batch 3's pins, and records every file's SHA-256. It stops at the first difference. It never reads PokerBench's evaluation split.
 
@@ -104,7 +104,7 @@ _OLD_RUN_SETTINGS = bn.SETTINGS[bn.SETTINGS.index('MODEL_DIR = "/content/model"'
 NEW_RUN_SETTINGS = f"""MODEL_DIR = "/content/model"
 
 # Batch 5's settings (the plan of 14 December 2026, and requests 223 and 228). The methods, seeds,
-# draw, letters and reading limits are in poker_build.py.
+# draw and letters are in poker_build.py; the reading limits are batch 4's, in layer_record.py.
 MAX_SEQ_LENGTH = 2048  # a check: no prompt may be longer
 # Rows per forward pass while training: 8, or 4 if the trial finds 8 too big for the card. The
 # builder sets it; each step adds up groups to {pb.ROWS_PER_STEP} rows before one update.
@@ -305,7 +305,7 @@ print(json.dumps({"rows by part and phase": COUNTS, "rows this run trains on": l
 
 def within_cap():
     \"\"\"Stop the run once the batch has reached its cap in compute units; run before every phase and
-    every forward pass.\"\"\"
+    every forward pass of training, recording and scoring.\"\"\"
     return pb.check_cap(START, CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP)
 
 
@@ -446,9 +446,9 @@ DATA_COMMON = {
     "prompt word pieces": PROMPTS,
     "letter word pieces": dict(zip(pb.LETTERS, LETTER_IDS)),
     "reading-check limits, logits": {
-        "kept positions against every position": pb.KEPT_POSITIONS_TOLERANCE,
-        "in a batch against alone": pb.BATCH_ALONE_TOLERANCE,
-        "float32 proof, in a batch against alone": pb.FLOAT32_TOLERANCE,
+        lr.KEPT: lr.KEPT_AGAINST_EVERYWHERE_LIMIT,
+        lr.BATCH: lr.BATCH_AGAINST_ALONE_LIMIT,
+        "float32 proof, each comparison": lr.PROOF_LIMIT,
     },
     "prompt, first validation row": ob.prompt_text(TOKENIZER, EXAMPLES["validation"][0]),
 }
@@ -479,7 +479,7 @@ def head_only(run, run_dir, phase, calls, data, out):
     data["layers by kind"] = ob.layer_census(model)
     with phase("reading_check"):
         data["reading check"] = {
-            "letter scores": pb.check_reading(model, CHECK_IDS, PAD_ID, LETTER_IDS),
+            "letter scores": lr.check_letter_reading(model, CHECK_IDS, PAD_ID, LETTER_IDS),
             "hidden numbers": lr.check_layers(model, CHECK_IDS, PAD_ID, LETTER_IDS, LAYERS),
         }
     record_ids, record_keys = IDS["train"] + IDS["validation"], KEYS["train"] + KEYS["validation"]
@@ -498,7 +498,8 @@ def head_only(run, run_dir, phase, calls, data, out):
     out["numbers"] = (record_keys, record_parts, [len(ids) for ids in record_ids], numbers)
     del numbers
     with phase("save_numbers"):
-        data["numbers"] = pb.save_numbers(run_dir / "numbers", *out.pop("numbers"), rows_sha256=ROWS_SHA256)["files"]
+        data["numbers"] = pb.save_numbers(run_dir / "numbers", *out["numbers"], rows_sha256=ROWS_SHA256)["files"]
+        del out["numbers"]  # only once saved, so save_what_exists tries a failed save again
     with phase("scoring"):
         scores, scored = pb.score_calls(model, IDS["validation"], KEYS["validation"], PAD_ID, LETTER_IDS,
                                         warmup=WARMUP_CALLS, counter=ENERGY["counter"], run=run, memory=card_memory,
@@ -560,17 +561,18 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
     # In the trial, a second attempt goes on from the first one's adapters, so the scores follow
     # every attempt's steps; the trial's scores check the pipeline, they are not results.
     data["training"]["steps before scoring, every attempt"] = sum(a["losses"]["steps"] for a in attempts)
+    if not TRIAL:
+        # Saved before the reading check and the scoring, so a stop in either keeps the training.
+        with phase("save_adapters"):
+            model.save_pretrained(str(run_dir / "model"))  # the LoRA adapters only
     with phase("reading_check_after_training"):
-        data["reading check, after training"] = pb.check_reading(model, CHECK_IDS, PAD_ID, LETTER_IDS)
+        data["reading check, after training"] = lr.check_letter_reading(model, CHECK_IDS, PAD_ID, LETTER_IDS)
     with phase("scoring"):
         scores, scored = pb.score_calls(model, IDS["validation"], KEYS["validation"], PAD_ID, LETTER_IDS,
                                         warmup=WARMUP_CALLS, counter=ENERGY["counter"], run=run, memory=card_memory,
                                         guard=within_cap)
     calls += scored
     out["predictions"] = predictions_of(scores, scored)
-    if not TRIAL:
-        with phase("save_adapters"):
-            model.save_pretrained(str(run_dir / "model"))  # the LoRA adapters only
     del model
 
 
@@ -650,11 +652,13 @@ def one_run(method, seed):
 
 print("runs:", [pb.run_name(method, seed) for method, seed in RUNS])""".replace("__DOWNLOAD_FUNCTION__", _DOWNLOAD_FUNCTION)
 
-PROOF = """# The float32 proof reading (request 228): the reading checks' 8 decisions read in float32, in the
-# batch and alone, must match within pb.FLOAT32_TOLERANCE logits, so a real padding fault stops the
-# run. It runs first, on an empty card, and only with 3 GB free beyond the 18.64 GB of float32 weights.
-# A mismatch stops the run; a card too full, or any other failure to read, is recorded and the
-# trial goes on, since the bfloat16 checks still run before every method's scores.
+PROOF = """# The float32 proof reading (request 228), batch 4's lr.proof_reading: the reading checks' 8
+# decisions read in float32 at the kept positions, at every position and alone; both comparisons
+# must match within lr.PROOF_LIMIT logits, so a real padding fault stops the run. It runs first, on an
+# empty card. It loads only with 3 GB free beyond the 18.64 GB of float32 weights, and reads only if
+# the card then holds the scores at every position plus 1 GB. A mismatch stops the run; a card too
+# full, or any other failure to read, is recorded and the trial goes on, since the bfloat16 checks
+# still run before every method's scores.
 fresh_card()
 with measured(BATCH_PHASES, "float32_proof", "setup", Path(OUT_DIR), BATCH_NOT_RECORDED, BATCH_CODECARBON):
     try:
