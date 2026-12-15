@@ -14,7 +14,9 @@ by fit_frozen_heads.py:
         --rows-a runs/batch2/rows_2025_condA.jsonl --rows-b runs/batch2/rows_2025_condB.jsonl --out <folder>
 
 It runs no model. It writes full_check.json and prints a summary. --batch3-features needs torch
-and fits four heads; without it, nothing is fitted and torch is not needed.
+and fits four heads; without it, nothing is fitted and torch is not needed. Before anything else,
+check_fits checks that each fit names the runs given and holds their rows files and decision costs.
+It exits with status 1 when any check in failures fails.
 
 1. The run's checks, with batch4_trial_check.py's own functions: the reading limits, each model's
    largest letter score, the energy counter, the power trace, the plays and calls recorded, the
@@ -39,6 +41,7 @@ and fits four heads; without it, nothing is fitted and torch is not needed.
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -54,6 +57,10 @@ from decision_model import run_report as rr  # noqa: E402
 from decision_model import scorer as sc  # noqa: E402
 
 REFERENCE_MODEL = "4B"  # batch 3's model: the other sizes are compared with it
+# Two fits of the same numbers must give each head this close a cross-check loss, relative. The
+# fitter sums the loss in float32, whose steps are about 1e-7 relative, so another thread count or
+# machine can move its last digits; a different fit moves it far more.
+LOSS_TOLERANCE = 1e-5
 JOULES_PER_WH = 3600.0
 
 
@@ -118,7 +125,7 @@ def run_checks(run_dir, trial, rows_by_condition):
         check = tc.reading_checks(metrics)
         largest = check["letter scores"]["largest letter score"]
         check["bfloat16 step at the largest letter score"] = tc.bfloat16_step(largest)
-        check["passes 64"] = largest > 64
+        check["passes 64"] = tc.passes_64(largest)
         check["every limit held"] = limits_held(check)
         check["32-bit proof reading in this run"] = lr.PROOF_RECORD in check
         checks[key] = check
@@ -133,7 +140,7 @@ def run_checks(run_dir, trial, rows_by_condition):
             for name, c in model["conditions"].items()
         )
     phases = tc.phase_table(metrics_by_model, batch)
-    central = trial["prediction"]["cases"]
+    cases = trial["prediction"]["cases"]  # low, central and high
     wall = batch["seconds"]["wall, settings cell to the last model"]
     return {
         "run": run_dir.name,
@@ -151,7 +158,7 @@ def run_checks(run_dir, trial, rows_by_condition):
         "trial's prediction, clocked": {
             case: {"minutes": p["minutes, clocked"], "compute units": p["compute units, clocked"],
                    "compute units, billed": p["compute units, billed"]}
-            for case, p in central.items()
+            for case, p in cases.items()
         },
         "card Wh, whole run": batch["card_energy"],
         "per model": batch["models"],
@@ -228,21 +235,57 @@ def per_play_of(predictions, rows, plays):
 UNTRAINED_ALONE = "untrained letter design, points given up, held-out-alone run"
 
 
-def check_fits(grouped_dir, alone_dir, run_dir, heldout_dir):
-    """Each fit's comparison must name the runs given: the groups-of-8 fit scored on the full run's
-    own held-out numbers, and the one-at-a-time fit trained on the full run and scored on the
-    held-out-alone run. A fit written before the fitter recorded its runs names none; it passes
-    only for the groups-of-8 fit, whose heads must then hold no other run's numbers."""
+def costs_match(comparison, run_dir):
+    """True when every decision cost the fit recorded equals the run's own record. The fitter
+    copies them from the run its heads scored on (fit_frozen_heads.run_costs), and each run's
+    timings are its own, so this reads the run's content and not its folder's name. None when
+    the fit recorded no costs."""
+    recorded = comparison.get("cost against quality")
+    if not recorded:
+        return None
+    costs = ff.run_costs(run_dir)  # every model and condition with a metrics.json; the fit keeps its chosen ones
+    return all(
+        label in costs
+        and json.dumps({k: v for k, v in block.items() if k != "points given up, best layer"}, sort_keys=True)
+        == json.dumps(costs[label], sort_keys=True)
+        for label, block in recorded.items()
+    )
+
+
+def check_fits(grouped_dir, run_dir, rows_sha256, alone_dir=None, heldout_dir=None):
+    """Each fit must come from the runs and rows files given, by content as well as by name.
+
+    By name: the groups-of-8 fit (--heads) must score on the full run's own held-out numbers, and
+    the one-at-a-time fit (--heads-alone) must train on the full run and score on the held-out-alone
+    run. A fit written before the fitter recorded its runs names none; it passes only as the
+    groups-of-8 fit, whose heads must then hold no other run's numbers. By content: each fit must
+    record the rows files given, and the decision costs of the run its heads scored on (costs_match).
+    The one-at-a-time fit's training numbers are tied to the full run through the groups-of-8 fit:
+    every head's strength and cross-check loss must agree in the two fits (same_fit). A disagreement
+    is recorded in full_check.json, and failures then makes main exit with status 1."""
     grouped = tc.read_json(Path(grouped_dir) / "comparison.json")
-    alone = tc.read_json(Path(alone_dir) / "comparison.json")
-    run, held = Path(run_dir).name, Path(heldout_dir).name
+    run = Path(run_dir).name
     problems = []
     if grouped.get("held-out numbers from", run) != run or any(h.get("held-out numbers from") for h in grouped["heads"]):
         problems.append(f"--heads holds a fit that did not score on {run}'s own held-out numbers")
-    if alone.get("training numbers from") != run:
-        problems.append(f"--heads-alone holds a fit that did not train on {run}")
-    if alone.get("held-out numbers from") != held or any(h.get("held-out numbers from") != held for h in alone["heads"]):
-        problems.append(f"--heads-alone holds a fit that did not score on {held}")
+    fits = [("--heads", grouped, run_dir)]
+    if alone_dir is not None:
+        alone = tc.read_json(Path(alone_dir) / "comparison.json")
+        held = Path(heldout_dir).name
+        if alone.get("training numbers from") != run:
+            problems.append(f"--heads-alone holds a fit that did not train on {run}")
+        if alone.get("held-out numbers from") != held or any(h.get("held-out numbers from") != held for h in alone["heads"]):
+            problems.append(f"--heads-alone holds a fit that did not score on {held}")
+        fits.append(("--heads-alone", alone, heldout_dir))
+        if {h["head"] for h in grouped["heads"]} != {h["head"] for h in alone["heads"]}:
+            problems.append("--heads and --heads-alone hold different heads")
+    for option, fit, scored in fits:
+        if fit.get("rows files SHA-256") != rows_sha256:
+            problems.append(f"{option} holds a fit of other rows files")
+        match = costs_match(fit, scored)
+        if not match:
+            problems.append(f"{option} holds a fit whose decision costs " + (
+                "are not recorded" if match is None else f"differ from {Path(scored).name}'s"))
     if problems:
         raise ValueError("; ".join(problems))
 
@@ -304,11 +347,19 @@ def head_numbers(heads_dir, rows_by_condition, plays, batch3_frozen):
     }
 
 
+def same_fit(head, other):
+    """True when two fits of the same numbers gave a head the same strength and the same
+    cross-check loss up to LOSS_TOLERANCE: another thread count or machine can move its last digits."""
+    return head["strength"] == other["strength"] and math.isclose(
+        head["cross-check loss"], other["cross-check loss"], rel_tol=LOSS_TOLERANCE)
+
+
 def reading_against_reading(grouped_dir, alone_dir, rows_by_condition, plays):
     """The same heads scored on the held-out plays read in groups of 8 (grouped_dir) and read one
     at a time (alone_dir). Both fits train on the full run's numbers, so each head's strength and
     cross-check loss must agree, and so must each model and condition's chosen layer. For each
-    chosen head of the one-at-a-time fit: one at a time minus groups of 8, play by play."""
+    chosen head of the one-at-a-time fit: one at a time minus groups of 8, play by play. A head
+    whose fits differ (same_fit) is listed; failures then stops the command."""
     grouped = tc.read_json(Path(grouped_dir) / "comparison.json")
     alone = tc.read_json(Path(alone_dir) / "comparison.json")
     by_name = {head["head"]: head for head in grouped["heads"]}
@@ -317,7 +368,7 @@ def reading_against_reading(grouped_dir, alone_dir, rows_by_condition, plays):
     heads, differ = [], []
     for head in alone["heads"]:
         other = by_name[head["head"]]
-        if (head["strength"], head["cross-check loss"]) != (other["strength"], other["cross-check loss"]):
+        if not same_fit(head, other):
             differ.append(head["head"])
         heads.append({
             "head": head["head"], "model": head["model"], "condition": head["condition"], "layer": head["layer"],
@@ -439,6 +490,8 @@ def decision_costs(run_dir, batch3_metrics, heldout_dir=None):
             entry = {}
             for mode, part in (("batches of 8", "recording, batches of 8"), ("one at a time", "latency timing, one play at a time")):
                 record = block.get(part, {})
+                # per_decision_block leaves out a mode that made no calls; one that made calls must be there
+                figures = block[lr.PER_DECISION][mode] if record.get("calls") else block[lr.PER_DECISION].get(mode, {})
                 entry[mode] = {
                     "decisions": record.get("plays"),
                     "calls": record.get("calls"),
@@ -446,8 +499,8 @@ def decision_costs(run_dir, batch3_metrics, heldout_dir=None):
                     "seconds per call": record.get("seconds per call, mean"),
                     "card_j, counter": record.get("card_j per play, counter"),
                     "card_j, power trace": record.get("card_j per play, power trace"),
-                    "usd": block[lr.PER_DECISION][mode]["usd"],
-                    "input tokens": block[lr.PER_DECISION][mode]["input tokens"],
+                    "usd": figures.get("usd"),
+                    "input tokens": figures.get("input tokens"),
                 }
             one = entry["one at a time"]
             one["seconds against batch 3's"] = tc._ratio(one["seconds"], reference["one at a time"]["seconds"])
@@ -503,6 +556,56 @@ def alone_costs(heldout_dir, key, condition, reference):
 # ---------------------------------------------------------------------------- the command
 
 
+RUN_RECORDS = ("finished.json", "batch_metrics.json", "versions.json", "power_trace.csv")
+MODEL_RECORDS = ("finished.json", "metrics.json", "calls.jsonl")
+
+
+def missing_records(run_dir):
+    """The record files the checks read that a run lacks, by name: the run's own (RUN_RECORDS) and
+    each model's (MODEL_RECORDS). A model stopped mid-run, by an error or the cost cap, never writes
+    its own; a run that failed while gathering its metrics lacks batch_metrics.json."""
+    run_dir = Path(run_dir)
+    names = list(RUN_RECORDS) + [f"{lr.model_folder(key)}/{name}" for key in lr.MODEL_ORDER for name in MODEL_RECORDS]
+    return [f"{run_dir.name}/{name}" for name in names if not (run_dir / name).is_file()]
+
+
+def failures(result):
+    """The checks that failed, each named; any one makes main exit with status 1. A run must have
+    finished "ok", with each model's own finished.json "ok", and held every reading limit. Each
+    model of the full run must make every expected call and record every play; the held-out-alone
+    run must read each held-out play once, alone. The two fits must agree on every head's strength
+    and cross-check loss, and on each model and condition's chosen layer."""
+    failed = []
+    for name, run, recorded in (("the full run", result["run"], "every play recorded"),
+                                ("the held-out-alone run", result.get("held-out-alone run"), None)):
+        if run is None:
+            continue
+        if run["finished"].get("status") != "ok":
+            failed.append(f"{name}: finished with status {run['finished'].get('status')!r}")
+        failed += [f"{name}, {key}: finished with status {model['finished.json']!r}"
+                   for key, model in run["records"]["models"].items() if model["finished.json"] != "ok"]
+        if not run["every limit held"]:
+            failed.append(f"{name}: every limit held")
+        if recorded is not None:
+            for key, model in run["records"]["models"].items():
+                if model["calls"] != model["calls expected"]:
+                    failed.append(f"{name}, {key}: {model['calls']} calls of {model['calls expected']} expected")
+                if not model[recorded]:
+                    failed.append(f"{name}, {key}: {recorded}")
+        else:
+            failed += [f"{name}: {check}" for check in ("every call read one play", "every held-out play recorded") if not run[check]]
+    against = result.get("one at a time against groups of 8")
+    if against is not None:
+        differ = against["heads whose strength or cross-check loss differs"]
+        if differ:
+            failed.append(f"the two fits: strength or cross-check loss differs for {', '.join(differ)}")
+        moved = [label for label, chosen in against["chosen heads, one at a time minus groups of 8"].items()
+                 if not chosen["same layer chosen in both fits"]]
+        if moved:
+            failed.append(f"the two fits: another layer chosen for {', '.join(moved)}")
+    return failed
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--run", required=True, help="the full run's folder, copied from Google Drive")
@@ -525,11 +628,15 @@ def main(argv=None):
         ap.error("pass --billed-units and --spent-before together, or neither")
     if (args.heldout_run is None) != (args.heads_alone is None):
         ap.error("pass --heldout-run and --heads-alone together, or neither")
-    if args.heldout_run is not None:
-        try:
-            check_fits(args.heads, args.heads_alone, args.run, args.heldout_run)
-        except ValueError as error:
-            ap.error(str(error))
+    missing = missing_records(args.run) + (missing_records(args.heldout_run) if args.heldout_run else [])
+    if missing:
+        print("STOP: these checks failed: an unfinished run, without " + ", ".join(missing))
+        return 1
+    rows_sha256 = {"A": sc.sha256_of(args.rows_a), "B": sc.sha256_of(args.rows_b)}
+    try:
+        check_fits(args.heads, args.run, rows_sha256, args.heads_alone, args.heldout_run)
+    except (ValueError, KeyError, TypeError, AttributeError, OSError) as error:  # also a malformed fit or run record
+        ap.error(f"checking --heads and --heads-alone against the runs failed: {type(error).__name__}: {error}")
 
     rows = {"A": dr.read_rows(args.rows_a), "B": dr.read_rows(args.rows_b)}
     published, components, pbp, _ = dr.load_inputs(args.data)
@@ -546,7 +653,7 @@ def main(argv=None):
             reading_mode_check(args.run, args.batch3_features, rows["B"], table, args.heldout_run)
             if args.batch3_features else None
         ),
-        "rows files SHA-256": {"A": sc.sha256_of(args.rows_a), "B": sc.sha256_of(args.rows_b)},
+        "rows files SHA-256": rows_sha256,
         "batch 3's frozen predictions SHA-256": sc.sha256_of(args.batch3_frozen),
     }
     if args.heldout_run is not None:
@@ -582,11 +689,7 @@ def main(argv=None):
         for name, entry in mode["points given up, by the numbers each head trains and scores on"].items():
             print(f"4B, Condition B, layer 32, {name}: {entry['points given up']:.4f} points per play")
     print("wrote", out / "full_check.json")
-    failed = [] if result["run"]["every limit held"] else ["the full run: every limit held"]
-    if args.heldout_run is not None:
-        alone = result["held-out-alone run"]
-        failed += [f"the held-out-alone run: {name}" for name in
-                   ("every limit held", "every call read one play", "every held-out play recorded") if not alone[name]]
+    failed = failures(result)
     if failed:
         print("STOP: these checks failed: " + "; ".join(failed))
         return 1

@@ -3,7 +3,9 @@
     uvx --offline --with pandas --with numpy --with matplotlib --with torch python -I -m unittest discover -s tests
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 import tempfile
@@ -153,8 +155,8 @@ class TestDecisionCosts(unittest.TestCase):
             "recording, batches of 8": {"plays": 16, "calls": 2, "seconds per play": 0.04, "seconds per call, mean": 0.32,
                                         "card_j per play, counter": None, "card_j per play, power trace": None},
             "latency timing, one play at a time": {"calls": 0},  # no timed call ran
-            lr.PER_DECISION: {"batches of 8": {"usd": 1e-6, "input tokens": 150.0},
-                              "one at a time": {"usd": None, "input tokens": None}},
+            # per_decision_block leaves out a mode with no calls
+            lr.PER_DECISION: {"batches of 8": {"usd": 1e-6, "input tokens": 150.0}},
         }
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -167,6 +169,7 @@ class TestDecisionCosts(unittest.TestCase):
             out = fc.decision_costs(folder, folder / "batch3.json")
         entry = out["models"]["4B, Condition B"]
         self.assertIsNone(entry["one at a time"]["seconds against batch 3's"])
+        self.assertIsNone(entry["one at a time"]["usd"])
         self.assertIsNone(entry["batches of 8"]["card energy against batch 3's, power trace, whole phase"])
         self.assertAlmostEqual(entry["batches of 8"]["seconds against batch 3's, whole phase"], 0.7 / 16 / 0.08)
 
@@ -276,25 +279,85 @@ class TestHeldOutAloneRun(unittest.TestCase):
             self.assertEqual(fc.alone_costs(folder, "4B", "B", {"seconds": 0.4, "card_j, power trace": 18.0}),
                              {"read one at a time": False})
 
-    def test_the_fits_must_name_the_runs_given(self):
-        def write(folder, top, heads):
-            Path(folder).mkdir()
-            (Path(folder) / "comparison.json").write_text(json.dumps({**top, "heads": heads}))
+    def write_fit(self, folder, top, heads, costs=None):
+        """A made-up comparison.json: the given top-level entries, heads (named "h" unless named), the
+        rows files' SHA-256 and the decision costs of the made-up run (make_folder's), unless costs
+        says otherwise."""
+        cost = {lr.ONE_AT_A_TIME: {"usd": 2e-6, "input tokens": 150.0}} if costs is None else costs
+        Path(folder).mkdir()
+        (Path(folder) / "comparison.json").write_text(json.dumps({
+            "rows files SHA-256": {"A": "a" * 64, "B": "b" * 64},
+            "cost against quality": {f"{key}, Condition {c}": {"points given up, best layer": 0.2, **cost}
+                                     for key in lr.MODEL_ORDER for c in lr.CONDITIONS},
+            **top, "heads": [{"head": "h", **head} for head in heads]}))
 
+    def test_the_fits_must_name_the_runs_given(self):
+        rows_sha256 = {"A": "a" * 64, "B": "b" * 64}
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             run, held = folder / "full_run", folder / "alone_run"
-            write(folder / "old", {}, [{"head": "h"}])  # written before the fitter named its runs
-            write(folder / "grouped", {"held-out numbers from": "full_run"}, [{"held-out numbers from": None}])
-            write(folder / "alone", {"held-out numbers from": "alone_run", "training numbers from": "full_run"},
-                  [{"held-out numbers from": "alone_run"}])
-            write(folder / "trial", {"held-out numbers from": "trial_run"}, [{"held-out numbers from": None}])
+            for made in (run, held):
+                made.mkdir()
+                self.make_folder(made)
+            self.write_fit(folder / "old", {}, [{"head": "h"}])  # written before the fitter named its runs
+            self.write_fit(folder / "grouped", {"held-out numbers from": "full_run"}, [{"held-out numbers from": None}])
+            self.write_fit(folder / "alone", {"held-out numbers from": "alone_run", "training numbers from": "full_run"},
+                           [{"held-out numbers from": "alone_run"}])
+            self.write_fit(folder / "trial", {"held-out numbers from": "trial_run"}, [{"held-out numbers from": None}])
             for grouped in ("old", "grouped"):
-                fc.check_fits(folder / grouped, folder / "alone", run, held)
+                fc.check_fits(folder / grouped, run, rows_sha256, folder / "alone", held)
+                fc.check_fits(folder / grouped, run, rows_sha256)  # without the held-out-alone run, --heads is still checked
             for grouped, alone, message in (("alone", "alone", "--heads holds"), ("trial", "alone", "--heads holds"),
                                             ("grouped", "grouped", "--heads-alone holds"), ("grouped", "old", "did not train")):
                 with self.subTest(grouped=grouped, alone=alone), self.assertRaisesRegex(ValueError, message):
-                    fc.check_fits(folder / grouped, folder / alone, run, held)
+                    fc.check_fits(folder / grouped, run, rows_sha256, folder / alone, held)
+            with self.assertRaisesRegex(ValueError, "--heads holds"):
+                fc.check_fits(folder / "trial", run, rows_sha256)
+
+    def test_the_fits_must_hold_the_runs_content_and_rows_files(self):
+        rows_sha256 = {"A": "a" * 64, "B": "b" * 64}
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            run, held = folder / "full_run", folder / "alone_run"
+            for made in (run, held):
+                made.mkdir()
+                self.make_folder(made)
+            named = {"held-out numbers from": "full_run"}
+            self.write_fit(folder / "grouped", named, [{"held-out numbers from": None}])
+            # Another run's costs under the right folder name: the names pass, the content does not.
+            self.write_fit(folder / "copied", named, [{"held-out numbers from": None}],
+                           costs={lr.ONE_AT_A_TIME: {"usd": 3e-6, "input tokens": 150.0}})
+            (folder / "bare").mkdir()  # a fit that recorded no decision costs
+            (folder / "bare" / "comparison.json").write_text(json.dumps({**named, "rows files SHA-256": rows_sha256,
+                                                                         "heads": [{"held-out numbers from": None}]}))
+            fc.check_fits(folder / "grouped", run, rows_sha256)
+            with self.assertRaisesRegex(ValueError, "differ from full_run's"):
+                fc.check_fits(folder / "copied", run, rows_sha256)
+            with self.assertRaisesRegex(ValueError, "are not recorded"):
+                fc.check_fits(folder / "bare", run, rows_sha256)
+            with self.assertRaisesRegex(ValueError, "other rows files"):
+                fc.check_fits(folder / "grouped", run, {"A": "a" * 64, "B": "c" * 64})
+            # A fit keeps the costs of its chosen models only; the run may hold more.
+            path = folder / "grouped" / "comparison.json"
+            fit = json.loads(path.read_text())
+            fit["cost against quality"] = {k: v for k, v in fit["cost against quality"].items() if k.startswith("4B")}
+            path.write_text(json.dumps(fit))
+            fc.check_fits(folder / "grouped", run, rows_sha256)
+
+    def test_the_two_fits_must_hold_the_same_heads(self):
+        rows_sha256 = {"A": "a" * 64, "B": "b" * 64}
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            run, held = folder / "full_run", folder / "alone_run"
+            for made in (run, held):
+                made.mkdir()
+                self.make_folder(made)
+            self.write_fit(folder / "grouped", {"held-out numbers from": "full_run"},
+                           [{"head": "h1", "held-out numbers from": None}, {"head": "h2", "held-out numbers from": None}])
+            self.write_fit(folder / "alone", {"held-out numbers from": "alone_run", "training numbers from": "full_run"},
+                           [{"head": "h1", "held-out numbers from": "alone_run"}])
+            with self.assertRaisesRegex(ValueError, "different heads"):
+                fc.check_fits(folder / "grouped", run, rows_sha256, folder / "alone", held)
 
     def test_the_cost_of_one_decision_over_every_held_out_play(self):
         reference = {"seconds": 0.4, "card_j, power trace": 18.0}
@@ -343,6 +406,117 @@ class TestReadingAgainstReading(unittest.TestCase):
         same = self.fit(ff.run_sources(full), "same")
         none = fc.reading_against_reading(grouped, same, self.rows, plays)
         self.assertTrue(all(h["one at a time minus groups of 8"] == 0 for h in none["heads"]))
+
+
+class TestSameFit(unittest.TestCase):
+    def test_the_last_digits_of_a_loss_may_move(self):
+        head = {"strength": 0.01, "cross-check loss": 0.4123456789}
+        self.assertTrue(fc.same_fit(head, dict(head)))
+        self.assertTrue(fc.same_fit(head, {**head, "cross-check loss": 0.4123456789 + 1e-7}))  # float32's last digits
+        self.assertFalse(fc.same_fit(head, {**head, "cross-check loss": 0.4124}))
+        self.assertFalse(fc.same_fit(head, {**head, "strength": 0.1}))
+
+
+class TestMissingRecords(unittest.TestCase):
+    def complete_run(self, folder):
+        run = Path(folder) / "full_run"
+        run.mkdir()
+        for name in fc.RUN_RECORDS:
+            (run / name).write_text("{}")
+        for key in lr.MODEL_ORDER:
+            (run / lr.model_folder(key)).mkdir()
+            for name in fc.MODEL_RECORDS:
+                (run / lr.model_folder(key) / name).write_text("{}")
+        return run
+
+    def argv(self, folder, run):
+        rows = Path(folder) / "rows.jsonl"
+        rows.write_text("")
+        return ["--run", str(run), "--trial-check", "t.json", "--heads", str(Path(folder) / "heads"),
+                "--batch3-frozen", "p.jsonl", "--batch3-untrained-metrics", "m.json",
+                "--rows-a", str(rows), "--rows-b", str(rows), "--out", str(Path(folder) / "out")]
+
+    def test_a_model_stopped_mid_run_is_named(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = self.complete_run(folder)
+            self.assertEqual(fc.missing_records(run), [])
+            (run / lr.model_folder("9B") / "finished.json").unlink()
+            (run / "batch_metrics.json").unlink()
+            self.assertEqual(fc.missing_records(run), ["full_run/batch_metrics.json", f"full_run/{lr.model_folder('9B')}/finished.json"])
+
+    def test_main_stops_an_unfinished_run_with_status_1(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = self.complete_run(folder)
+            (run / lr.model_folder("4B") / "metrics.json").unlink()
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(fc.main(self.argv(folder, run)), 1)
+            self.assertIn("STOP", output.getvalue())
+            self.assertFalse((Path(folder) / "out").exists())  # nothing written
+
+    def test_main_names_a_malformed_fit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = self.complete_run(folder)
+            (Path(folder) / "heads").mkdir()
+            (Path(folder) / "heads" / "comparison.json").write_text(json.dumps({"heads": None}))
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors), self.assertRaises(SystemExit) as stop:
+                fc.main(self.argv(folder, run))
+            self.assertEqual(stop.exception.code, 2)
+            self.assertIn("TypeError", errors.getvalue())
+
+
+class TestFailures(unittest.TestCase):
+    """failures: what makes main exit with status 1."""
+
+    def result(self):
+        model = {"finished.json": "ok", "calls": 1050, "calls expected": 1050, "every play recorded": True}
+        alone_model = {"finished.json": "ok"}
+        chosen = {"4B, Condition B": {"same layer chosen in both fits": True}}
+        return {
+            "run": {"finished": {"status": "ok"}, "every limit held": True,
+                    "records": {"models": {key: dict(model) for key in lr.MODEL_ORDER}}},
+            "held-out-alone run": {"finished": {"status": "ok"}, "every limit held": True, "every call read one play": True,
+                                   "every held-out play recorded": True,
+                                   "records": {"models": {key: dict(alone_model) for key in lr.MODEL_ORDER}}},
+            "one at a time against groups of 8": {"heads whose strength or cross-check loss differs": [],
+                                                  "chosen heads, one at a time minus groups of 8": chosen},
+        }
+
+    def test_a_clean_result_passes(self):
+        self.assertEqual(fc.failures(self.result()), [])
+        result = self.result()
+        del result["held-out-alone run"], result["one at a time against groups of 8"]
+        self.assertEqual(fc.failures(result), [])  # run without --heldout-run
+
+    def test_each_failure_is_named(self):
+        def changed(change):
+            result = self.result()
+            change(result)
+            return fc.failures(result)
+
+        cases = [
+            (lambda r: r["run"]["finished"].update(status="failed"), "the full run: finished with status 'failed'"),
+            (lambda r: r["run"]["records"]["models"]["9B"].update({"finished.json": "failed"}),
+             "the full run, 9B: finished with status 'failed'"),
+            (lambda r: r["run"].update({"every limit held": False}), "the full run: every limit held"),
+            (lambda r: r["run"]["records"]["models"]["4B"].update(calls=1049), "the full run, 4B: 1049 calls of 1050 expected"),
+            (lambda r: r["run"]["records"]["models"]["0.8B"].update({"every play recorded": False}),
+             "the full run, 0.8B: every play recorded"),
+            (lambda r: r["held-out-alone run"]["finished"].update(status="failed"),
+             "the held-out-alone run: finished with status 'failed'"),
+            (lambda r: r["held-out-alone run"].update({"every call read one play": False}),
+             "the held-out-alone run: every call read one play"),
+            (lambda r: r["held-out-alone run"].update({"every held-out play recorded": False}),
+             "the held-out-alone run: every held-out play recorded"),
+            (lambda r: r["one at a time against groups of 8"].update({"heads whose strength or cross-check loss differs": ["h"]}),
+             "the two fits: strength or cross-check loss differs for h"),
+            (lambda r: r["one at a time against groups of 8"]["chosen heads, one at a time minus groups of 8"]["4B, Condition B"]
+             .update({"same layer chosen in both fits": False}), "the two fits: another layer chosen for 4B, Condition B"),
+        ]
+        for change, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(changed(change), [expected])
 
 
 if __name__ == "__main__":

@@ -20,7 +20,9 @@ The report uses these terms:
 1. **The check against batch 3 missed its limit again, and Joseph accepted the reproduction.** The check uses the run's own head on the 4B model's last layer in Condition B. On the held-out plays read one at a time, it gave up 0.184 points per play, against batch 3's 0.177. The gap is 0.007, or 0.006 against batch 3's unrounded 0.1774, and the plan's limit is 0.005. On the plays read in groups of 8, the same head gave up 0.157, a gap of 0.020. The plan's section 8 stops the batch at such a miss until Joseph decides.
 
    On 15 December 2026, in request 309 of the project's request log, Joseph accepted the reproduction on the evidence of finding 2.
-2. **The held-out numbers now match batch 3's exactly, so the rest of the gap comes from the training numbers.** At that layer, the held-out-alone run's numbers equal batch 3's on all 651 held-out plays, to the last digit. Both batches read their training plays in groups of 8. Their numbers agree exactly on 2,627 of the 2,704 training plays and differ on 77, by at most 1.01 in any hidden number. Trained on batch 3's numbers, the head gives up 0.1774 points per play, batch 3's own figure to every digit recorded. Trained on batch 4's numbers, it gives up 0.184 on the same held-out numbers.
+2. **The held-out numbers now match batch 3's exactly; the rest of the gap comes from how batch 4 grouped its training plays.** At that layer, the held-out-alone run's numbers equal batch 3's on all 651 held-out plays, to the last digit. The two batches' training numbers agree exactly on 2,627 of the 2,704 training plays. They differ on 77, by at most 1.01 in any hidden number. Trained on batch 3's numbers, the head gives up 0.1774 points per play, batch 3's own figure to every digit recorded. Trained on batch 4's numbers, it gives up 0.1836 on the same held-out numbers.
+
+   Both batches read their training plays 8 at a time, and padded each group at the end to its longest prompt. That length is the group's *padded width*. Batch 3 grouped only the training plays. Batch 4 grouped all 3,355 plays in file order, held-out plays included, so most training plays got new group-mates. A play kept its numbers exactly while its group kept 8 plays and its padded width stayed on one side of 160 word pieces. The 77 changed plays are the 74 whose width crossed 160 and the 3 in batch 4's last group, which held 3 plays (Table 6).
 3. **How the held-out plays were read moves a head's score by up to 0.08 points per play.** Across the 48 heads, the score read one at a time minus the score read in groups of 8 ran from −0.080 to +0.082. It rose for 24 heads and fell for 24. For the six chosen heads it ran from −0.051 (9B, Condition B) to +0.059 (0.8B, Condition B), and every range includes zero. Moves of that size match the gaps between models and conditions in findings 4 to 6.
 4. **Read one at a time, the best head is the 9B model's last layer in Condition B.** It gave up 0.150 points per play, with a 95% range of 0.110 to 0.194. That is 0.028 fewer than batch 3's frozen model, with a range of −0.071 to +0.012. Read in groups of 8, the best head was the 4B model's layer 24 in Condition B, at 0.155. There the 9B head in Condition B gave up 0.201.
 5. **Without nfl4th's estimates, no model gives up clearly more points when the plays are read one at a time.** Condition A minus Condition B is +0.042 points per play for the 0.8B model, +0.010 for the 4B and +0.027 for the 9B. All three ranges include zero. Read in groups of 8, the 4B model's gap was +0.045, with a range of +0.004 to +0.089, the only range that excluded zero.
@@ -131,7 +133,28 @@ Batch 3's frozen model read its held-out plays one at a time, so its row has one
 
 Every fit chose a strength of 0.01, as batch 3's three seeds did. The held-out-alone run's numbers equal batch 3's on every held-out play, so each head scores the same on both. The full run's numbers for the held-out plays differ from batch 3's on all 651, by at most 1.29. Play by play, batch 4's head on the plays read one at a time gives up 0.006 more than batch 3's frozen model. The range is −0.001 to +0.016, and 6.6% of the bootstrap samples fall below zero.
 
-**Table 6** gives the cost of one decision. A decision is one call of the model on one play. Card energy comes from the card's power trace, read once a second, as batch 3's did. Over each call's own window, the card's own energy counter reads 0.5% to 2.9% higher than the trace. USD uses 2.73 compute units an hour at 0.10 USD a unit.
+**Table 6** sorts the 2,704 training plays by how their group changed from batch 3 to batch 4. It covers the 4B model's last layer in Condition B, the only layer batch 3 recorded. A play counts as identical when all 2,560 of its numbers match to the last digit.
+
+| How the play's group changed from batch 3 to batch 4 | Training plays | Identical | Differ |
+|---|---|---|---|
+| Still 8 plays, with the same padded width | 1,658 | 1,658 | 0 |
+| Still 8 plays; the width changed but stayed on one side of 160 | 969 | 969 | 0 |
+| Still 8 plays; the width rose from 160 or less to 161 or more | 53 | 0 | 53 |
+| Still 8 plays; the width fell from 161 or more to 160 or less | 21 | 0 | 21 |
+| Down from 8 plays to 3, in batch 4's last group | 3 | 0 | 3 |
+| All training plays | 2,704 | 2,627 | 77 |
+
+`decision_model/batch4_regroup_check.py` rebuilds both batches' groups by the rule the code follows: the plays in file order, 8 at a time. Batch 4's rebuilt groups match the calls its run logged, for every model and condition. Batch 3 logged no calls, but the play order it saved matches the rows file. Batch 3 recorded no word pieces either. Both batches read the same rows file with the same model revision, so their widths use batch 4's counts.
+
+The cut at 160 is the only one from 155 to 166 word pieces that sorts every play correctly. Rounding the width up to a multiple of 8, 16 or 32 sorts them equally well, since 160 is a multiple of each. These runs therefore leave the card's exact rule open.
+
+Each of the 77 changes measured 2.0% to 5.5% of the play's length, with a median of 2.7%. A play's length is the square root of the sum of its squared numbers. Reading a held-out play alone instead of in a group of 8 changes it by about as much. Over all 651 held-out plays, that change has a median of 2.7% and a largest of 6.7%.
+
+Inside batch 4, the trial read 100 of the full run's plays in other groups. For every model, condition and layer, a play kept its numbers exactly when its group kept its count and width. In each model and condition, all 4 plays whose group changed its count got new numbers.
+
+The width at which the numbers change differs by model and condition. In Condition A, all three models' numbers changed when a width moved from 131 to 128. They stayed the same for every move seen among 129 to 132. In Condition B, the 0.8B model's numbers changed when a width moved from 165 to 166. The 4B and 9B models' numbers stayed the same for every move seen between 161 and 166, that one included.
+
+**Table 7** gives the cost of one decision. A decision is one call of the model on one play. Card energy comes from the card's power trace, read once a second, as batch 3's did. Over each call's own window, the card's own energy counter reads 0.5% to 2.9% higher than the trace. USD uses 2.73 compute units an hour at 0.10 USD a unit.
 
 | Model and condition | One at a time, 651 plays: seconds | Card joules | Against batch 3: seconds, energy | One at a time, 100 plays: seconds | Card joules | Groups of 8: seconds | Card joules | Against batch 3: seconds, energy | USD per 1,000 decisions, one at a time |
 |---|---|---|---|---|---|---|---|---|---|
@@ -147,7 +170,7 @@ The kinds of figure span different times, each matched to batch 3's where it can
 
 In groups of 8, a figure is the whole recording phase over its plays, the gaps between calls included. Batch 4 read all 3,355 plays that way, and batch 3 its 2,704 training plays. A Condition A prompt averaged 124 word pieces and a Condition B prompt 157.
 
-**Table 7** gives each run's checks. The trial ran from 02:22:38 to 02:32:31 UTC on 15 December 2026 and read 100 plays per model and condition.
+**Table 8** gives each run's checks. The trial ran from 02:22:38 to 02:32:31 UTC on 15 December 2026 and read 100 plays per model and condition.
 
 | Check | Full run | Held-out-alone run | Trial | Limit |
 |---|---|---|---|---|
@@ -169,7 +192,7 @@ A *logit* is the model's raw score for one answer letter, before the scores beco
 
 The trial and the full run checked the same first 8 plays of Condition B, so the same figures came back to the last digit. The hidden numbers' gaps matched too, at every recorded layer. The held-out-alone run checked its own first 8 plays, which are held-out plays, so its figures differ.
 
-**Table 8** gives the full run's seconds per model and phase, with the trial's central prediction in brackets.
+**Table 9** gives the full run's seconds per model and phase, with the trial's central prediction in brackets.
 
 | Phase | 0.8B | 4B | 9B |
 |---|---|---|---|
@@ -189,7 +212,7 @@ The setup took 101.3 seconds, and 13.4 seconds followed the last model. The run 
 
 The held-out-alone run took 1,762.4 seconds, or 29.37 minutes, from its settings cell to the end of its last model. Its setup took 189.2 seconds. Its models took 393.1 seconds for the 0.8B, 553.7 for the 4B and 612.7 for the 9B.
 
-**Table 9** gives the laptop's fitting. CodeCarbon estimates the processor's and the memory's energy; no meter measured them.
+**Table 10** gives the laptop's fitting. CodeCarbon estimates the processor's and the memory's energy; no meter measured them.
 
 | Measure | Full run's heads, scored on groups of 8 | The same heads, scored one at a time | Trial's heads |
 |---|---|---|---|
@@ -211,12 +234,12 @@ The held-out-alone run took 1,762.4 seconds, or 29.37 minutes, from its settings
 6. **The held-out plays only scored.** The laptop scored every head on the full run's numbers for the 651 held-out plays of 2025. It then fitted the heads again with the option `--heldout-run` and scored them on the held-out-alone run's numbers. Before that fitting, the script checked that both runs hold the same heads and held-out plays, with the same splits and word pieces. Neither score chose anything, and no play of 2026 was read.
 7. **The bootstrap samples redraw whole games.** They use seed 20261213, as in batches 2 and 3. A difference's range redraws the games once for both ways of choosing, so each play's pair stays together.
 8. **The fitting ran on the laptop's processor alone.** It used at most 4 threads, and no other heavy work ran beside it.
-9. **One script computes this report's numbers.** `decision_model/batch4_full_check.py` computes every check, range and ratio from both batches' records and both fits. It writes them to `batch4_report_decision_models_12-15-2026-rev01_results.json` beside this report. The held-out-alone run's bill and the split of the 5.63 units are not in that file. Both come from Joseph's balance readings, as do the figures computed from them.
+9. **Two scripts compute this report's numbers.** `decision_model/batch4_full_check.py` computes every check, range and ratio from both batches' records and both fits. It writes them to `batch4_report_decision_models_12-15-2026-rev01_results.json` beside this report. `decision_model/batch4_regroup_check.py` computes Table 6 and the other figures on regrouping, from both batches' records and the trial's. It writes them to `batch4_regroup_check_12-15-2026-rev01_results.json`. The held-out-alone run's bill and the split of the 5.63 units are in neither file. Both come from Joseph's balance readings, as do the figures computed from them.
 
 ## What these results do not show
 
 1. **A head's held-out score depends on how its plays were read.** The same head moved by up to 0.08 points per play between the two readings (Table 4). The ranges cover only the redrawing of games, not this spread. A decision in use reads one play at a time, so the one-at-a-time scores match use.
-2. **The plan's limit of 0.005 is smaller than the spread from the recording itself.** Batch 3's and batch 4's training numbers differ on 77 of 2,704 plays, and the head moves by 0.007. Both batches ran the same versions of every package batch 3 recorded, the same model revision and the same kind of card. The records do not say why those 77 plays differ. Batch 4's groups of 8 also held held-out plays, so its groups held different plays from batch 3's.
+2. **The plan's limit of 0.005 is smaller than the change that regrouping alone causes.** New groups changed 77 of the 2,704 training plays' numbers and moved the head by 0.0063 points per play (finding 2). Neither batch's numbers are wrong: the model computes in bfloat16, where the order of a sum can change its last digits. Plays whose group kept its count and its side of 160 kept their numbers exactly, on two different days. So runs that group plays differently need not match to the last digit; an exact repeat needs the same groups, or every play read alone. The records do not show the card's exact rule, and other models and conditions switch at other widths, as the text after Table 6 shows. A short Colab run that lists the card's routines at widths 160 and 161 could name the one that switches.
 3. **The 9B model's result may reflect the head, not the model's size.** All 16 of its heads chose a shrinkage strength of 0.1. The 4B model's chosen heads chose 0.01. A 9B head fits 4,096 hidden numbers per action from the same 2,704 plays, 1.6 times the 4B's. Other strengths or another head design may do better.
 4. **nfl4th both trains and scores every head.** The heads learn nfl4th's best actions, and nfl4th's win probabilities score them.
 5. **The held-out plays come from the training season.** They are 2025 games kept out of training. The 449 plays of 2026, held back for the final scoring, stay untouched.
