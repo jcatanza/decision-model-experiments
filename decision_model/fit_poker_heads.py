@@ -17,8 +17,8 @@ with the lowest cross-check loss is the head-only model. Only then is every head
 validation rows: exact match and action accuracy, overall, pre-flop, post-flop and by the solver's
 kind of move. Those scores choose nothing. The trial's head trains on the 200 trial rows and scores
 the first 50 validation rows, as the trial's LoRA runs did; the full run's trains on the 5,440
-training rows and scores all 3,300. No language model runs, and nothing reads PokerBench's test
-split.
+training rows and scores all 3,300. No language model runs, and nothing reads PokerBench's
+evaluation split.
 
 Beside the heads, comparison.json scores the untrained letter design (the run's
 predictions_untrained.jsonl) and the most-common-move rule on the same validation rows. Each head's
