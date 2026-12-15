@@ -22,6 +22,17 @@ that the laptop's fitting reproduces batch 3's frozen model. A run's own head fo
 the same check, which checks the recording too. If a fit on batch 3's 651 held-out plays misses
 0.177 by more than 0.005, the command says to stop and ask, and exits with status 1.
 
+    ... python -I decision_model/fit_frozen_heads.py --run <the full run's folder> \\
+        --heldout-run <the held-out-alone run's folder> --rows-a ... --rows-b ... --out <folder>
+
+fits each head on the full run's training numbers, read in groups of 8, and scores it on the
+held-out-alone run's numbers, each play read alone, as batch 3 read its held-out plays. Before any
+fitting, mixed_sources checks that the two runs hold the same heads, the same model revisions and
+rows files, the same held-out plays with the same splits, and the same word pieces per play; any
+mismatch stops the command. The cross-check sees only training numbers, so it picks the same
+strengths and layers as a fit on the full run alone. The cost plot then takes the held-out-alone
+run's cost per decision, read one at a time over every held-out play.
+
 It writes comparison.json, each head's held-out predictions in heads/, points_by_layer.png and,
 for a run, cost_against_quality.png. CodeCarbon, if installed, estimates the fitting's energy into
 codecarbon_fitting.csv; without it the comparison says so.
@@ -96,9 +107,87 @@ def run_sources(run_dir):
                     "model": model, "condition": condition, "layer": layer, "load": load,
                     "keys": index["play_keys"], "splits": index["splits"], "word_pieces": index["word_pieces"],
                     "rows_sha256": index.get("rows_sha256"), "folder": folder,
+                    "revision": index.get("revision"), "layer meaning": index.get("layer meaning"),
+                    "held-out numbers from": None,  # None: the run's own
                 })
     if not sources:
         raise ValueError(f"{run_dir} holds no recorded numbers (no <model>/cond<A|B>/index.json)")
+    return sources
+
+
+def _first(items, count=3):
+    return ", ".join(str(item) for item in list(items)[:count])
+
+
+def check_heldout_plays(label, train, held):
+    """The held-out-alone run's plays against the full run's, for one head: the same model
+    revision, rows file and layer meaning, each recorded in both; each held-out play of the full
+    run exactly once, and no other play; the same split and the same word pieces for every play.
+    Returns, for each held-out play in the full run's order, its position there and its position
+    in the held-out-alone run. Any mismatch raises ValueError."""
+    for name in ("revision", "rows_sha256", "layer meaning"):
+        for source, which in ((train, "full"), (held, "held-out-alone")):
+            if not source[name]:  # an index.json without it cannot be matched
+                raise ValueError(f"{label}: {name} is missing from the {which} run's index.json")
+        if train[name] != held[name]:
+            raise ValueError(f"{label}: {name} {held[name]!r} in the held-out-alone run, {train[name]!r} in the full run")
+    for keys, which in ((train["keys"], "full"), (held["keys"], "held-out-alone")):
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"{label}: a play appears twice in the {which} run")
+    train_split = dict(zip(train["keys"], train["splits"], strict=True))
+    held_split = dict(zip(held["keys"], held["splits"], strict=True))
+    unknown = [key for key in held["keys"] if key not in train_split]
+    if unknown:
+        raise ValueError(f"{label}: {len(unknown)} plays of the held-out-alone run are not in the full run: {_first(unknown)}")
+    other = [key for key in held["keys"] if held_split[key] != train_split[key]]
+    if other:
+        raise ValueError(f"{label}: {len(other)} plays have another split in the held-out-alone run than in the full "
+                         f"run: {_first(f'{key} ({held_split[key]} against {train_split[key]})' for key in other)}")
+    training = [key for key in held["keys"] if held_split[key] != "heldout"]
+    if training:
+        raise ValueError(f"{label}: the held-out-alone run holds {len(training)} training plays: {_first(training)}")
+    missing = [key for key in train["keys"] if train_split[key] == "heldout" and key not in held_split]
+    if missing:
+        raise ValueError(f"{label}: {len(missing)} held-out plays of the full run are missing from the held-out-alone "
+                         f"run: {_first(missing)}")
+    pieces = dict(zip(train["keys"], train["word_pieces"], strict=True))
+    changed = [key for key, count in zip(held["keys"], held["word_pieces"], strict=True) if count != pieces[key]]
+    if changed:
+        raise ValueError(f"{label}: {len(changed)} plays have another count of word pieces in the two runs: {_first(changed)}")
+    where = {key: i for i, key in enumerate(held["keys"])}
+    positions = [i for i, key in enumerate(train["keys"]) if train_split[key] == "heldout"]
+    return positions, [where[train["keys"][i]] for i in positions]
+
+
+def mixed_sources(train_run, heldout_run):
+    """Every head of train_run, with its held-out plays' numbers taken from heldout_run.
+
+    train_run is the full run, which read every play in groups of 8; heldout_run is the
+    held-out-alone run, which read each held-out play alone, as batch 3 did. Both must hold the
+    same models, conditions and layers, and check_heldout_plays must pass for each; all of this is
+    checked before any fitting. The loader checks both files' SHA-256 and shape, and that both hold
+    as many hidden numbers per play."""
+    train_sources = run_sources(train_run)
+    held_sources = {(s["model"], s["condition"], s["layer"]): s for s in run_sources(heldout_run)}
+    heads = [(s["model"], s["condition"], s["layer"]) for s in train_sources]
+    if set(heads) != set(held_sources):
+        raise ValueError(f"the two runs hold different heads: only in the full run {sorted(set(heads) - set(held_sources))}, "
+                         f"only in the held-out-alone run {sorted(set(held_sources) - set(heads))}")
+    name = Path(heldout_run).name
+    sources = []
+    for head, train in zip(heads, train_sources, strict=True):
+        held, label = held_sources[head], head_name(*head)
+        positions, order = check_heldout_plays(label, train, held)
+
+        def load(train=train, held=held, positions=positions, order=order, label=label):
+            features, alone = train["load"](), held["load"]()
+            if alone.shape[1] != features.shape[1]:
+                raise ValueError(f"{label}: {alone.shape[1]} hidden numbers per play in the held-out-alone run, "
+                                 f"{features.shape[1]} in the full run")
+            features[positions] = alone[order]
+            return features
+
+        sources.append({**train, "load": load, "held-out numbers from": name})
     return sources
 
 
@@ -205,6 +294,7 @@ def fit_all(sources, rows_by_condition, table, out_dir, *, seed=SEED, strengths=
             "cross-check loss": cross_check_loss(layer),
             "cross-check loss by strength": layer["cross-check loss by strength"],
             "held-out plays": model_way["plays"],
+            "held-out numbers from": source.get("held-out numbers from"),
             "points given up": model_way["points given up"],
             "best action chosen": model_way["best action chosen"],
             "by kind": model_way["by kind"],
@@ -250,6 +340,19 @@ def run_costs(run_dir):
             for condition, block in metrics.get("by condition", {}).items():
                 out[f"{model}, Condition {condition}"] = block[lr.PER_DECISION]
     return out
+
+
+def run_reading(run_dir):
+    """How a run's recording read its plays, from its metrics: "batches of 8" or "one at a time";
+    None when the metrics do not say, or when its models or conditions disagree."""
+    labels = set()
+    for model in lr.MODEL_ORDER:
+        path = Path(run_dir) / lr.model_folder(model) / "metrics.json"
+        if path.is_file():
+            for block in lr.read_json(path).get("by condition", {}).values():
+                labels |= {key.removeprefix("recording, ") for key in block
+                           if key.startswith("recording, ") and key != "recording, cost and co2"}
+    return labels.pop() if len(labels) == 1 else None
 
 
 def compare(heads, table, *, rows_sha256, fitting, untrained=None, costs=None, reproduction=None):
@@ -325,7 +428,9 @@ def plot_layers(comparison, path):
     ax.set_ylabel("Points given up per play, held-out plays")
     ax.set_ylim(bottom=0)
     plays = comparison["heads"][0]["held-out plays"]
-    ax.set_title(f"Frozen model with a one-layer head, by layer, on the {plays} held-out plays\n"
+    reading = comparison.get("held-out plays read")
+    read = "" if reading is None else f", read {reading}" if reading == lr.ONE_AT_A_TIME else f", read in {reading}"
+    ax.set_title(f"Frozen model with a one-layer head, by layer, on the {plays} held-out plays{read}\n"
                  "(ringed: the layer the cross-check within the training games chose)", fontsize=9)
     ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1.0))  # outside, clear of the lines
     fig.tight_layout()
@@ -429,6 +534,7 @@ def reproduction_record(heads):
         "difference": gap,
         "tolerance": REPRODUCTION_TOLERANCE,
         "held-out plays": head["held-out plays"],
+        "held-out numbers from": head.get("held-out numbers from"),
         "comparable: batch 3's 651 held-out plays": comparable,
         "within the tolerance": abs(gap) <= REPRODUCTION_TOLERANCE,
         "the plan says stop and ask": comparable and abs(gap) > REPRODUCTION_TOLERANCE,
@@ -441,11 +547,15 @@ def main(argv=None):
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument("--run", help="a batch 4 run's folder, copied from Google Drive")
     source.add_argument("--features-pt", help="batch 3's untrained/features.pt")
+    ap.add_argument("--heldout-run", help="the held-out-alone run's folder: its held-out numbers, each play read alone, "
+                                          "replace the --run's (needs --run)")
     ap.add_argument("--rows-a", help="Condition A's rows file")
     ap.add_argument("--rows-b", required=True, help="Condition B's rows file")
     ap.add_argument("--out", required=True, help="folder for the comparison, the heads and the plots")
     ap.add_argument("--data", default=str(ROOT / "data"), help="folder holding the three input files")
     args = ap.parse_args(argv)
+    if args.heldout_run and not args.run:
+        ap.error("--heldout-run needs --run: the training plays' numbers come from the full run")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     rows_by_condition = {"B": dr.read_rows(args.rows_b)}
@@ -454,7 +564,7 @@ def main(argv=None):
         rows_by_condition["A"] = dr.read_rows(args.rows_a)
         rows_sha256["A"] = sc.sha256_of(args.rows_a)
     if args.run:
-        sources = run_sources(args.run)
+        sources = mixed_sources(args.run, args.heldout_run) if args.heldout_run else run_sources(args.run)
         for item in sources:
             if item["condition"] not in rows_by_condition:
                 ap.error(f"the run holds Condition {item['condition']}; pass --rows-{item['condition'].lower()}")
@@ -477,12 +587,20 @@ def main(argv=None):
     reproduction = reproduction_record(heads)
     if reproduction is not None and args.features_pt:
         reproduction["features file SHA-256"] = sc.sha256_of(args.features_pt)
+    held_run = args.heldout_run or args.run  # the run whose held-out numbers the heads score on
     comparison = compare(
         heads, table, rows_sha256=rows_sha256, fitting=fitting_record(heads, wall, processor, codecarbon, reason),
         untrained=untrained_scores(args.run, rows_by_condition, table) if args.run else None,
-        costs=run_costs(args.run) if args.run else None,
+        costs=run_costs(held_run) if held_run else None,
         reproduction=reproduction,
     )
+    comparison["held-out numbers from"] = Path(held_run).name if held_run else "batch 3's features.pt"
+    comparison["held-out plays read"] = run_reading(held_run) if held_run else lr.ONE_AT_A_TIME
+    if args.heldout_run:
+        comparison["training numbers from"] = Path(args.run).name
+        comparison["cost per decision from"] = Path(args.heldout_run).name
+        comparison["untrained letter design, points given up, held-out-alone run"] = untrained_scores(
+            args.heldout_run, rows_by_condition, table)
     rm.write_json(out / "comparison.json", comparison)
     plot_layers(comparison, out / "points_by_layer.png")
     if comparison.get("cost against quality"):
