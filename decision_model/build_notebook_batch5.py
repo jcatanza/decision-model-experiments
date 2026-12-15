@@ -1,10 +1,11 @@
 """Build batch 5's two Colab notebooks: four ways of training a decision model, on PokerBench.
 
     python3 -I decision_model/build_notebook_batch5.py --rows-sha256 <hex> [--part 1|2|3] \\
-        [--group-size 8|4] [--units-spent-before <compute units>] [--out <folder>]
+        [--group-size 8|4] [--units-spent-before <compute units>] [--mode trial|full] [--out <folder>]
 
 writes decision_model_batch5_trial.ipynb and decision_model_batch5_full.ipynb, by default into
-decision_model/notebooks/. Both read batch 5's rows file (poker_rows.py) and Qwen3.5-4B at batch 3's
+decision_model/notebooks/; --mode writes only the one named, so a rebuild of the full run leaves the
+trial notebook as it was built. Both read batch 5's rows file (poker_rows.py) and Qwen3.5-4B at batch 3's
 pinned revision, and run poker_build.py's runs:
 
 - the trial: a float32 proof reading, head only's recording of 250 rows, and 10 steps of each LoRA
@@ -18,8 +19,9 @@ pinned revision, and run poker_build.py's runs:
 The builder sets three things in the notebooks. --part picks the full run's part (default 1). The
 trial notebook ignores it. --group-size sets the rows per forward pass while training, 8 (the
 default) or 4: after the trial, set it from batch_metrics.json's "group size advice". --units-spent-
-before sets the compute units the batch spent before the run, so the cap of 40 counts them: after
-the trial, rebuild with the trial's units; between parts, with the trial's and the earlier parts'.
+before sets the compute units the batch spent before the run, so the batch's cap counts them (the
+cap is poker_build.COMPUTE_UNIT_CAP): after the trial, rebuild with the trial's units; between
+parts, with the trial's and the earlier parts'.
 
 It reuses the cells of batches 1 to 4 (the form boxes, the settings and card checks, the guard, the
 mount, the pinned install with no torchao, NVML's energy counter and the CodeCarbon trackers, the
@@ -100,7 +102,7 @@ Claude has already put the rows file in Google Drive, in `MyDrive/decision-model
 
 It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. An error in steps 2 to 8 stops the notebook, and no later step starts; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After such an error, with Drive mounted or not, the notebook prints the error and the text of `finished.json` below the failed cell, then releases the runtime. If you press Stop, the runtime stays on until you release it, and you may still run a later step by hand. An error in the first cells (no L4 card, or no rate typed) also leaves the runtime on. After a good run, the last cell releases it.
 
-The batch's cap is 40 compute units. Before every phase, and every forward pass of training, recording and scoring, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches 40, it stops, writes `finished.json` with "failed" and releases the runtime.
+The batch's cap is __CAP__ compute units. Before every phase, and every forward pass of training, recording and scoring, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches __CAP__, it stops, writes `finished.json` with "failed" and releases the runtime.
 
 The notebook checks the rows file's SHA-256 fingerprint and installs pinned versions. It refuses any model file that is Python code, checks every model file against batch 3's pins, and records every file's SHA-256. It stops at the first difference. It never reads PokerBench's evaluation split.
 
@@ -126,9 +128,10 @@ MAX_GRAD_NORM = {pb.MAX_GRAD_NORM!r}
 RECORD_BATCH = {pb.RECORD_BATCH}  # rows per forward pass while head only records
 WARMUP_CALLS = {pb.WARMUP_CALLS}  # untimed calls before each one-at-a-time scoring
 MEMORY_LIMIT_BYTES = {pb.MEMORY_LIMIT_BYTES!r}  # 21 GB: above it, the trial tries groups of 4
-# The batch's cap (request 219): the run stops at the first check, before a phase or a forward pass,
-# that finds the batch's compute units at the cap: those spent before this run plus this run's.
-# The builder sets the units spent before.
+# The batch's cap (40 in request 219; raised to 45 by Joseph on 15 December 2026, request 300): the
+# run stops at the first check, before a phase or a forward pass, that finds the batch's compute
+# units at the cap: those spent before this run plus this run's. The builder sets the units spent
+# before.
 COMPUTE_UNIT_CAP = {pb.COMPUTE_UNIT_CAP!r}
 COMPUTE_UNITS_SPENT_BEFORE = __SPENT_BEFORE__
 if (MODE == "trial") != (PART is None):
@@ -776,6 +779,7 @@ def intro_text(mode, part, spent_before, group_size):
     return (
         INTRO.replace("__TITLE__", title).replace("__WHAT__", what).replace("__FOLDER__", folder_label(mode, part))
         .replace("__SPENT_BEFORE__", f"{spent_before:g}").replace("__GROUP_SIZE__", str(group_size))
+        .replace("__CAP__", f"{pb.COMPUTE_UNIT_CAP:g}")
     )
 
 
@@ -831,6 +835,8 @@ def main(argv=None):
     parser.add_argument("--units-spent-before", type=float, default=0.0,
                         help="compute units the batch spent before these runs (default 0)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the two notebooks")
+    parser.add_argument("--mode", choices=MODES, default=None,
+                        help="write only this notebook, trial or full (default: both)")
     args = parser.parse_args(argv)
     try:
         sha = bn.check_sha256(args.rows_sha256)
@@ -840,7 +846,7 @@ def main(argv=None):
     except ValueError as error:
         parser.error(str(error))
     args.out.mkdir(parents=True, exist_ok=True)
-    for mode in MODES:
+    for mode in (args.mode,) if args.mode else MODES:
         path = args.out / notebook_name(mode)
         path.write_text(bn.text_of(build(mode, sha, args.part, args.group_size, spent_before)), encoding="utf-8")
         print("wrote", path)
