@@ -10,10 +10,13 @@ a paid card. They skip when torch is missing.
 """
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -35,6 +38,7 @@ from decision_model import own_build as ob  # noqa: E402
 from decision_model import poker_build as pb  # noqa: E402
 from decision_model import poker_rows as pr  # noqa: E402
 from decision_model import run_metrics as rm  # noqa: E402
+from decision_model import step_guard as sg  # noqa: E402
 from decision_model import unsloth_rows as ur  # noqa: E402
 from test_build_notebook import fake_nvidia_smi, run_settings, sources  # noqa: E402
 from test_build_notebook_batch3 import FakeSampler, FakeTokenizer, swapped_modules  # noqa: E402
@@ -94,6 +98,7 @@ class BuiltNotebookTests(unittest.TestCase):
     def test_the_module_cells_carry_the_modules_word_for_word(self):
         cells = sources(self.notebooks["full1"])
         self.assertIn("poker_build.py", b5.MODULES)
+        self.assertIn("step_guard.py", b5.MODULES)
         for name in b5.MODULES:
             self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
 
@@ -192,6 +197,115 @@ class CommittedNotebookTests(unittest.TestCase):
             spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
             self.assertEqual(saved, bn.text_of(b5.build(mode, sha, part, group, spent)),
                              "run decision_model/build_notebook_batch5.py")
+
+
+# ----------------------------------------------------------------------------- steps 2 and 3
+
+@contextlib.contextmanager
+def notebook_modules():
+    """The notebook imports its modules by their own names from its own folder, as on Colab. Each
+    test gets fresh copies, and the names go again afterwards."""
+    names = ("batch_runs", "layer_record", "own_build", "poker_build", "run_metrics", "step_guard", "unsloth_rows")
+    saved = {name: sys.modules.pop(name, None) for name in names}
+    folder = str(ROOT / "decision_model")
+    sys.path.insert(0, folder)
+    try:
+        yield
+    finally:
+        sys.path.remove(folder)
+        for name, module in saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+
+
+class MountAndInstallTests(unittest.TestCase):
+    """The notebook's own cells for steps 2 and 3, run in turn as Run all runs them, with a fake
+    Colab: batch 4's protection (step_guard.StopOnFailure and the plain line on a failed mount)."""
+
+    step_2 = "2 mount Drive and check the rows file"
+
+    def run_steps(self, mount, mounted):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        rows = folder / b5.ROWS_NAME
+        rows.write_text('{"key": "made-up"}\n')
+        released, commands, errors = [], [], {}
+        colab = types.ModuleType("google.colab")
+        colab.drive = types.SimpleNamespace(mount=mount, flush_and_unmount=lambda: None)
+        colab.runtime = types.SimpleNamespace(unassign=lambda: released.append(True))
+        google = types.ModuleType("google")
+        google.colab = colab
+        namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
+        namespace.update({
+            "OUT_DIR": str(folder / "drive" / "trial_run"), "FALLBACK_DIR": str(folder / "run_record"),
+            "ROWS_PATH": str(rows), "ROWS_SHA256": hashlib.sha256(rows.read_bytes()).hexdigest(),
+        })
+        real_ismount = os.path.ismount
+
+        def ismount(path):
+            return (mounted and path == "/content/drive") or real_ismount(path)
+
+        def run(command, *args, **kwargs):
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        nb = b5.build("trial", ZA)
+        output = io.StringIO()
+        with notebook_modules(), swapped_modules({"google": google, "google.colab": colab}), \
+                mock.patch("os.path.ismount", ismount), contextlib.redirect_stdout(output):
+            try:
+                exec(compile(cell(nb, self.step_2), "step 2", "exec"), namespace)
+            except Exception as caught:
+                errors["step 2"] = caught
+            pins = {namespace["rm"].normalized(name): v for name, v in namespace["PINNED_VERSIONS"].items()}
+            with mock.patch("subprocess.run", run), \
+                    mock.patch.object(namespace["rm"], "package_versions", lambda: dict(pins)):
+                try:
+                    exec(compile(cell(nb, "3 install the pinned packages"), "step 3", "exec"), namespace)
+                except Exception as caught:
+                    errors["step 3"] = caught
+            if "SAMPLER" in namespace:
+                namespace["SAMPLER"].stop()
+        return folder, namespace, errors, released, commands, output.getvalue()
+
+    def check_a_stop_at_step_2(self, folder, namespace, errors, released, commands, printed):
+        self.assertIsInstance(errors["step 2"], RuntimeError)
+        self.assertEqual(str(errors["step 2"]), sg.DRIVE_NOT_MOUNTED)
+        self.assertIn(f"Step {self.step_2!r} failed. RuntimeError: {sg.DRIVE_NOT_MOUNTED}", printed)
+        record = json.loads((folder / "run_record" / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", self.step_2))
+        self.assertIn(json.dumps(record, indent=1, ensure_ascii=False), printed)
+        self.assertEqual(released, [True])
+        self.assertFalse((folder / "drive").exists())
+        # Even if step 3's cell runs after the failure, it stops before its first line.
+        self.assertIsInstance(errors["step 3"], RuntimeError)
+        self.assertTrue(str(errors["step 3"]).startswith(
+            f"Step {self.step_2!r} failed, so step '3 install the pinned packages' does not start."))
+        self.assertIn(sg.DRIVE_NOT_MOUNTED, str(errors["step 3"]))
+        self.assertEqual(commands, [])
+        self.assertNotIn("ENERGY", namespace)
+
+    def test_a_failed_drive_mount_stops_the_run_releases_the_runtime_and_installs_nothing(self):
+        def refused(path):
+            raise ValueError("mount failed")  # what Colab's drive.mount raised on 15 December 2026
+
+        found = self.run_steps(refused, mounted=False)
+        self.check_a_stop_at_step_2(*found)
+        self.assertEqual(str(found[2]["step 2"].__cause__), "mount failed")
+
+    def test_a_mount_that_returns_without_drive_stops_the_same_way(self):
+        self.check_a_stop_at_step_2(*self.run_steps(lambda path: None, mounted=False))
+
+    def test_with_drive_mounted_steps_2_and_3_run_and_the_energy_counter_is_set(self):
+        folder, namespace, errors, released, commands, _ = self.run_steps(lambda path: None, mounted=True)
+        self.assertEqual(errors, {})
+        self.assertIsNotNone(namespace["ENERGY"]["counter"])
+        self.assertTrue((folder / "drive" / "trial_run").is_dir())
+        self.assertFalse((folder / "drive" / "trial_run" / "finished.json").exists())
+        self.assertEqual(released, [])
+        self.assertTrue(any("install" in command for command in commands))
 
 
 # ----------------------------------------------------------------------------- a fake run
@@ -299,7 +413,7 @@ class FakeRunTests(unittest.TestCase):
             "SAMPLER": FakeSampler(now), "ENERGY": {"counter": lr.EnergyCounter(nvml=nvml or FakeNvml(clock=time.time))},
             "br": br, "ob": ob, "rm": rm, "ur": ur, "lr": lr, "pb": pb, "sys": sys, "time": time, "Path": Path,
             "subprocess": subprocess,
-            "GUARD": rm.RunGuard(out_dir, release=lambda: released.append(True)),
+            "GUARD": sg.StopOnFailure(out_dir, release=lambda: released.append(True)),
             "drive": types.SimpleNamespace(flush_and_unmount=lambda: None),
             "start_tracker": lambda phase, name, run_dir, not_recorded: None,
             "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
@@ -378,6 +492,8 @@ class FakeRunTests(unittest.TestCase):
             self.assertEqual(scores["all"]["decisions"], 20)
             self.assertEqual(scores["preflop"]["decisions"] + scores["postflop"]["decisions"], 20)
             self.assertEqual(metrics["data"]["reading-check limits, logits"]["in a batch against alone"], 1.0)
+        versions = json.loads((out_dir / "versions.json").read_text())
+        self.assertEqual(set(versions["modules, SHA-256"]), set(b5.MODULES))
         head = out_dir / "head_only"
         index = json.loads((head / "numbers" / "index.json").read_text())
         self.assertEqual(index["rows"], 16 + 20)  # the trial's training rows and the validation rows it scores
