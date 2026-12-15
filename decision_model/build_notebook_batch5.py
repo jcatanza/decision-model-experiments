@@ -25,6 +25,9 @@ It reuses the cells of batches 1 to 4 (the form boxes, the settings and card che
 mount, the pinned install with no torchao, NVML's energy counter and the CodeCarbon trackers, the
 download with its pins, the finish and the runtime's release). Each change to an earlier cell must
 find its text exactly once, so a change to those cells stops this build instead of slipping through.
+The guard is batch 4's step_guard.StopOnFailure: after an error in a step no later step starts, and
+the error releases the runtime unless the user pressed Stop. A Drive mount that fails stops step 2
+with a plain line.
 """
 
 import argparse
@@ -42,7 +45,8 @@ from decision_model import build_notebook_batch4 as b4  # noqa: E402
 from decision_model import poker_build as pb  # noqa: E402
 
 DEFAULT_OUT = bn.DEFAULT_OUT
-MODULES = ("run_metrics.py", "unsloth_rows.py", "batch_runs.py", "own_build.py", "layer_record.py", "poker_build.py")
+MODULES = ("run_metrics.py", "unsloth_rows.py", "batch_runs.py", "own_build.py", "layer_record.py", "poker_build.py",
+           "step_guard.py")
 MODES = bn.MODES
 DRIVE_FOLDER = "/content/drive/MyDrive/decision-model-experiments/batch5"
 ROWS_NAME = "rows_pokerbench_batch5.jsonl"
@@ -88,19 +92,19 @@ This notebook compares four ways of making a decision model from Qwen3.5-4B on P
 
 1. Choose Runtime, then Change runtime type, then L4 GPU. The notebook stops on a T4, which lacks bfloat16.
 2. In the first code cell, type two numbers into the boxes on its right: the rate Colab shows for the card, in compute units per hour, and your compute-unit balance. The notebook stops at once if the rate is not a number above 0.
-3. Press Run all.
+3. Press Run all. When Google asks to let this notebook reach your Drive, complete all three approval steps. If Drive does not mount, the notebook says so, installs nothing and releases the runtime; press Run all again.
 
 Claude has already put the rows file in Google Drive, in `MyDrive/decision-model-experiments/batch5/`. Step 2 of the notebook checks its fingerprint.
 
 **What it writes**
 
-It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. A failure stops the notebook; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After a failure the notebook writes `finished.json` and then releases the runtime. After a good run, the last cell releases it.
+It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. An error in steps 2 to 8 stops the notebook, and no later step starts; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After such an error, with Drive mounted or not, the notebook prints the error and the text of `finished.json` below the failed cell, then releases the runtime. If you press Stop, the runtime stays on until you release it, and you may still run a later step by hand. An error in the first cells (no L4 card, or no rate typed) also leaves the runtime on. After a good run, the last cell releases it.
 
 The batch's cap is 40 compute units. Before every phase, and every forward pass of training, recording and scoring, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches 40, it stops, writes `finished.json` with "failed" and releases the runtime.
 
 The notebook checks the rows file's SHA-256 fingerprint and installs pinned versions. It refuses any model file that is Python code, checks every model file against batch 3's pins, and records every file's SHA-256. It stops at the first difference. It never reads PokerBench's evaluation split.
 
-`decision_model/build_notebook_batch5.py` builds this notebook from the cells of batches 1 to 4 and from `decision_model/poker_build.py`, `decision_model/layer_record.py`, `decision_model/own_build.py`, `decision_model/run_metrics.py`, `decision_model/batch_runs.py` and `decision_model/unsloth_rows.py`. Edit those files, not this notebook."""
+`decision_model/build_notebook_batch5.py` builds this notebook from the cells of batches 1 to 4 and from `decision_model/poker_build.py`, `decision_model/layer_record.py`, `decision_model/own_build.py`, `decision_model/run_metrics.py`, `decision_model/batch_runs.py`, `decision_model/unsloth_rows.py` and `decision_model/step_guard.py`. Edit those files, not this notebook."""
 
 _OLD_RUN_SETTINGS = bn.SETTINGS[bn.SETTINGS.index('MODEL_DIR = "/content/model"'):bn.SETTINGS.index("\n\nif MODE not in")]
 NEW_RUN_SETTINGS = f"""MODEL_DIR = "/content/model"
@@ -250,17 +254,34 @@ GUARD_SETUP = swap(
         bn.GUARD_SETUP,
         "import run_metrics as rm\nimport unsloth_rows as ur\n\nimportlib.reload(rm)\nimportlib.reload(ur)\n",
         "import batch_runs as br\nimport layer_record as lr\nimport own_build as ob\nimport poker_build as pb\n"
-        "import run_metrics as rm\nimport unsloth_rows as ur\n\n"
+        "import run_metrics as rm\nimport step_guard as sg\nimport unsloth_rows as ur\n\n"
         "importlib.reload(rm)\nimportlib.reload(ur)\nimportlib.reload(br)\nimportlib.reload(ob)\nimportlib.reload(lr)\n"
-        "importlib.reload(pb)\n",
+        "importlib.reload(pb)\nimportlib.reload(sg)\n",
     ),
-    "# Steps 2 to 10 run inside GUARD.step",
-    "# Steps 2 to 8 run inside GUARD.step",
+    "# Steps 2 to 10 run inside GUARD.step: a failure writes finished.json with the error text.\n"
+    "GUARD = rm.RunGuard(",
+    "# Steps 2 to 8 run inside GUARD.step. A failure prints the error and finished.json's text,\n"
+    "# writes finished.json and releases the runtime, and every later step stops before it starts.\n"
+    "GUARD = sg.StopOnFailure(",
+)
+
+# A mount that fails, or that returns without Drive in place, stops step 2 with a plain line, as in
+# batch 4.
+_MOUNT = swap(
+    bn.MOUNT,
+    'drive.mount("/content/drive")\n',
+    """try:
+    drive.mount("/content/drive")
+except Exception as error:
+    raise RuntimeError(sg.DRIVE_NOT_MOUNTED) from error
+if not drive_mounted():
+    raise RuntimeError(sg.DRIVE_NOT_MOUNTED)
+""",
 )
 
 MOUNT = swap(
     swap(
-        bn.MOUNT,
+        _MOUNT,
         'print("rows file fingerprint matches:", ROWS_PATH)',
         'print("rows file fingerprint matches:", ROWS_PATH)\npb.check_runs(RUNS)\nbr.check_rate(CU_PER_HOUR)',
     ),
@@ -350,6 +371,7 @@ SETUP = {
     # The code this run carries, so the report can match it to the repository's commit.
     "modules, SHA-256": {name: rm.sha256_file(name) for name in (
         "poker_build.py", "layer_record.py", "own_build.py", "run_metrics.py", "batch_runs.py", "unsloth_rows.py",
+        "step_guard.py",
     )},
 }
 if not SETUP["bfloat16"]:
