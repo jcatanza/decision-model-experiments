@@ -243,6 +243,23 @@ class Float32ProofTests(unittest.TestCase):
         self.assertEqual(record["comparison"]["bfloat16 autocast"], "off")
         self.assertEqual((torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32), before)
 
+    def test_each_reading_of_the_free_bytes_first_empties_the_cache(self):
+        import torch
+
+        from test_build_notebook_batch4 import tiny_layered_class
+
+        events = []
+
+        def free():
+            events.append("free")
+            return 24e9, 24e9
+
+        model = tiny_layered_class()(4, 8, tie=False)
+        with mock.patch.object(torch.cuda, "empty_cache", lambda: events.append("empty")):
+            pb.float32_proof(self.model_dir, [[5, 6, 7], [10, 11]], 0, [1, 2, 3], margin=0, free=free,
+                             load=lambda d: (model, None))
+        self.assertEqual(events[:4], ["empty", "free", "empty", "free"])  # before loading, then after
+
     def test_a_padding_fault_stops_the_run(self):
         import torch
 
@@ -370,6 +387,43 @@ class TrainingTests(unittest.TestCase):
         self.train(warmup_steps=3, longest=longest)
         for (name, a), (_, b) in zip(planned_only.named_parameters(), self.model.named_parameters()):
             self.assertTrue(torch.equal(a, b), name)
+
+    def test_a_widest_group_whose_gradient_is_not_finite_leaves_the_adapters_unchanged(self):
+        # Without the check, AdamW at a learning rate of 0 still writes 0 times NaN, which is NaN.
+        import copy
+
+        import torch
+
+        widest = pb.longest_rows([len(one) for one in self.ids], 8)
+        longest = {"ids": [self.ids[i] for i in widest], "allowed": [self.allowed[i] for i in widest],
+                   "gold": [self.gold[i] for i in widest], "keys": [self.keys[i] for i in widest]}
+        start = copy.deepcopy(self.model)
+        self.train()
+        planned_only = copy.deepcopy(self.model)
+        self.model = start
+        real, groups = pb._group_loss, []
+
+        def nan_for_the_widest_group(model, ids, *args):
+            groups.append(1)
+            loss = real(model, ids, *args)
+            return loss * float("nan") if len(groups) == 10 else loss  # 9 planned groups, then the widest
+
+        with mock.patch.object(pb, "_group_loss", nan_for_the_widest_group):
+            record = self.train(longest=longest)
+        last = record["calls"][-1]
+        self.assertEqual(last["phase"], "longest prompts")
+        self.assertFalse(math.isfinite(last["grad_norm"]))
+        self.assertFalse(last["optimizer step at a learning rate of 0"])
+        for (name, a), (_, b) in zip(planned_only.named_parameters(), self.model.named_parameters()):
+            self.assertTrue(torch.equal(a, b), name)
+
+    def test_a_finite_widest_group_records_its_step_at_a_learning_rate_of_0(self):
+        widest = pb.longest_rows([len(one) for one in self.ids], 8)
+        longest = {"ids": [self.ids[i] for i in widest], "allowed": [self.allowed[i] for i in widest],
+                   "gold": [self.gold[i] for i in widest], "keys": [self.keys[i] for i in widest]}
+        last = self.train(longest=longest)["calls"][-1]
+        self.assertTrue(math.isfinite(last["grad_norm"]))
+        self.assertTrue(last["optimizer step at a learning rate of 0"])
 
     def test_scoring_reads_each_decision_alone_after_untimed_warm_up_calls(self):
         seen = []

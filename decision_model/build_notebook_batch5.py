@@ -9,8 +9,9 @@ pinned revision, and run poker_build.py's runs:
 
 - the trial: a float32 proof reading, head only's recording of 250 rows, and 10 steps of each LoRA
   method with seed 3407, each scored on the first 50 validation rows. It measures every prompt's
-  word pieces with the real tokenizer and each method's card peak in groups of 8, and in groups of 4
-  when 8 passes 21 GB, and forecasts the full run;
+  word pieces with the real tokenizer and each method's card peak, with one more step at a learning
+  rate of 0 on the widest group, in groups of 8, and in groups of 4 when 8 passes 21 GB, and
+  forecasts the full run;
 - the full run, in three parts, each its own Colab session: part 1 head only and 4-bit LoRA with
   three seeds, part 2 16-bit LoRA, part 3 rsLoRA at rank 64.
 
@@ -53,8 +54,9 @@ WHAT_IT_DOES = {
         "The trial first reads 8 validation decisions in float32, in a batch, at every position and alone, as a proof "
         "that the reading has no padding fault. Head only then records 250 rows (the 200 trial "
         "training rows and the first 50 validation rows) and scores the 50 with the untrained letter "
-        "design. Each LoRA method trains 10 steps with seed 3407 on the trial rows, plus one step on "
-        "the widest group of the full run's training rows, and scores the 50. A method whose card "
+        "design. Each LoRA method trains 10 steps with seed 3407 on the trial rows, plus one step at a "
+        "learning rate of 0 on the widest group of the full run's training rows, which measures the card's "
+        "peak and leaves the adapters as the 10 steps left them, and scores the 50. A method whose card "
         "memory passes 21 GB in groups of 8 tries groups of 4. The trial measures every prompt's word "
         "pieces with the real tokenizer and forecasts the full run's cost."
     ),
@@ -296,7 +298,7 @@ EXAMPLES = {
 }
 KEYS = {part: [example["key"] for example in examples] for part, examples in EXAMPLES.items()}
 # Every row of the file, for the word pieces; and the full run's training rows, whose widest group
-# the trial trains on once to measure the card's peak.
+# the trial puts through one step at a learning rate of 0 to measure the card's peak.
 ALL_EXAMPLES = pb.examples(ROWS)
 FULL_TRAIN = [i for i, example in enumerate(ALL_EXAMPLES) if example["part"] == "train"]
 print(json.dumps({"rows by part and phase": COUNTS, "rows this run trains on": len(KEYS["train"]),
@@ -577,36 +579,39 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
 
 
 def save_work(run_dir, calls, out):
-    \"\"\"Write a run's calls, with their energy and cost, its predictions, its recorded numbers if
-    not yet saved, its training logs and the power trace so far.\"\"\"
+    \"\"\"Write a run's calls, with their energy and cost, its predictions, its training logs, the
+    power trace so far and, last, its recorded numbers if not yet saved, so a failed save of the
+    numbers loses nothing else.\"\"\"
     lr.add_trace_energy(calls, SAMPLER.samples)
     lr.add_call_costs(calls, CU_PER_HOUR, USD_PER_CU)
     lr.write_calls(run_dir / "calls.jsonl", calls)
     if out.get("predictions") is not None:
         rm.write_jsonl(run_dir / out.get("predictions file", "predictions.jsonl"), out["predictions"])
-    if out.get("numbers") is not None:
-        pb.save_numbers(run_dir / "numbers", *out.pop("numbers"), rows_sha256=ROWS_SHA256)
     if out.get("log"):  # the last attempt's, which the scores follow
         rm.write_csv(run_dir / "train_log.csv", rm.train_log_rows(out["log"], out["step_seconds"]), rm.TRAIN_LOG_FIELDS)
     if len(out.get("logs") or {}) > 1:  # the trial tried two group sizes: each attempt's log too
         for group, (log, seconds) in out["logs"].items():
             rm.write_csv(run_dir / f"train_log_groups{group}.csv", rm.train_log_rows(log, seconds), rm.TRAIN_LOG_FIELDS)
     lr.write_trace(Path(OUT_DIR) / "power_trace.csv", SAMPLER.samples)
+    if out.get("numbers") is not None:
+        pb.save_numbers(run_dir / "numbers", *out.pop("numbers"), rows_sha256=ROWS_SHA256)
 
 
 def save_what_exists(run_dir, calls, out, phases, error):
     \"\"\"After a stop inside a run (the cap, or any error): write what the run has made, so the units
-    it spent are not lost, and stopped.json with the error and the phases so far. A failure here is
-    printed, never raised over the stop.\"\"\"
+    it spent are not lost, and then stopped.json with the error, the phases so far and, if saving
+    the work failed too, that error. A failure here is printed, never raised over the stop.\"\"\"
+    stopped = {"error": f"{type(error).__name__}: {str(error)[:2000]}", "phases so far": phases.records}
     try:
         save_work(run_dir, calls, out)
-        rm.write_json(run_dir / "stopped.json", {
-            "error": f"{type(error).__name__}: {str(error)[:2000]}",
-            "phases so far": phases.records,
-            "saved": sorted(path.name for path in run_dir.iterdir()),
-        })
     except Exception as save_error:
         print(f"Could not save the stopped run's work: {save_error!r}")
+        stopped["error while saving the work"] = f"{type(save_error).__name__}: {str(save_error)[:2000]}"
+    try:
+        stopped["saved"] = sorted(path.name for path in run_dir.iterdir())
+        rm.write_json(run_dir / "stopped.json", stopped)
+    except Exception as write_error:
+        print(f"Could not write stopped.json: {write_error!r}")
 
 
 def one_run(method, seed):

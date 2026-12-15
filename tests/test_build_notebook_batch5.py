@@ -469,7 +469,7 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(released, [True])
 
     def test_a_card_too_full_for_the_proof_records_why_and_the_trial_goes_on(self):
-        out_dir, _, _, _, loads, error = self.run_cells("trial", free=2e9)  # under the 4 GB margin
+        out_dir, _, _, _, loads, error = self.run_cells("trial", free=2e9)  # under the 3 GB margin
         self.assertIsNone(error)
         self.assertNotIn("float32", [kind for kind, _ in loads])
         proof = json.loads((out_dir / "float32_proof.json").read_text())
@@ -599,6 +599,23 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(np.load(out_dir / "head_only" / "numbers" / "layer16.npy").shape, (60, TINY_4B["hidden"]))
         self.assertTrue((out_dir / "head_only" / "stopped.json").exists())
         self.assertFalse((out_dir / "head_only" / "predictions_untrained.jsonl").exists())
+
+    def test_a_save_of_the_numbers_that_fails_twice_still_writes_stopped_json(self):
+        def failing_save(*args, **kwargs):
+            raise OSError("made-up: the Drive folder is full")
+
+        with mock.patch.object(pb, "save_numbers", failing_save):
+            out_dir, _, released, _, _, error = self.run_cells("full", part=1)
+        self.assertIn("Drive folder is full", str(error))  # the first failure, in the save_numbers phase
+        run = out_dir / "head_only"
+        stopped = json.loads((run / "stopped.json").read_text())
+        self.assertIn("Drive folder is full", stopped["error"])
+        self.assertIn("Drive folder is full", stopped["error while saving the work"])  # the second failure
+        self.assertIn("save_numbers", stopped["phases so far"])
+        self.assertIn("calls.jsonl", stopped["saved"])
+        self.assertTrue((out_dir / "power_trace.csv").exists())  # written before the numbers' second try
+        self.assertFalse((run / "finished.json").exists())
+        self.assertEqual(released, [True])
 
     def test_a_stop_mid_training_keeps_the_calls_it_made(self):
         out_dir, _, _, _, _, error = self.run_cells("full", part=3, train_steps=3, cap_check=self.stop_at("scoring"))
