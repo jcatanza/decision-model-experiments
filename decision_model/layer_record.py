@@ -3,8 +3,10 @@
 For Qwen3.5 at 0.8, 4 and 9 billion weights, on Condition A's and Condition B's prompts, one
 forward pass per batch of 8 plays records the hidden numbers at the prompt's last word piece at
 eight layers, and the untrained letter scores there. No model trains on Colab; the laptop fits the
-heads later (fit_frozen_heads.py). Each model's latency is also timed: 5 warm-up calls, then
-held-out plays one at a time.
+heads later (fit_frozen_heads.py). In the trial and the full run, each model's latency is also
+timed: 5 warm-up calls, then held-out plays one at a time. The held-out-alone run reads only the
+held-out plays, each alone in its own forward pass, as batch 3 read its held-out plays; that
+recording is itself the latency timing.
 
 Every forward pass is one call, and each call's record holds its start and end times, its plays,
 its word pieces with and without padding, the card's energy from NVML's total-energy counter read
@@ -63,6 +65,12 @@ MODELS = {
 }
 MODEL_ORDER = ("0.8B", "4B", "9B")  # smallest first, so the 9B's memory is tried last
 CONDITIONS = ("A", "B")
+# The runs: the trial, the full run, and the held-out-alone run of 15 December 2026. The full run
+# read the held-out plays in batches of 8; batch 3 read them one at a time. The held-out-alone run
+# reads them as batch 3 did, so its heads can be checked against batch 3's 0.177 points per play.
+HELDOUT_ALONE = "heldout_alone"
+RUN_MODES = ("trial", "full", HELDOUT_ALONE)
+ONE_AT_A_TIME = "one at a time"
 LAYERS_PER_MODEL = 8
 BATCH_SIZE = 8
 WARMUP_CALLS = 5
@@ -155,15 +163,19 @@ def check_models(models=MODELS, order=MODEL_ORDER):
 
 def chosen_rows(rows, mode, train_plays=TRIAL_TRAIN_PLAYS):
     """The plays a run reads, in file order: in the trial, the first train_plays training plays and
-    the trial plays; in the full run, every play. No 2026 play may appear."""
-    if mode not in ("trial", "full"):
-        raise ValueError(f"mode must be 'trial' or 'full', not {mode!r}")
+    the trial plays; in the full run, every play; in the held-out-alone run, every held-out play.
+    No 2026 play may appear anywhere in the rows."""
+    if mode not in RUN_MODES:
+        raise ValueError(f"mode must be one of {RUN_MODES}, not {mode!r}")
     out, train_seen = [], 0
     for row in rows:
         if str(row["game_id"]).startswith("2026") or str(row["play_key"]).startswith("2026"):
             raise ValueError(f"{row['play_key']}: a 2026 play; the 2026 plays stay unused")
         if mode == "full":
             out.append(row)
+        elif mode == HELDOUT_ALONE:
+            if row["split"] == "heldout":
+                out.append(row)
         elif row["split"] == "train":
             if train_seen < train_plays:
                 out.append(row)
@@ -874,16 +886,27 @@ def phase_report(phases, samples, codecarbon, cu_per_hour, usd_per_cu):
 PER_DECISION = "per decision"
 
 
-def per_decision_block(recording, latency, cu_per_hour, usd_per_cu):
-    """For one model and condition: seconds, card energy and USD per decision, read in batches of 8
-    (the recording) and one at a time (the latency timing)."""
+def reading_label(calls):
+    """How some calls read their plays: "one at a time" when every call read one play, else
+    "batches of N" for the largest call. The trial's and the full run's recordings are "batches of
+    8", although a last batch may be smaller."""
+    largest = max(call["batch_size"] for call in calls)
+    return ONE_AT_A_TIME if largest == 1 else f"batches of {largest}"
+
+
+def per_decision_block(recording, latency, cu_per_hour, usd_per_cu, recording_label="batches of 8"):
+    """For one model and condition: seconds, card energy and USD per decision, read as the recording
+    read them (recording_label: "batches of 8" in the trial and the full run, "one at a time" in the
+    held-out-alone run) and one at a time in the latency timing. If both read one at a time, the
+    latency timing's figures go under "one at a time, latency timing"."""
 
     def card_j(summary):
         value = summary.get("card_j per play, counter")
         return value if value is not None else summary.get("card_j per play, power trace")
 
+    latency_label = ONE_AT_A_TIME if recording_label != ONE_AT_A_TIME else f"{ONE_AT_A_TIME}, latency timing"
     block = {}
-    for label, summary in (("batches of 8", recording), ("one at a time", latency)):
+    for label, summary in ((recording_label, recording), (latency_label, latency)):
         if not summary.get("calls"):
             continue
         seconds = summary["seconds per play"]
@@ -910,13 +933,16 @@ def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, c
     for name in phases:
         if not (codecarbon or {}).get(name):
             missing.setdefault(f"codecarbon, {name}", "CodeCarbon gave no figures")
-    by_condition = {}
+    by_condition, recordings = {}, {}
     for condition in CONDITIONS:
-        recording = calls_summary([c for c in calls if c["condition"] == condition and c["phase"] == "recording"])
+        recorded = [c for c in calls if c["condition"] == condition and c["phase"] == "recording"]
+        recording = calls_summary(recorded)
         warm = calls_summary([c for c in calls if c["condition"] == condition and c["phase"] == "warm-up"])
         latency = calls_summary([c for c in calls if c["condition"] == condition and c["phase"] == "latency"])
         if not recording.get("calls"):
             continue
+        label = reading_label(recorded)  # "batches of 8", or "one at a time" in the held-out-alone run
+        recordings[condition] = recording
         # The counter's total covers only the calls it measured, so it stands for every play only
         # when it measured every call; otherwise the power trace's total, which covers every call.
         card_j, energy_from = None, None
@@ -925,7 +951,7 @@ def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, c
         if card_j is None and recording["card_j, power trace, total"] is not None:
             card_j, energy_from = recording["card_j, power trace, total"], "the power trace"
         by_condition[condition] = {
-            "recording, batches of 8": recording,
+            f"recording, {label}": recording,
             "recording, cost and co2": {
                 "co2 from": energy_from,
                 **usd_and_co2(
@@ -935,7 +961,7 @@ def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, c
             },
             "latency timing, warm-up calls": warm,
             "latency timing, one play at a time": latency,
-            PER_DECISION: per_decision_block(recording, latency, cu_per_hour, usd_per_cu),
+            PER_DECISION: per_decision_block(recording, latency, cu_per_hour, usd_per_cu, recording_label=label),
         }
     first_phase = min(phases.values(), key=lambda record: record["start"])
     last_phase = max(phases.values(), key=lambda record: record["end"])
@@ -946,8 +972,8 @@ def model_metrics(*, key, mode, phases, samples, calls, idle, download, facts, c
     whole_counter_mj = energy_mj(first_phase.get("card_energy_mj_start"), last_phase.get("card_energy_mj_end"))
     whole_trace_j = rm.integrate_joules(samples, "card_watts", first, last)
     whole_card_j = whole_counter_mj / 1000 if whole_counter_mj is not None else whole_trace_j
-    plays = sum(c["recording, batches of 8"]["plays"] for c in by_condition.values())  # decisions, both conditions
-    words = sum(c["recording, batches of 8"]["word pieces, total"] for c in by_condition.values())
+    plays = sum(r["plays"] for r in recordings.values())  # decisions, both conditions
+    words = sum(r["word pieces, total"] for r in recordings.values())
     return rm.json_safe({
         "mode": mode,
         "model": {"key": key, **spec, "layers recorded": list(layers_to_record(spec["layers"]))},
