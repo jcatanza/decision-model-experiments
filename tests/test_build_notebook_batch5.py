@@ -1,0 +1,619 @@
+"""Tests for batch 5's notebook builder. They run no model.
+
+    uvx --offline --with pandas --with numpy --with matplotlib --with torch python -I -m unittest discover -s tests
+
+FakeRunTests runs the notebook's own cells from step 4 to step 8 on made-up PokerBench rows, with
+real torch, a tiny made-up layered network in place of Qwen3.5-4B, a made-up tokenizer, a fake
+Hugging Face download, fake LoRA adapters (peft is not on the laptop), a fake NVML energy counter
+and a fake Colab. A wrong name or a broken hand-off between the cells shows up here rather than on
+a paid card. They skip when torch is missing.
+"""
+
+import contextlib
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from decision_model import batch_runs as br  # noqa: E402
+from decision_model import build_notebook as bn  # noqa: E402
+from decision_model import build_notebook_batch4 as b4  # noqa: E402
+from decision_model import build_notebook_batch5 as b5  # noqa: E402
+from decision_model import layer_record as lr  # noqa: E402
+from decision_model import own_build as ob  # noqa: E402
+from decision_model import poker_build as pb  # noqa: E402
+from decision_model import poker_rows as pr  # noqa: E402
+from decision_model import run_metrics as rm  # noqa: E402
+from decision_model import unsloth_rows as ur  # noqa: E402
+from test_build_notebook import fake_nvidia_smi, run_settings, sources  # noqa: E402
+from test_build_notebook_batch3 import FakeSampler, FakeTokenizer, swapped_modules  # noqa: E402
+from test_build_notebook_batch4 import cell, made_up_listing, tiny_layered_class, working_folder  # noqa: E402
+from test_layer_record import FakeNvml  # noqa: E402
+from test_poker_rows import SMALL_SIZES, made_up_rows  # noqa: E402
+
+HAS_TORCH = importlib.util.find_spec("torch") is not None
+ZA = "a" * 64
+L4 = "NVIDIA L4, 550.54.15, 23034 MiB\n"
+ARCHITECTURE = "Qwen3_5ForConditionalGeneration"
+
+
+def inputs_and_settings(mode="trial", rate="2.73", balance="571.5", **build):
+    nb = b5.build(mode, ZA, **build)
+    inputs = sources(nb)[0]
+    inputs = inputs.replace("CU_PER_HOUR = 0.0", f"CU_PER_HOUR = {rate}", 1)
+    inputs = inputs.replace("COMPUTE_UNITS_AT_START = 0.0", f"COMPUTE_UNITS_AT_START = {balance}", 1)
+    return inputs + "\n" + cell(nb, "MODE = ") + "\n" + cell(nb, "PINNED_VERSIONS = ")
+
+
+class BuiltNotebookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.notebooks = {"trial": b5.build("trial", ZA), **{f"full{p}": b5.build("full", ZA, p) for p in pb.FULL_PARTS}}
+        cls.texts = {name: bn.text_of(nb) for name, nb in cls.notebooks.items()}
+
+    def test_every_code_cell_is_valid_python(self):
+        for nb in self.notebooks.values():
+            for index, text in enumerate(sources(nb)):
+                if text.startswith("%%writefile"):
+                    text = text.split("\n", 1)[1]
+                compile(text, f"cell {index}", "exec")
+
+    def test_the_settings_name_the_rows_file_the_runs_and_the_batch_folder(self):
+        for name, nb in self.notebooks.items():
+            settings = cell(nb, "MODE = ")
+            mode, part = ("trial", None) if name == "trial" else ("full", int(name[-1]))
+            self.assertIn(f'MODE = "{mode}"', settings)
+            self.assertIn(f"PART = {part!r}", settings)
+            self.assertIn(f"RUNS = {[list(run) for run in pb.runs_for(mode, part)]!r}", settings)
+            self.assertIn(f'ROWS_SHA256 = "{ZA}"', settings)
+            self.assertIn('ROWS_PATH = "/content/drive/MyDrive/decision-model-experiments/batch5/rows_pokerbench_batch5.jsonl"',
+                          settings)
+            self.assertIn("trial_" if mode == "trial" else f"full_part{part}_", settings)
+            for old in ("batch1", "batch2", "batch3", "batch4", "Unsloth trains", "LORA_R"):
+                self.assertNotIn(old, settings)
+            for setting, value in (("GROUP_SIZE", 8), ("RECORD_BATCH", 8), ("WARMUP_CALLS", 5),
+                                   ("TRAIN_STEPS", 10 if mode == "trial" else 170), ("COMPUTE_UNIT_CAP", 40.0),
+                                   ("COMPUTE_UNITS_SPENT_BEFORE", 0.0), ("MEMORY_LIMIT_BYTES", 21e9)):
+                self.assertRegex(settings, rf"(?m)^{setting} = {re.escape(repr(value))}\b")
+            for placeholder in ("__MODE__", "__PART__", "__RUNS__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__",
+                                "__FOLDER__", "__GROUP_SIZE__", "__TRAIN_STEPS__", "__SPENT_BEFORE__", "__PART_RUNS__",
+                                "__DOWNLOAD_FUNCTION__"):
+                self.assertNotIn(placeholder, self.texts[name])
+
+    def test_the_module_cells_carry_the_modules_word_for_word(self):
+        cells = sources(self.notebooks["full1"])
+        self.assertIn("poker_build.py", b5.MODULES)
+        for name in b5.MODULES:
+            self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
+
+    def test_pinned_packages_and_model_with_no_unsloth_code_and_no_torchao(self):
+        code = "\n".join(c for c in sources(self.notebooks["full1"]) if not c.startswith("%%writefile"))
+        self.assertNotRegex(code, r"(?m)^\s*(from|import) unsloth(?!_rows)\b")
+        install = cell(self.notebooks["full1"], "3 install the pinned packages")
+        self.assertIn("rm.check_versions(PACKAGES, PINNED_VERSIONS)", install)
+        self.assertIn("is still installed; batch 5 removes it", install)
+        self.assertIn('project_name=f"decision_model_batch5_', install)
+        self.assertEqual(b5.PINNED_VERSIONS, b4.PINNED_VERSIONS)
+        self.assertEqual(b5.PINNED_VERSIONS["torch"], "2.8.0")
+        namespace = {}
+        exec(cell(self.notebooks["full1"], "PINNED_VERSIONS = "), namespace)
+        self.assertEqual(namespace["PINNED_FILES"], {"4B": bn.MODEL_FILES})  # batch 3's pins
+        self.assertEqual((namespace["MODEL_REPO"], namespace["MODEL_REVISION"]), (bn.MODEL_REPO, bn.MODEL_REVISION))
+        self.assertEqual(code.count("snapshot_download("), 1)
+        self.assertIn("lr.describe_files(model_dir, pinned)", code)
+
+    def test_guarded_steps_in_order(self):
+        steps = {name: [re.search(r"with GUARD\.step\((.+?)\):", c).group(1) for c in sources(nb) if "with GUARD.step(" in c]
+                 for name, nb in self.notebooks.items()}
+        common = ["'2 mount Drive and check the rows file'", "'3 install the pinned packages'",
+                  "'4 read the rows and check the cap'", "'5 download the model, read the prompts and define the runs'"]
+        tail = ['f"7 run {pb.run_name(method, seed)}"', '"8 gather the batch\'s metrics and write them"']
+        self.assertEqual(steps["trial"], common + ["'6 the float32 proof reading'"] + tail)
+        self.assertEqual(steps["full2"], common + tail)
+        mount = cell(self.notebooks["trial"], "2 mount Drive")
+        for text in ("pb.check_runs(RUNS)", "br.check_rate(CU_PER_HOUR)", 'lr.read_card_full(ENERGY["counter"])'):
+            self.assertIn(text, mount)
+
+    def test_the_cap_is_checked_before_every_phase_and_every_forward_pass(self):
+        code = "\n".join(c for c in sources(self.notebooks["trial"]) if not c.startswith("%%writefile"))
+        self.assertIn("pb.check_cap(START, CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP)", code)
+        self.assertEqual(code.count("guard=within_cap"), 5)
+        self.assertIn("read_peak=torch.cuda.max_memory_allocated, guard=within_cap)", code)  # every phase
+        self.assertRegex(code, r"condition=None, memory=card_memory,\s+guard=within_cap,")  # every recording call
+        self.assertIn("memory=card_memory, guard=within_cap, longest=", code)  # every training group
+        self.assertEqual(len(re.findall(r"guard=within_cap\)\s+calls \+= scored", code)), 2)  # both scorings, every call
+
+    def test_no_home_directory_path_or_shell_magic(self):
+        patterns = (r"/ho[m]e/", r"/Use[r]s/", r"~/", r"[A-Za-z]:\\\\Use[r]s")
+        for text in self.texts.values():
+            for pattern in patterns:
+                self.assertIsNone(re.search(pattern, text, re.IGNORECASE), pattern)
+            self.assertNotIn('"!', text)
+        for name in ("build_notebook_batch5.py", "poker_build.py", "poker_rows.py"):
+            text = (ROOT / "decision_model" / name).read_text()
+            for pattern in patterns:
+                self.assertIsNone(re.search(pattern, text, re.IGNORECASE), f"{name}: {pattern}")
+
+    def test_the_study_s_words_and_no_claim_that_pre_flop_follows_the_solver_s_mix(self):
+        for name in ("build_notebook_batch5.py", "poker_build.py", "poker_rows.py"):
+            text = (ROOT / "decision_model" / name).read_text().lower()
+            self.assertNotIn("going for it", text)
+            self.assertNotIn("test a", text)
+            self.assertNotRegex(text, r"pre-?flop[^.\n]{0,60}(follows|keeps|matches) the solver's mix")
+        for text in self.texts.values():
+            self.assertNotIn("test split's rows", text)
+
+    def test_the_last_cell_releases_the_runtime_after_the_balance_note(self):
+        for nb in self.notebooks.values():
+            self.assertIn("runtime.unassign()", "".join(nb["cells"][-1]["source"]))
+            self.assertIn("compute-unit balance", "".join(nb["cells"][-2]["source"]))
+
+    def test_the_parts_differ_only_in_the_settings_and_intro(self):
+        one, two = sources(self.notebooks["full1"]), sources(self.notebooks["full2"])
+        self.assertEqual(one[:1] + one[2:], two[:1] + two[2:])
+
+    def test_the_group_size_and_the_units_spent_before_come_from_the_builder(self):
+        settings = cell(b5.build("full", ZA, 3, group_size=4, spent_before=5.25), "MODE = ")
+        self.assertIn("GROUP_SIZE = 4\n", settings)
+        self.assertIn("GROUPS_PER_STEP = 32 // GROUP_SIZE", settings)
+        self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 5.25\n", settings)
+        for bad in ({"group_size": 2}, {"group_size": 16}, {"spent_before": 40}, {"spent_before": -1}, {"part": 4}):
+            with self.assertRaises(ValueError, msg=bad):
+                b5.build("full", ZA, **{"part": 1, **bad})
+
+    def test_settings_cell_runs_and_a_missing_rate_stops_the_run(self):
+        namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
+        self.assertTrue(namespace["OUT_DIR"].startswith(b5.DRIVE_FOLDER + "/trial_"))
+        self.assertEqual((namespace["CU_PER_HOUR"], namespace["GROUPS_PER_STEP"]), (2.73, 4))
+        self.assertEqual(namespace["RUNS"], [list(run) for run in pb.runs_for("trial")])
+        for rate in ("0.0", "-1", "None", "'2.73'", "True"):
+            with self.assertRaisesRegex(ValueError, "CU_PER_HOUR holds"):
+                run_settings(inputs_and_settings(rate=rate), fake_nvidia_smi(L4))
+
+
+class CommittedNotebookTests(unittest.TestCase):
+    def test_the_committed_notebooks_match_the_builder(self):
+        for mode in b5.MODES:
+            saved = (b5.DEFAULT_OUT / b5.notebook_name(mode)).read_text()
+            sha = re.search(r'ROWS_SHA256 = \\"([0-9a-f]{64})\\"', saved).group(1)
+            part = int(re.search(r"PART = (\d)", saved).group(1)) if mode == "full" else 1
+            group = int(re.search(r"GROUP_SIZE = (\d)", saved).group(1))
+            spent = float(re.search(r"COMPUTE_UNITS_SPENT_BEFORE = ([0-9.]+)", saved).group(1))
+            self.assertEqual(saved, bn.text_of(b5.build(mode, sha, part, group, spent)),
+                             "run decision_model/build_notebook_batch5.py")
+
+
+# ----------------------------------------------------------------------------- a fake run
+
+TINY_4B = {**lr.MODELS["4B"], "layers": 16, "hidden": 12, "ties_embeddings": None}
+
+
+def tiny_model(seed=0):
+    import torch
+
+    torch.manual_seed(seed)
+
+    class TinyWithAdapters(tiny_layered_class()):
+        def save_pretrained(self, path):
+            Path(path).mkdir(parents=True, exist_ok=True)
+            Path(path, "adapter_model.safetensors").write_bytes(b"made-up")
+
+    return TinyWithAdapters(TINY_4B["layers"], TINY_4B["hidden"], tie=True)
+
+
+def fake_add_lora(model, seed, method):
+    """Train only the last layer, as a stand-in for LoRA's adapters."""
+    for name, parameter in model.named_parameters():
+        parameter.requires_grad = name.startswith(f"blocks.{TINY_4B['layers'] - 1}.")
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return model, {"rank": pb.METHODS[method]["rank"], "scale, expected": pb.lora_scale(method),
+                   "trainable parameters": trainable, "made-up": True}
+
+
+@unittest.skipUnless(HAS_TORCH, "torch is not installed")
+class FakeRunTests(unittest.TestCase):
+    def run_cells(self, mode, part=1, nvml=None, cap_check=None, spent_before=None, peak=None, oom_at=None,
+                  free=24e9, read_last=None, train_steps=None):
+        """peak(group rows) gives torch's reserved peak after a training call; oom_at(method, rows)
+        says whether a training group runs out of memory."""
+        import torch
+
+        nb = b5.build(mode, ZA, part)
+        cells = [cell(nb, "4 read the rows and check the cap"), cell(nb, "5 download the model"),
+                 cell(nb, "6 the float32 proof reading") if mode == "trial" else cell(nb, "PROOF = None"),
+                 cell(nb, "RESULTS = []"), cell(nb, "8 gather the batch's metrics")]
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        (folder / "data").mkdir()
+        rows, _ = made_up_rows(folder / "data")
+        rows_path = folder / "rows.jsonl"
+        sha = pr.write_rows(rows, rows_path)
+        released, downloads, loads = [], [], []
+        tokenizer = self.tokenizer = FakeTokenizer()
+        contents, siblings, pins = made_up_listing()
+        state = {"method": None, "rows": 0}
+
+        def fake_load_4bit(model_dir):
+            loads.append(("4-bit", model_dir))
+            return tiny_model(), tokenizer, ARCHITECTURE
+
+        def fake_load_16bit(model_dir):
+            loads.append(("16-bit", model_dir))
+            return tiny_model(), tokenizer, ARCHITECTURE
+
+        def fake_load_float32(model_dir):
+            loads.append(("float32", model_dir))
+            return tiny_model()
+
+        def adding(model, seed, method):
+            state["method"] = method
+            return fake_add_lora(model, seed, method)
+
+        real_group_loss = pb._group_loss
+
+        def group_loss(model, ids, *args):
+            state["rows"] = len(ids)
+            if oom_at is not None and oom_at(state["method"], len(ids)):
+                raise torch.cuda.OutOfMemoryError("made-up: CUDA out of memory")
+            return real_group_loss(model, ids, *args)
+
+        class HfApi:
+            def model_info(self, repo, revision, files_metadata):
+                return types.SimpleNamespace(sha=revision, siblings=siblings,
+                                             card_data=types.SimpleNamespace(license="apache-2.0"))
+
+        def snapshot_download(repo, revision, local_dir, allow_patterns):
+            downloads.append((repo, revision))
+            Path(local_dir).mkdir(parents=True, exist_ok=True)
+            for name in allow_patterns:
+                Path(local_dir, name).write_bytes(contents[name])
+
+        hub = types.ModuleType("huggingface_hub")
+        hub.HfApi, hub.snapshot_download = HfApi, snapshot_download
+        transformers = types.ModuleType("transformers")
+        transformers.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda model_dir: tokenizer)
+        colab = types.ModuleType("google.colab")
+        colab.drive = types.SimpleNamespace(flush_and_unmount=lambda: None)
+        colab.runtime = types.SimpleNamespace(unassign=lambda: released.append(True))
+        google = types.ModuleType("google")
+        google.colab = colab
+        now = time.time()
+        out_dir = folder / "drive" / f"{mode}_run"
+        out_dir.mkdir(parents=True)  # step 2, which the test skips, makes it on Colab
+        namespace = run_settings(inputs_and_settings(mode, part=part), fake_nvidia_smi(L4))
+        namespace.update({
+            "ROWS_PATH": str(rows_path), "ROWS_SHA256": sha, "OUT_DIR": str(out_dir), "MODEL_DIR": str(folder / "model"),
+            "START": now - 300, "PACKAGES": {}, "NOT_RECORDED": {}, "PINNED_FILES": {"4B": pins},
+            "SAMPLER": FakeSampler(now), "ENERGY": {"counter": lr.EnergyCounter(nvml=nvml or FakeNvml(clock=time.time))},
+            "br": br, "ob": ob, "rm": rm, "ur": ur, "lr": lr, "pb": pb, "sys": sys, "time": time, "Path": Path,
+            "subprocess": subprocess,
+            "GUARD": rm.RunGuard(out_dir, release=lambda: released.append(True)),
+            "drive": types.SimpleNamespace(flush_and_unmount=lambda: None),
+            "start_tracker": lambda phase, name, run_dir, not_recorded: None,
+            "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
+        })
+        if spent_before is not None:
+            namespace["COMPUTE_UNITS_SPENT_BEFORE"] = spent_before
+        if train_steps is not None:
+            namespace["TRAIN_STEPS"] = train_steps
+        smi = fake_nvidia_smi("CUDA Version: 12.8\n")
+        error = None
+        cuda = torch.cuda
+        reserved = (lambda: peak(state["rows"])) if peak else (lambda: 0)
+        patches = [
+            swapped_modules({"huggingface_hub": hub, "transformers": transformers, "google": google, "google.colab": colab}),
+            mock.patch.object(lr, "check_cap", cap_check or lr.check_cap),
+            mock.patch.dict(lr.MODELS, {"4B": TINY_4B}),
+            mock.patch.object(pb, "PART_SIZES", SMALL_SIZES),
+            mock.patch.object(ob, "load_model", fake_load_4bit),
+            mock.patch.object(pb, "load_model_16bit", fake_load_16bit),
+            mock.patch.object(pb, "load_model_float32", fake_load_float32),
+            mock.patch.object(pb, "add_lora", adding),
+            mock.patch.object(pb, "_group_loss", group_loss),
+            mock.patch.object(ob, "read_last", read_last or ob.read_last),
+            mock.patch.object(cuda, "empty_cache", lambda: None),
+            mock.patch.object(cuda, "reset_peak_memory_stats", lambda: None),
+            mock.patch.object(cuda, "memory_allocated", lambda: 0),
+            mock.patch.object(cuda, "memory_reserved", lambda: 0),
+            mock.patch.object(cuda, "max_memory_allocated", lambda: 1),
+            mock.patch.object(cuda, "max_memory_reserved", reserved),
+            mock.patch.object(cuda, "mem_get_info", lambda: (free, 24e9)),
+            mock.patch.object(cuda, "is_bf16_supported", lambda: True),
+            mock.patch("subprocess.run", smi),
+            contextlib.redirect_stdout(io.StringIO()),
+            working_folder(ROOT / "decision_model"),
+        ]
+        with contextlib.ExitStack() as stack:
+            for patch in patches:
+                stack.enter_context(patch)
+            try:
+                for index, text in enumerate(cells):
+                    exec(compile(text, f"cell {index}", "exec"), namespace)
+            except Exception as caught:
+                error = caught
+        return out_dir, namespace, released, downloads, loads, error
+
+    def lines(self, path):
+        return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+    def check_calls(self, calls):
+        for c in calls:
+            self.assertGreaterEqual(c["word pieces with padding, total"], c["word pieces, total"])
+            self.assertEqual(c["word pieces, total"], sum(c["word_pieces"]))
+            self.assertLessEqual(c["start_unix"], c["end_unix"])
+            for field in ("card_energy_mj, counter", "card_energy_j, power trace", "card_used_bytes, nvml",
+                          "card_peak_reserved_bytes, torch, phase so far", "co2_g, card", "compute_units", "usd"):
+                self.assertIn(field, c)
+            self.assertAlmostEqual(c["compute_units"], c["seconds"] / 3600 * 2.73)  # the rate typed in the test
+            self.assertAlmostEqual(c["usd"], c["compute_units"] * 0.10)
+
+    def test_a_trial_runs_the_proof_head_only_and_each_lora_method_once(self):
+        out_dir, namespace, released, downloads, loads, error = self.run_cells("trial")
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        self.assertEqual(downloads, [(TINY_4B["repo"], TINY_4B["revision"])])
+        self.assertEqual([kind for kind, _ in loads], ["float32", "4-bit", "4-bit", "16-bit", "16-bit"])
+        proof = json.loads((out_dir / "float32_proof.json").read_text())
+        self.assertTrue(proof["ran"])
+        self.assertLess(proof["comparison"]["in a batch against alone"], pb.FLOAT32_TOLERANCE)
+        for run in ("head_only", "lora_4bit_seed3407", "lora_16bit_seed3407", "rslora_64_seed3407"):
+            self.assertEqual(json.loads((out_dir / run / "finished.json").read_text())["status"], "ok")
+            calls = self.lines(out_dir / run / "calls.jsonl")
+            self.check_calls(calls)
+            metrics = json.loads((out_dir / run / "metrics.json").read_text())
+            scores = metrics["validation scores"]
+            self.assertEqual(scores["all"]["decisions"], 20)
+            self.assertEqual(scores["preflop"]["decisions"] + scores["postflop"]["decisions"], 20)
+            self.assertEqual(metrics["data"]["reading-check limits, logits"]["in a batch against alone"], 1.0)
+        head = out_dir / "head_only"
+        index = json.loads((head / "numbers" / "index.json").read_text())
+        self.assertEqual(index["rows"], 16 + 20)  # the trial's training rows and the validation rows it scores
+        self.assertEqual(len(self.lines(head / "predictions_untrained.jsonl")), 20)
+        lora = json.loads((out_dir / "lora_4bit_seed3407" / "metrics.json").read_text())
+        self.assertEqual(lora["training"]["steps"], 10)
+        attempts = lora["training"]["attempts"]
+        self.assertEqual([(a["group size"], a["fits"]) for a in attempts], [(8, True)])
+        calls = self.lines(out_dir / "lora_4bit_seed3407" / "calls.jsonl")
+        widest = [c for c in calls if c["phase"] == "longest prompts"]
+        self.assertEqual([c["batch_size"] for c in widest], [8])
+        lengths = [len(ids) for ids, example in zip(namespace["ALL_IDS"], namespace["ALL_EXAMPLES"])
+                   if example["part"] == "train"]
+        self.assertEqual(sorted(widest[0]["word_pieces"], reverse=True), sorted(lengths, reverse=True)[:8])
+        self.assertFalse((out_dir / "lora_4bit_seed3407" / "model").exists())  # the trial saves no adapters
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual(batch["group size advice"]["group size"], 8)
+        forecast = batch["full run forecast"]
+        self.assertEqual(set(forecast["compute units by part"]), {"1", "2", "3"})
+        self.assertEqual(forecast["cap"], 40.0)
+        self.assertTrue(batch["float32 proof reading"]["ran"])
+        self.assertEqual(set(batch["setup phases"]), {"download", "float32_proof"})
+        self.assertEqual(batch["prompts"]["every row"]["rows"], len(namespace["ROWS"]))
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
+
+    def test_a_full_part_trains_170_steps_and_saves_the_adapters(self):
+        out_dir, namespace, released, _, loads, error = self.run_cells("full", part=2)
+        self.assertIsNone(error)
+        self.assertEqual(released, [])
+        self.assertEqual([kind for kind, _ in loads], ["16-bit"] * 3)
+        for seed in pb.SEEDS:
+            run = out_dir / f"lora_16bit_seed{seed}"
+            metrics = json.loads((run / "metrics.json").read_text())
+            self.assertEqual(metrics["training"]["steps"], 170)
+            self.assertEqual([a["group size"] for a in metrics["training"]["attempts"]], [8])
+            self.assertEqual(metrics["validation scores"]["all"]["decisions"], 20)
+            self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
+            self.assertEqual(len((run / "train_log.csv").read_text().splitlines()), 1 + 170)
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertIsNone(batch["full run forecast"])
+        self.assertIsNone(batch["float32 proof reading"])
+
+    def test_part_1_records_every_training_and_validation_row(self):
+        out_dir, _, _, _, _, error = self.run_cells("full", part=1, train_steps=3)
+        self.assertIsNone(error)
+        index = json.loads((out_dir / "head_only" / "numbers" / "index.json").read_text())
+        self.assertEqual(index["rows"], 40 + 20)
+        self.assertEqual(sorted(set(index["parts"])), ["train", "validation"])
+
+    def test_groups_of_8_above_21_gb_make_the_trial_try_groups_of_4(self):
+        out_dir, _, _, _, _, error = self.run_cells("trial", peak=lambda rows: 22e9 if rows == 8 else 19e9)
+        self.assertIsNone(error)
+        metrics = json.loads((out_dir / "rslora_64_seed3407" / "metrics.json").read_text())
+        attempts = metrics["training"]["attempts"]
+        self.assertEqual([(a["group size"], a["fits"]) for a in attempts], [(8, False), (4, True)])
+        self.assertEqual(metrics["data"]["training"]["steps before scoring, every attempt"], 20)
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual(batch["group size advice"]["group size"], 4)
+        self.assertEqual(batch["full run forecast"]["group size"], 4)
+
+    def test_running_out_of_memory_in_groups_of_8_is_recorded_and_4_goes_on(self):
+        out_dir, _, _, _, _, error = self.run_cells("trial", oom_at=lambda method, rows: method == "rslora_64" and rows == 8)
+        self.assertIsNone(error)
+        attempts = json.loads((out_dir / "rslora_64_seed3407" / "metrics.json").read_text())["training"]["attempts"]
+        self.assertIn("out of memory", attempts[0]["out of memory"])
+        self.assertEqual([(a["group size"], a["fits"]) for a in attempts], [(8, False), (4, True)])
+        for group in (8, 4):
+            self.assertTrue((out_dir / "rslora_64_seed3407" / f"train_log_groups{group}.csv").exists())
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertEqual(batch["group size advice"]["group size"], 4)
+        # The two methods that fit in groups of 8 never tried 4; the forecast still stands.
+        how = batch["full run forecast"]["seconds per training row, how found"]
+        self.assertTrue(how["lora_4bit"].startswith("groups of 8 x 1.000"))
+        self.assertEqual(how["rslora_64"], "measured in groups of 4")
+
+    def test_groups_of_4_too_big_ask_joseph(self):
+        out_dir, _, _, _, _, error = self.run_cells("trial", peak=lambda rows: 22e9)
+        self.assertIsNone(error)
+        batch = json.loads((out_dir / "batch_metrics.json").read_text())
+        self.assertIsNone(batch["group size advice"]["group size"])
+        self.assertIn("ask Joseph", batch["group size advice"]["reason"])
+        self.assertIsNone(batch["full run forecast"])
+
+    def test_running_out_of_memory_in_the_full_run_stops_it(self):
+        out_dir, _, released, _, _, error = self.run_cells("full", part=3, train_steps=3,
+                                                           oom_at=lambda method, rows: True)
+        self.assertIn("out of memory", str(error))
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "7 run rslora_64_seed3407")
+        self.assertEqual(released, [True])
+
+    def test_a_card_too_full_for_the_proof_records_why_and_the_trial_goes_on(self):
+        out_dir, _, _, _, loads, error = self.run_cells("trial", free=2e9)  # under the 3 GB margin
+        self.assertIsNone(error)
+        self.assertNotIn("float32", [kind for kind, _ in loads])
+        proof = json.loads((out_dir / "float32_proof.json").read_text())
+        self.assertFalse(proof["ran"])
+        self.assertIn("did not run", proof["reason"])
+
+    def test_a_reading_mismatch_in_the_proof_stops_the_trial(self):
+        import torch
+
+        real = ob.read_last
+
+        def faulty(model, batch_ids, pad_id, letter_ids, features=False, every_position=False):
+            scores, hidden = real(model, batch_ids, pad_id, letter_ids, features, every_position)
+            if len(batch_ids) > 1 and next(model.parameters()).dtype == torch.float32 and not torch.is_autocast_enabled():
+                scores = scores + 0.5  # a made-up padding fault: the batch reads half a logit apart
+            return scores, hidden
+
+        out_dir, _, released, downloads, loads, error = self.run_cells("trial", read_last=faulty)
+        self.assertIsInstance(error, pb.ReadingMismatch)
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "6 the float32 proof reading")
+        self.assertEqual([kind for kind, _ in loads], ["float32"])
+        self.assertEqual(released, [True])
+
+    def test_the_cap_is_checked_before_every_phase_and_every_call(self):
+        seen = []
+        real = lr.check_cap
+
+        def spy(*args, **kwargs):
+            seen.append(kwargs)
+            return real(*args, **kwargs)
+
+        out_dir, _, released, _, _, error = self.run_cells("trial", cap_check=spy)
+        self.assertIsNone(error)
+        runs = [p.name for p in out_dir.iterdir() if (p / "metrics.json").exists()]
+        phases = sum(len(json.loads((out_dir / r / "metrics.json").read_text())["phases"]) for r in runs)
+        phases += len(json.loads((out_dir / "batch_metrics.json").read_text())["setup phases"])
+        calls = sum(len(self.lines(out_dir / r / "calls.jsonl")) for r in runs)
+        self.assertEqual(len(seen), 1 + phases + calls)  # once as the rows are read, then every phase and call
+        self.assertTrue(all(k["spent_before"] == 0.0 and k["cap"] == 40.0 for k in seen))
+
+    def test_a_batch_already_at_its_cap_stops_before_the_download(self):
+        # 300 seconds at 2.73 units an hour is 0.23 units; with 39.9 spent before, the batch is past 40.
+        out_dir, _, released, downloads, _, error = self.run_cells("trial", spent_before=39.9)
+        self.assertIn("cap of 40", str(error))
+        self.assertEqual(downloads, [])
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual((record["status"], record["step"]), ("failed", "4 read the rows and check the cap"))
+        self.assertEqual(released, [True])
+
+    def test_reaching_the_cap_mid_training_stops_the_run_and_releases_the_runtime(self):
+        seen = []
+
+        def cap_at_the_hundredth_check(*args, **kwargs):
+            seen.append(1)
+            if len(seen) == 100:
+                raise RuntimeError("made-up: the batch reaches its cap of 40")
+            return 1.0
+
+        out_dir, _, released, _, _, error = self.run_cells("trial", cap_check=cap_at_the_hundredth_check)
+        self.assertIn("cap of 40", str(error))
+        record = json.loads((out_dir / "finished.json").read_text())
+        self.assertEqual(record["status"], "failed")
+        self.assertTrue(record["step"].startswith("7 run "))
+        self.assertEqual(released, [True])
+
+    def stop_at(self, phase_name):
+        """A cap check that stops the run as the named phase starts."""
+        def check(*args, **kwargs):
+            frame = sys._getframe(1)
+            while frame is not None:
+                if frame.f_code.co_name == "phase" and frame.f_locals.get("name") == phase_name:
+                    raise RuntimeError("made-up: the batch reaches its cap of 40")
+                frame = frame.f_back
+            return 1.0
+        return check
+
+    def test_a_stop_before_saving_the_adapters_keeps_the_run_s_scores(self):
+        out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3,
+                                                           cap_check=self.stop_at("save_adapters"))
+        self.assertIn("cap of 40", str(error))
+        run = out_dir / "lora_16bit_seed3407"
+        self.assertEqual(len(self.lines(run / "predictions.jsonl")), 20)
+        calls = self.lines(run / "calls.jsonl")
+        self.assertEqual({c["phase"] for c in calls}, {"training", "warm-up", "scoring"})
+        self.check_calls(calls)
+        self.assertEqual(len((run / "train_log.csv").read_text().splitlines()), 1 + 3)
+        stopped = json.loads((run / "stopped.json").read_text())
+        self.assertIn("cap of 40", stopped["error"])
+        self.assertIn("scoring", stopped["phases so far"])
+        self.assertNotIn("save_adapters", stopped["phases so far"])  # the check runs before a phase starts
+        self.assertFalse((run / "finished.json").exists())
+        self.assertFalse((run / "model").exists())
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["step"], "7 run lora_16bit_seed3407")
+        self.assertEqual(released, [True])
+
+    def test_a_stop_before_saving_the_numbers_still_saves_them(self):
+        import numpy as np
+
+        out_dir, _, _, _, _, error = self.run_cells("full", part=1, cap_check=self.stop_at("save_numbers"))
+        self.assertIn("cap of 40", str(error))
+        index = json.loads((out_dir / "head_only" / "numbers" / "index.json").read_text())
+        self.assertEqual(index["rows"], 40 + 20)
+        self.assertEqual(np.load(out_dir / "head_only" / "numbers" / "layer16.npy").shape, (60, TINY_4B["hidden"]))
+        self.assertTrue((out_dir / "head_only" / "stopped.json").exists())
+        self.assertFalse((out_dir / "head_only" / "predictions_untrained.jsonl").exists())
+
+    def test_a_stop_mid_training_keeps_the_calls_it_made(self):
+        out_dir, _, _, _, _, error = self.run_cells("full", part=3, train_steps=3, cap_check=self.stop_at("scoring"))
+        self.assertIn("cap of 40", str(error))
+        calls = self.lines(out_dir / "rslora_64_seed3407" / "calls.jsonl")
+        self.assertEqual(len(calls), 9)  # 40 rows make steps of 4, 1 and 4 groups of 8
+        self.assertFalse((out_dir / "rslora_64_seed3407" / "predictions.jsonl").exists())
+
+    def test_without_the_energy_counter_the_run_uses_the_power_trace(self):
+        out_dir, _, released, _, _, error = self.run_cells("trial", nvml=FakeNvml(fail_init=True))
+        self.assertIsNone(error)
+        metrics = json.loads((out_dir / "lora_16bit_seed3407" / "metrics.json").read_text())
+        self.assertFalse(metrics["energy counter"]["available"])
+        self.assertEqual(metrics["this run, all phases"]["co2 from"], "the power trace")
+        calls = self.lines(out_dir / "lora_16bit_seed3407" / "calls.jsonl")
+        self.assertTrue(all(c["card_energy_j, power trace"] is not None for c in calls))
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_it_writes_both_notebooks_and_refuses_bad_settings(self):
+        script = str(ROOT / "decision_model" / "build_notebook_batch5.py")
+        with tempfile.TemporaryDirectory() as name:
+            ok = subprocess.run([sys.executable, "-I", script, "--rows-sha256", "AB" * 32, "--part", "2",
+                                 "--group-size", "4", "--units-spent-before", "3.5", "--out", name],
+                                capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(sorted(p.name for p in Path(name).iterdir()),
+                             [b5.notebook_name("full"), b5.notebook_name("trial")])
+            full = (Path(name) / b5.notebook_name("full")).read_text()
+            for text in ("PART = 2", "GROUP_SIZE = 4", "COMPUTE_UNITS_SPENT_BEFORE = 3.5"):
+                self.assertIn(text, full)
+        for bad in (["--rows-sha256", "1234"], ["--part", "4"], ["--group-size", "16"], ["--units-spent-before", "40"]):
+            with tempfile.TemporaryDirectory() as name:
+                args = {"--rows-sha256": "AB" * 32}
+                args.update(dict(zip(bad[::2], bad[1::2])))
+                run = subprocess.run([sys.executable, "-I", script, *[x for kv in args.items() for x in kv], "--out", name],
+                                     capture_output=True, text=True)
+                self.assertNotEqual(run.returncode, 0, bad)
+                self.assertEqual(list(Path(name).iterdir()), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
