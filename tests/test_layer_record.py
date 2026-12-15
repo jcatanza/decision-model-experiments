@@ -1,16 +1,22 @@
 """Tests of batch 4's recording module, layer_record.py, with made-up readings. They run no model.
 
     uvx --offline --with pandas --with numpy --with matplotlib --with torch python -I -m unittest discover -s tests
+
+The 32-bit proof reading's tests on a tiny made-up Qwen3.5 network, built here from transformers'
+own Qwen3.5 code with random weights, need transformers too (add --with transformers); without it
+they skip. Nothing is downloaded.
 """
 
 import hashlib
 import importlib.util
+import random
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -19,6 +25,17 @@ from decision_model import layer_record as lr  # noqa: E402
 from decision_model import run_metrics as rm  # noqa: E402
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None
+
+
+def has_qwen3_5():
+    """Whether this transformers has Qwen3.5's code; older releases lack it."""
+    if not HAS_TORCH or importlib.util.find_spec("transformers") is None:
+        return False
+    try:
+        from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 class FakeNvml:
@@ -260,6 +277,142 @@ class CapTests(unittest.TestCase):
             lr.check_cap(0.0, 2.73, spent_before=0.6, clock=lambda: 7200.0)
         with self.assertRaisesRegex(RuntimeError, "cap of 1"):
             lr.check_cap(0.0, 2.73, cap=1.0, clock=lambda: 3600.0)
+
+
+class LimitsTests(unittest.TestCase):
+    def test_the_two_comparisons_have_their_own_limits(self):
+        self.assertEqual(lr.KEPT_AGAINST_EVERYWHERE_LIMIT, 0.5)
+        self.assertEqual(lr.BATCH_AGAINST_ALONE_LIMIT, 1.0)
+        self.assertEqual(lr.PROOF_LIMIT, 0.01)
+        self.assertEqual(lr.PROOF_MODEL, "0.8B")
+        self.assertIn(lr.PROOF_MODEL, lr.MODELS)
+
+    @unittest.skipUnless(HAS_TORCH, "torch is not installed")
+    def test_each_limit_holds_its_own_comparison(self):
+        import torch
+
+        model = SimpleNamespace(get_input_embeddings=lambda: torch.nn.Embedding(2, 2))
+        ids = [[40 + i] for i in range(8)]
+
+        def reader(kept_shift, batch_shift):
+            """Scores near the real model's (32 to 64): the batch reading moves by batch_shift, and the
+            reading at every position by kept_shift more."""
+
+            def read_last(model, batch_ids, pad_id, letter_ids, features=False, every_position=False):
+                rows = torch.tensor([[float(one[0]), 35.0, 33.0] for one in batch_ids])
+                if len(batch_ids) > 1:
+                    rows = rows + batch_shift
+                if every_position:
+                    rows = rows + kept_shift
+                return rows, None
+
+            return mock.patch.object(lr.ob, "read_last", read_last)
+
+        with reader(0.25, 0.75):  # the 0.8B model's trial of 14 December 2026: 0.75 now passes
+            result = lr.check_letter_reading(model, ids, 0, [1, 2, 3])
+        self.assertEqual((result["plays"], result[lr.KEPT], result[lr.BATCH]), (8, 0.25, 0.75))
+        self.assertEqual(result["limits, logits"], {lr.KEPT: 0.5, lr.BATCH: 1.0})
+        with reader(0.25, 1.25), self.assertRaisesRegex(
+            RuntimeError, r"^reading check failed: in a batch against alone differ by 1\.25 logits, above the limit of 1\. "
+        ):
+            lr.check_letter_reading(model, ids, 0, [1, 2, 3])
+        with reader(0.75, 0.25), self.assertRaisesRegex(
+            RuntimeError, r"^reading check failed: kept positions against every position differ by 0\.75 logits, "
+                          r"above the limit of 0\.5\. The whole record: .*\"in a batch against alone\": 0\.25"
+        ):
+            lr.check_letter_reading(model, ids, 0, [1, 2, 3])
+
+
+@unittest.skipUnless(has_qwen3_5(), "torch, or a transformers with Qwen3.5, is not installed")
+class ProofReadingTests(unittest.TestCase):
+    """The 32-bit proof reading on a tiny made-up Qwen3.5 network: transformers' own Qwen3.5 code
+    (three linear-attention layers and one full-attention layer, as in the real models) with random
+    weights, in float32, on the processor."""
+
+    LETTERS = [60, 61, 62]
+    PAD = 0
+
+    def setUp(self):
+        import torch
+        from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig
+
+        torch.manual_seed(0)
+        config = Qwen3_5TextConfig(
+            vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=4, num_attention_heads=4,
+            num_key_value_heads=2, head_dim=8, linear_key_head_dim=8, linear_value_head_dim=8,
+            linear_num_key_heads=2, linear_num_value_heads=4, max_position_embeddings=256, pad_token_id=self.PAD,
+        )
+        self.assertIn("linear_attention", config.layer_types)
+        self.assertIn("full_attention", config.layer_types)
+        self.model = Qwen3_5ForCausalLM(config).eval()
+        with torch.no_grad():
+            self.model.lm_head.weight.mul_(100)  # letter scores in the tens of logits, as in the real models
+        rng = random.Random(1)
+        self.ids = [[rng.randrange(1, 60) for _ in range(n)] for n in (12, 30, 7, 19, 30, 25, 3, 16)]  # 8 plays
+        self.torch = torch
+
+    def broken(self, mask_padding, read_at_length):
+        """own_build's _batch with the padding on the left: a deliberate padding fault. With
+        mask_padding False the mask covers the pad word pieces, so they enter every shorter prompt;
+        with read_at_length True the reading takes the place where right padding would put a
+        prompt's last word piece, a wrong position."""
+        torch = self.torch
+
+        def batch(batch_ids, pad_id, device):
+            width = max(len(ids) for ids in batch_ids)
+            input_ids = torch.full((len(batch_ids), width), pad_id, dtype=torch.long)
+            mask = torch.ones((len(batch_ids), width), dtype=torch.long)
+            for i, ids in enumerate(batch_ids):
+                input_ids[i, width - len(ids):] = torch.tensor(ids, dtype=torch.long)
+                if mask_padding:
+                    mask[i, : width - len(ids)] = 0
+            last = [len(ids) - 1 if read_at_length else width - 1 for ids in batch_ids]
+            return input_ids.to(device), mask.to(device), torch.tensor(last, dtype=torch.long)
+
+        return mock.patch.object(lr.ob, "_batch", batch)
+
+    def test_right_padding_passes_far_under_the_limit(self):
+        result = lr.proof_reading(self.model, self.ids, self.PAD, self.LETTERS)
+        self.assertGreater(result["largest letter score, in the batch"], 10)
+        self.assertLess(result[lr.BATCH], lr.PROOF_LIMIT / 100)
+        self.assertLess(result[lr.KEPT], lr.PROOF_LIMIT / 100)
+        self.assertEqual(result["limits, logits"], {lr.KEPT: 0.01, lr.BATCH: 0.01})
+        self.assertEqual((result["plays"], result["weights"], result["bfloat16 autocast"]), (8, "float32", "off"))
+        self.assertEqual(set(result["linear-attention kernels"]),
+                         {"is_flash_linear_attention_available", "is_causal_conv1d_available"})
+
+    def test_a_deliberately_broken_padding_fails(self):
+        for mask_padding, read_at_length, fault in ((False, False, "pad word pieces enter the prompts"),
+                                                    (True, True, "a wrong position")):
+            with self.subTest(fault=fault), self.broken(mask_padding, read_at_length), self.assertRaisesRegex(
+                RuntimeError, r"^32-bit proof reading failed: in a batch against alone differ by \d+\.\d+ logits"
+            ) as caught:
+                lr.proof_reading(self.model, self.ids, self.PAD, self.LETTERS)
+            value = float(str(caught.exception).split("differ by ")[1].split(" logits")[0])
+            self.assertGreater(value, 100 * lr.PROOF_LIMIT)  # missed by a hundred times or more
+
+    def test_a_model_not_in_float32_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, r"needs every weight in float32, not \['bfloat16'\]"):
+            lr.proof_reading(self.model.to(self.torch.bfloat16), self.ids, self.PAD, self.LETTERS)
+
+    def test_tf32_is_off_during_the_reading_and_restored_after(self):
+        torch = self.torch
+        seen = []
+        real = lr.ob.read_last
+
+        def spy(*args, **kwargs):
+            seen.append((torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32))
+            return real(*args, **kwargs)
+
+        before = torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32
+        torch.backends.cudnn.allow_tf32 = True
+        try:
+            with mock.patch.object(lr.ob, "read_last", spy):
+                lr.proof_reading(self.model, self.ids, self.PAD, self.LETTERS)
+            self.assertEqual(set(seen), {(False, False)})
+            self.assertTrue(torch.backends.cudnn.allow_tf32)
+        finally:
+            torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = before
 
 
 class CallCostTests(unittest.TestCase):
