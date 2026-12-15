@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 import types
 import unittest
@@ -221,10 +222,88 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertIn("RUNS = [['head_only', None], ['lora_4bit', 3409]]", two)
         self.assertEqual(b5.notebook_name("full", 1, ["lora_4bit_seed3409"]),
                          "decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb")
+        every = [pb.run_name(*run) for run in pb.runs_for("full", 1)]
         for mode, part, bad in (("trial", 1, ["lora_4bit_seed3407"]), ("full", 1, ["lora_16bit_seed3409"]),
-                                ("full", 1, ["lora_4bit_seed3409"] * 2), ("full", 1, []), ("full", 2, ["head_only"])):
+                                ("full", 1, ["lora_4bit_seed3409"] * 2), ("full", 1, []), ("full", 2, ["head_only"]),
+                                ("full", 1, every)):
             with self.assertRaises(ValueError, msg=(mode, part, bad)):
                 b5.build(mode, ZA, part, only=bad)
+            with self.assertRaises(ValueError, msg=(mode, part, bad)):
+                b5.notebook_name(mode, part, bad)
+        # Head only alone trains nothing, so its intro describes no LoRA training.
+        head = sources(b5.build("full", ZA, 1, only=["head_only"]), "markdown")[0]
+        self.assertIn("This notebook runs only `head_only` of part 1", head)
+        self.assertNotIn("Each LoRA model trains", head)
+        self.assertIn("Each LoRA model trains", intro)
+
+    def test_no_call_looks_up_a_hugging_face_token(self):
+        # Request 333: a call given no token looks one up, last in Colab's secrets, and Colab stops
+        # the run with a dialog while the runtime bills. The model is public, so none needs one.
+        notebooks = dict(self.notebooks, only=b5.build("full", ZA, 1, spent_before=13.45, only=["lora_4bit_seed3409"]))
+        for name, nb in notebooks.items():
+            code = "\n".join(sources(nb))
+            for lookup in ("userdata", "HF_TOKEN", "get_token(", "login(", "huggingface-cli"):
+                self.assertNotIn(lookup, code, (name, lookup))
+            self.assertIn("hub_auth._get_token_from_google_colab = lambda: None", code)  # Colab's reader, replaced
+            # Each call, from its name to the end of its statement (a call may hold another call).
+            calls = [code[m.start():code.index(")\n", m.start()) + 1]
+                     for m in re.finditer(r"HfApi\(|\.model_info\(|snapshot_download\(", code)]
+            self.assertEqual(len(calls), 3, name)  # HfApi(...), .model_info(...) and snapshot_download(...)
+            for call in calls:
+                self.assertIn("token=False", call, (name, call))
+            prepare = cell(nb, "5 download the model")
+            self.assertLess(prepare.index("constants.HF_HUB_DISABLE_IMPLICIT_TOKEN = True"),
+                            prepare.index("DOWNLOAD = download_model("))
+
+    @unittest.skipUnless(importlib.util.find_spec("huggingface_hub"), "huggingface_hub is not installed")
+    def test_the_notebook_s_lines_stop_huggingface_hub_s_own_lookup(self):
+        # The real library, at the version installed here (Colab installs the pinned one, which the
+        # laptop's cache lacks): the notebook's own lines, run against it, on a made-up Colab.
+        import inspect
+
+        from huggingface_hub import constants
+        from huggingface_hub.utils import _auth, _headers, build_hf_headers
+
+        prepare = cell(self.notebooks["full1"], "5 download the model")
+        first = prepare.rindex("\n", 0, prepare.index("from huggingface_hub import HfApi")) + 1
+        lines = textwrap.dedent(prepare[first:prepare.index("def download_model")])  # the step's guard indents them
+        read, looked = [], []
+        userdata = types.ModuleType("google.colab.userdata")
+        userdata.get = lambda name: read.append(name) or "a made-up secret"
+        userdata.NotebookAccessError = userdata.SecretNotFoundError = LookupError
+        colab = types.ModuleType("google.colab")
+        colab.userdata = userdata
+        errors = types.ModuleType("google.colab.errors")
+        errors.Error = RuntimeError
+        google = types.ModuleType("google")
+        google.colab = colab
+        # get_token reaches Colab's reader through the module's own name, so replacing it holds.
+        self.assertIn("_get_token_from_google_colab()", inspect.getsource(_auth.get_token))
+        reader = _auth._get_token_from_google_colab
+        with swapped_modules({"google": google, "google.colab": colab, "google.colab.userdata": userdata,
+                              "google.colab.errors": errors}), \
+                mock.patch.object(_auth, "is_google_colab", lambda: True), \
+                mock.patch.object(_auth, "is_colab_enterprise", lambda: False), \
+                mock.patch.object(_auth, "_IS_GOOGLE_COLAB_CHECKED", False), \
+                mock.patch.object(_auth, "_GOOGLE_COLAB_SECRET", None), \
+                mock.patch.object(_auth, "_get_token_from_google_colab", reader), \
+                mock.patch.object(_headers, "get_token", lambda: looked.append(True)), \
+                mock.patch.object(constants, "HF_HUB_DISABLE_IMPLICIT_TOKEN", False):
+            build_hf_headers()
+            self.assertEqual(len(looked), 1)  # without the notebook's lines, a call given no token looks one up
+            self.assertEqual(reader(), "a made-up secret")  # and Colab's reader reads the secret: the dialog
+            self.assertEqual(read, ["HF_TOKEN"])
+            read.clear()
+            _auth._IS_GOOGLE_COLAB_CHECKED = False  # so the reader would read again
+            exec(lines, {"__name__": "notebook"})
+            self.assertTrue(constants.HF_HUB_DISABLE_IMPLICIT_TOKEN)
+            build_hf_headers()
+            build_hf_headers(token=False)
+            self.assertEqual(len(looked), 1)  # the switch and token=False: no further lookup
+            self.assertIsNone(_auth._get_token_from_google_colab())
+            self.assertEqual(read, [])  # Colab's secrets never read
+        self.assertFalse(constants.HF_HUB_DISABLE_IMPLICIT_TOKEN)  # the library restored for later tests
+        self.assertIs(_auth._get_token_from_google_colab, reader)
 
     def test_settings_cell_runs_and_a_missing_rate_stops_the_run(self):
         namespace = run_settings(inputs_and_settings(), fake_nvidia_smi(L4))
@@ -440,12 +519,19 @@ class FakeRunTests(unittest.TestCase):
                 raise torch.cuda.OutOfMemoryError("made-up: CUDA out of memory")
             return real_group_loss(model, ids, *args)
 
+        tokens = self.tokens = []  # the token argument of every call to Hugging Face
+
         class HfApi:
-            def model_info(self, repo, revision, files_metadata):
+            def __init__(self, token=None):
+                tokens.append(("HfApi", token))
+
+            def model_info(self, repo, revision, files_metadata, token=None):
+                tokens.append(("model_info", token))
                 return types.SimpleNamespace(sha=revision, siblings=siblings,
                                              card_data=types.SimpleNamespace(license="apache-2.0"))
 
-        def snapshot_download(repo, revision, local_dir, allow_patterns):
+        def snapshot_download(repo, revision, local_dir, allow_patterns, token=None):
+            tokens.append(("snapshot_download", token))
             downloads.append((repo, revision))
             Path(local_dir).mkdir(parents=True, exist_ok=True)
             for name in allow_patterns:
@@ -453,6 +539,11 @@ class FakeRunTests(unittest.TestCase):
 
         hub = types.ModuleType("huggingface_hub")
         hub.HfApi, hub.snapshot_download = HfApi, snapshot_download
+        hub.constants = self.hub_constants = types.SimpleNamespace(HF_HUB_DISABLE_IMPLICIT_TOKEN=False)
+        hub_utils = types.ModuleType("huggingface_hub.utils")
+        hub_auth = self.hub_auth = types.ModuleType("huggingface_hub.utils._auth")
+        hub_auth._get_token_from_google_colab = lambda: "a made-up secret"  # Colab's reader, faked
+        hub.utils, hub_utils._auth = hub_utils, hub_auth
         transformers = types.ModuleType("transformers")
         transformers.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda model_dir: tokenizer)
         colab = types.ModuleType("google.colab")
@@ -484,7 +575,8 @@ class FakeRunTests(unittest.TestCase):
         cuda = torch.cuda
         reserved = (lambda: peak(state["rows"])) if peak else (lambda: 0)
         patches = [
-            swapped_modules({"huggingface_hub": hub, "transformers": transformers, "google": google, "google.colab": colab}),
+            swapped_modules({"huggingface_hub": hub, "huggingface_hub.utils": hub_utils, "huggingface_hub.utils._auth": hub_auth,
+                             "transformers": transformers, "google": google, "google.colab": colab}),
             mock.patch.object(lr, "check_cap", cap_check or lr.check_cap),
             mock.patch.dict(lr.MODELS, {"4B": TINY_4B}),
             mock.patch.object(pb, "PART_SIZES", SMALL_SIZES),
@@ -535,6 +627,10 @@ class FakeRunTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(released, [])
         self.assertEqual(downloads, [(TINY_4B["repo"], TINY_4B["revision"])])
+        # No call to Hugging Face looks a token up (request 333).
+        self.assertEqual(self.tokens, [("HfApi", False), ("model_info", False), ("snapshot_download", False)])
+        self.assertTrue(self.hub_constants.HF_HUB_DISABLE_IMPLICIT_TOKEN)
+        self.assertIsNone(self.hub_auth._get_token_from_google_colab())  # the reader of Colab's secrets, replaced
         self.assertEqual([kind for kind, _ in loads], ["float32", "4-bit", "4-bit", "16-bit", "16-bit"])
         proof = json.loads((out_dir / "float32_proof.json").read_text())
         self.assertTrue(proof["ran"])

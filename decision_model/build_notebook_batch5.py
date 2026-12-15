@@ -151,8 +151,8 @@ def check_part(part):
 
 def chosen_runs(mode, part, only=None):
     """The runs a notebook runs: all of the trial's or of the part's, or, with only, the named runs of
-    the full run's part, in the part's order. A name the part lacks, a repeat, or only in the trial
-    stops the build."""
+    the full run's part, in the part's order. Only in the trial, an empty list, a name the part
+    lacks, a repeat, or every run of the part (build the part without only) stops the build."""
     runs = pb.runs_for(mode, None if mode == "trial" else part)
     if only is None:
         return runs
@@ -162,6 +162,8 @@ def chosen_runs(mode, part, only=None):
     only = list(only)
     if not only or len(set(only)) != len(only) or not set(only) <= set(names):
         raise ValueError(f"only must name some of part {part}'s runs {names}, each once, not {only!r}")
+    if len(only) == len(names):
+        raise ValueError(f"only names every run of part {part}; build the part without it")
     return tuple(run for run, name in zip(runs, names) if name in only)
 
 
@@ -171,9 +173,10 @@ def only_names(mode, part, only):
 
 
 def folder_label(mode, part, only=None):
+    names = only_names(mode, part, only)  # stops on only in the trial
     if mode == "trial":
         return mode
-    return f"full_part{part}" + "".join(f"_{name}" for name in only_names(mode, part, only) or ())
+    return f"full_part{part}" + "".join(f"_{name}" for name in names or ())
 
 
 def settings_text(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_before=0.0, only=None):
@@ -443,10 +446,36 @@ def measured(phases, phase, name, run_dir, not_recorded, codecarbon):
     finally:
         stop_tracker(tracker, phase, codecarbon, not_recorded)"""
 
-_DOWNLOAD_FUNCTION = b4.ONE_MODEL[b4.ONE_MODEL.index("def download_model(key, model_dir):"):b4.ONE_MODEL.index("\n\n\ndef one_model(key):")]
+# Batch 4's download, with token=False on both calls to Hugging Face (request 333): the model is
+# public and pinned to a revision, so no call needs a token, and a call that looks one up asks
+# Colab for the notebook's secret, which stops the run at a dialog while the runtime bills.
+_DOWNLOAD_FUNCTION = swap(
+    swap(
+        b4.ONE_MODEL[b4.ONE_MODEL.index("def download_model(key, model_dir):"):b4.ONE_MODEL.index("\n\n\ndef one_model(key):")],
+        'info = HfApi().model_info(spec["repo"], revision=spec["revision"], files_metadata=True)',
+        'info = HfApi(token=False).model_info(spec["repo"], revision=spec["revision"], files_metadata=True, token=False)',
+    ),
+    'snapshot_download(spec["repo"], revision=spec["revision"], local_dir=model_dir, allow_patterns=sorted(pinned))',
+    'snapshot_download(spec["repo"], revision=spec["revision"], local_dir=model_dir, allow_patterns=sorted(pinned),\n'
+    '                      token=False)',
+)
 
 PREPARE = """import transformers
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import HfApi, constants, snapshot_download
+from huggingface_hub.utils import _auth as hub_auth
+
+# The model is public and pinned to a revision, so no call sends a Hugging Face token (request 333).
+# A call given no token looks one up, last in Colab's secrets, and Colab then stops the run with a
+# dialog asking to grant this notebook a secret, while the runtime bills. Three things prevent it.
+# The download passes token=False. The switch below, which huggingface_hub reads at each call, stops
+# the lookup for every other call given no token. And the reader of Colab's secrets is replaced, so
+# even a call that asks for a token outright, in any library, never reads them. The reader's name is
+# private: if this version lacks it, the notebook says so, and the first two still hold.
+constants.HF_HUB_DISABLE_IMPLICIT_TOKEN = True
+if hasattr(hub_auth, "_get_token_from_google_colab"):
+    hub_auth._get_token_from_google_colab = lambda: None
+else:
+    print("Note: this huggingface_hub has no reader of Colab's secrets to replace; token=False and the switch still apply.")
 
 
 __DOWNLOAD_FUNCTION__
@@ -799,9 +828,14 @@ print(json.dumps({key: BATCH_METRICS[key] for key in ("seconds", "card_energy", 
 print("saved to", out)"""
 
 
+LORA_SENTENCE = (
+    " Each LoRA model trains 170 steps of 32 rows, one pass over the 5,440 training rows, in groups of __GROUP_SIZE__ "
+    "rows per forward pass (the trial's advice), and scores the 3,300 validation rows one at a time; its adapters are "
+    "saved."
+)
 ONLY_WHAT = (
-    "This notebook runs only __ONLY__ of part __PART__ of the full run, in a runtime of its own. Part __PART__ "
-    "as a whole: __PART_RUNS__."
+    "This notebook runs only __ONLY__ of part __PART__ of the full run, in a runtime of its own. In part __PART__ "
+    "as a whole, __PART_RUNS__."
 )
 
 
@@ -809,8 +843,10 @@ def intro_text(mode, part, spent_before, group_size, only=None):
     what = WHAT_IT_DOES[mode]
     names = only_names(mode, part, only)
     if names:
-        what = what.replace("This is part __PART__ of the full run: __PART_RUNS__.", ONLY_WHAT)
+        what = swap(what, "This is part __PART__ of the full run: __PART_RUNS__.", ONLY_WHAT)
         what = what.replace("__ONLY__", " and ".join(f"`{name}`" for name in names))
+        if all(pb.METHODS[method]["rank"] is None for method, _ in chosen_runs(mode, part, only)):
+            what = swap(what, LORA_SENTENCE, "")  # no LoRA run: no training to describe
     if mode == "full":
         what = what.replace("__PART__", str(part)).replace("__PART_RUNS__", PART_RUNS[part])
     title = "trial run" if mode == "trial" else f"full run, part {part} of 3"
@@ -880,12 +916,12 @@ def main(argv=None):
                         help="rows per forward pass while training, 8 or 4; after the trial, its advice (default 8)")
     parser.add_argument("--units-spent-before", type=float, default=0.0,
                         help="compute units the batch spent before these runs (default 0)")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the two notebooks")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the notebooks")
     parser.add_argument("--mode", choices=MODES, default=None,
                         help="write only this notebook, trial or full (default: both)")
     parser.add_argument("--only", nargs="+", default=None, metavar="RUN",
-                        help="run only these of the part's runs, such as lora_4bit_seed3409; writes only a full-run "
-                             "notebook, under its own name")
+                        help="run only these of the part's runs, such as lora_4bit_seed3409, but not all of them; "
+                             "writes only a full-run notebook, under its own name")
     args = parser.parse_args(argv)
     try:
         sha = bn.check_sha256(args.rows_sha256)
