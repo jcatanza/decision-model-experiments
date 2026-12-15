@@ -1,15 +1,23 @@
-"""Build batch 4's two Colab notebooks: the frozen model's numbers at three sizes and eight layers.
+"""Build batch 4's Colab notebooks: the frozen model's numbers at three sizes and eight layers.
 
     python3 -I decision_model/build_notebook_batch4.py --rows-sha256-a <hex> --rows-sha256-b <hex> \\
-        [--units-spent-before <compute units>] [--out <folder>]
+        [--units-spent-before <compute units>] [--mode <trial, full or heldout_alone> ...] [--out <folder>]
 
 writes decision_model_batch4_trial.ipynb and decision_model_batch4_full.ipynb, by default into
-decision_model/notebooks/. For Qwen3.5 at 0.8, 4 and 9 billion weights in turn, each notebook
-downloads the model at its pinned revision, reads the card at rest for 30 seconds, loads the model
-in 4-bit numbers, records the hidden numbers at eight layers for every play of Conditions A and B
-in batches of 8 (layer_record.py), and times its latency. No model trains; the laptop fits the
-heads afterwards with fit_frozen_heads.py. The trial alone first reads the 0.8B model in float32,
-the 32-bit proof reading (layer_record.proof_float32).
+decision_model/notebooks/; --mode heldout_alone writes decision_model_batch4_heldout_alone.ipynb
+alone. For Qwen3.5 at 0.8, 4 and 9 billion weights in turn, each notebook downloads the model at
+its pinned revision, reads the card at rest for 30 seconds, loads the model in 4-bit numbers,
+records the hidden numbers at eight layers for every play of Conditions A and B in batches of 8
+(layer_record.py), and times its latency. No model trains; the laptop fits the heads afterwards
+with fit_frozen_heads.py. The trial alone first reads the 0.8B model in float32, the 32-bit proof
+reading (layer_record.proof_float32).
+
+The held-out-alone notebook is the full run's, with three changes made by swaps: it reads only the
+held-out plays, each alone in its own forward pass, as batch 3 read them; its reading check reads
+Condition B's first 8 held-out plays, the plays batch 3's check read; and it has no separate
+latency timing, since its recording reads every play alone. The full run of 15 December 2026 read
+the held-out plays in batches of 8, and its 4B head missed batch 3's 0.177 points per play by more
+than the plan's 0.005.
 
 It reuses the cells of batches 1 to 3 (the form boxes, the settings and card checks, the guard,
 the mount, the pinned install with no torchao and its import check, the CodeCarbon trackers, the
@@ -35,7 +43,13 @@ from decision_model import layer_record as lr  # noqa: E402
 
 DEFAULT_OUT = bn.DEFAULT_OUT
 MODULES = ("unsloth_rows.py", "run_metrics.py", "batch_runs.py", "own_build.py", "layer_record.py", "step_guard.py")
-MODES = bn.MODES
+HELDOUT_ALONE = lr.HELDOUT_ALONE
+MODES = bn.MODES + (HELDOUT_ALONE,)
+# The notebooks the command line writes when no --mode is named: the trial and the full run, as
+# before the held-out-alone run was added. Each notebook carries its own units spent before.
+DEFAULT_MODES = bn.MODES
+TITLES = {"trial": "trial", "full": "full", HELDOUT_ALONE: "held-out-alone"}  # "... batch 4: full run"
+ALONE_BATCH_SIZE = 1  # the held-out-alone run's plays per forward pass
 DRIVE_FOLDER = "/content/drive/MyDrive/decision-model-experiments/batch4"
 # Batch 3's pins, and NVML's Python library at an exact version: CodeCarbon 3.3.3 asks for
 # nvidia-ml-py with no version, and the energy counter reads through it. 13.615.71 is the version
@@ -58,6 +72,15 @@ WHAT_IT_DOES = {
     "full": (
         "The full run reads all 3,355 plays of 2025, in both conditions, with all three models, and "
         "times 100 held-out plays one at a time per model and condition."
+    ),
+    HELDOUT_ALONE: (
+        "This run reads only the 651 held-out plays of 2025, in both conditions, with all three models. "
+        "It reads each play alone, in its own forward pass, as batch 3 read its held-out plays. The full "
+        "run of 15 December 2026 read them in batches of 8, and its 4B head then missed batch 3's 0.177 "
+        "points per play by more than the plan's limit of 0.005; this run's numbers replace the full "
+        "run's for the held-out plays. Before the recording, the reading check reads Condition B's first "
+        "8 held-out plays in one batch and each alone, the plays batch 3's check read. The recording "
+        "times every play read alone, so this run has no separate latency timing."
     ),
 }
 
@@ -100,6 +123,36 @@ IDLE_SECONDS = {lr.IDLE_SECONDS}  # the card at rest before each model loads
 # The builder sets the units spent before.
 COMPUTE_UNIT_CAP = {lr.COMPUTE_UNIT_CAP}
 COMPUTE_UNITS_SPENT_BEFORE = __SPENT_BEFORE__"""
+
+
+# The held-out-alone run's settings, swapped into the full run's: each play alone, the reading
+# check's 8 plays named on their own, and no latency timing or trial plays.
+_RECORDING_SETTINGS = f"""BATCH_SIZE = {lr.BATCH_SIZE}  # plays per forward pass while recording
+TRIAL_TRAIN_PLAYS = {lr.TRIAL_TRAIN_PLAYS}  # the trial reads this many training plays, and the 50 trial plays
+LATENCY_PLAYS = {lr.LATENCY_PLAYS}  # held-out plays read one at a time per model and condition
+WARMUP_CALLS = {lr.WARMUP_CALLS}  # calls before the latency timing's timed ones
+"""
+ALONE_RECORDING_SETTINGS = f"""BATCH_SIZE = {ALONE_BATCH_SIZE}  # plays per forward pass while recording: each play alone, as batch 3 read them
+# The reading check reads Condition B's first 8 held-out plays in one batch and each alone, the
+# plays batch 3's reading check read.
+CHECK_PLAYS = {lr.BATCH_SIZE}
+"""
+ALONE_SETTINGS_SWAPS = (
+    (
+        """# The builder sets MODE: "trial" reads the first 50 training plays and the 50 trial plays; "full"
+# reads every play. Both record all three models in both conditions, and train nothing.""",
+        """# The builder sets MODE: "heldout_alone" reads every held-out play, each alone in its own forward
+# pass, as batch 3 read its held-out plays. It records all three models in both conditions, and
+# trains nothing.""",
+    ),
+    (
+        """if MODE not in ("trial", "full"):
+    raise ValueError(f"MODE must be 'trial' or 'full', not {MODE!r}.")""",
+        f"""if MODE not in {lr.RUN_MODES!r}:
+    raise ValueError(f"MODE must be one of {lr.RUN_MODES!r}, not {{MODE!r}}.")""",
+    ),
+    (_RECORDING_SETTINGS, ALONE_RECORDING_SETTINGS),
+)
 
 
 def check_spent_before(value):
@@ -179,6 +232,9 @@ OUT_ROOT = "{DRIVE_FOLDER}\"""",
         "in. Choose""",
     )
     text = swap(text, 'print(f"Mode {MODE}, card', 'print(f"Mode {MODE}, three models, card')
+    if mode == HELDOUT_ALONE:
+        for old, new in ALONE_SETTINGS_SWAPS:
+            text = swap(text, old, new)
     return (
         text.replace("__MODE__", json.dumps(mode))
         .replace("__ROWS_SHA256__", json.dumps({"A": sha256_a, "B": sha256_b}))
@@ -551,12 +607,57 @@ PROOF_STEP = """    proof = {}
 """
 
 
+# The held-out-alone run's step 4: the full run's, reading only the held-out plays (chosen_rows'
+# held-out-alone mode), each alone (BATCH_SIZE 1 in its settings), with the reading check on
+# CHECK_PLAYS plays and no latency timing. Each swap must find its text exactly once.
+ALONE_STEP_SWAPS = (
+    ("lr.chosen_rows(rows, MODE, TRIAL_TRAIN_PLAYS)", "lr.chosen_rows(rows, MODE)"),
+    ('LATENCY = lr.latency_indices(EXAMPLES["B"], LATENCY_PLAYS)\n', ""),
+    (
+        """    "latency timing: warm-up calls": WARMUP_CALLS,
+    "latency timing: plays timed one at a time": len(LATENCY),
+""",
+        """    "plays per forward pass": BATCH_SIZE,
+    "latency timing": "none apart from the recording, which reads every play alone",
+""",
+    ),
+    (
+        """    \"\"\"Download, load and record one model in both conditions, then its latency timing; save
+    everything to its own folder and return its summary.\"\"\"""",
+        """    \"\"\"Download, load and record one model in both conditions, each play alone; save everything
+    to its own folder and return its summary.\"\"\"""",
+    ),
+    (
+        '        first = ids["B"][:BATCH_SIZE]\n',
+        '        first = ids["B"][:CHECK_PLAYS]  # Condition B\'s first 8 held-out plays, as in batch 3\'s check\n',
+    ),
+    ("EXAMPLES[c][LATENCY[0] if LATENCY else 0]", "EXAMPLES[c][0]"),
+    (
+        """    for condition in lr.CONDITIONS:
+        with phase(f"latency_cond{condition}"):
+            calls += lr.latency_timing(
+                model, [ids[condition][i] for i in LATENCY], [KEYS[i] for i in LATENCY], pad_id, letter_ids, layers,
+                warmup=WARMUP_CALLS, counter=counter, model_key=key, condition=condition, memory=card_memory,
+                guard=within_cap,
+            )
+""",
+        "",
+    ),
+)
+
+
 def one_model_text(mode):
-    """Step 4's cell: the trial's carries the 32-bit proof reading, the full run's does not."""
-    if mode != "trial":
-        return ONE_MODEL
-    text = swap(ONE_MODEL, _BEFORE_THE_LOAD, _BEFORE_THE_LOAD + PROOF_STEP)
-    return swap(text, "        reading_check = {\n", "        reading_check = proof | {\n")
+    """Step 4's cell: the trial's carries the 32-bit proof reading; the held-out-alone run's reads
+    each held-out play alone and has no separate latency timing; the full run's is ONE_MODEL."""
+    if mode == "trial":
+        text = swap(ONE_MODEL, _BEFORE_THE_LOAD, _BEFORE_THE_LOAD + PROOF_STEP)
+        return swap(text, "        reading_check = {\n", "        reading_check = proof | {\n")
+    if mode == HELDOUT_ALONE:
+        text = ONE_MODEL
+        for old, new in ALONE_STEP_SWAPS:
+            text = swap(text, old, new)
+        return text
+    return ONE_MODEL
 
 RUN_ALL = """RESULTS = []
 for key in lr.MODEL_ORDER:
@@ -610,7 +711,7 @@ def build(mode, sha256_a, sha256_b, spent_before=0.0):
     sha256_a, sha256_b = bn.check_sha256(sha256_a), bn.check_sha256(sha256_b)
     spent_before = check_spent_before(spent_before)
     intro = (
-        INTRO.replace("__TITLE__", mode).replace("__WHAT__", WHAT_IT_DOES[mode]).replace("__MODE__", mode)
+        INTRO.replace("__TITLE__", TITLES[mode]).replace("__WHAT__", WHAT_IT_DOES[mode]).replace("__MODE__", mode)
         .replace("__SPENT_BEFORE__", f"{spent_before:g}").replace("__CAP__", f"{lr.COMPUTE_UNIT_CAP:g}")
     )
     return {
@@ -642,19 +743,29 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rows-sha256-a", required=True, help="Condition A's rows file SHA-256")
     parser.add_argument("--rows-sha256-b", required=True, help="Condition B's rows file SHA-256")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the two notebooks")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the notebooks")
     parser.add_argument(
-        "--units-spent-before", type=float, default=0.0,
-        help="compute units the batch spent before these runs, such as the trial's for the full run (default 0)",
+        "--units-spent-before", type=float, default=None,
+        help="compute units the batch spent before these runs, such as the trial's for the full run (default 0; "
+             "required with --mode heldout_alone)",
+    )
+    parser.add_argument(
+        "--mode", action="append", choices=MODES, dest="modes",
+        help=f"a notebook to write; repeat it for more (default: {' and '.join(DEFAULT_MODES)})",
     )
     args = parser.parse_args(argv)
+    modes = list(dict.fromkeys(args.modes or DEFAULT_MODES))  # each named mode once, in the order given
+    if args.units_spent_before is None and HELDOUT_ALONE in modes:
+        # The held-out-alone run comes after the trial, both reruns and the full run: a quiet 0 would
+        # let its cap check ignore the units they spent.
+        parser.error("--mode heldout_alone needs --units-spent-before: the compute units the batch spent before it")
     try:
         shas = bn.check_sha256(args.rows_sha256_a), bn.check_sha256(args.rows_sha256_b)
-        spent_before = check_spent_before(args.units_spent_before)
+        spent_before = check_spent_before(0.0 if args.units_spent_before is None else args.units_spent_before)
     except ValueError as error:
         parser.error(str(error))
     args.out.mkdir(parents=True, exist_ok=True)
-    for mode in MODES:
+    for mode in modes:
         path = args.out / notebook_name(mode)
         path.write_text(bn.text_of(build(mode, *shas, spent_before)), encoding="utf-8")
         print("wrote", path)
