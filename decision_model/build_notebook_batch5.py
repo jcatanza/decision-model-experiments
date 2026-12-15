@@ -564,9 +564,12 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
     # every attempt's steps; the trial's scores check the pipeline, they are not results.
     data["training"]["steps before scoring, every attempt"] = sum(a["losses"]["steps"] for a in attempts)
     if not TRIAL:
-        # Saved before the reading check and the scoring, so a stop in either keeps the training.
+        # Saved before the reading check and the scoring, so a stop in either keeps the training;
+        # held in out until saved, so a stop at this phase's own cap check still saves them.
+        out["trained model"] = model
         with phase("save_adapters"):
             model.save_pretrained(str(run_dir / "model"))  # the LoRA adapters only
+            del out["trained model"]
     with phase("reading_check_after_training"):
         data["reading check, after training"] = lr.check_letter_reading(model, CHECK_IDS, PAD_ID, LETTER_IDS)
     with phase("scoring"):
@@ -580,8 +583,8 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
 
 def save_work(run_dir, calls, out):
     \"\"\"Write a run's calls, with their energy and cost, its predictions, its training logs, the
-    power trace so far and, last, its recorded numbers if not yet saved, so a failed save of the
-    numbers loses nothing else.\"\"\"
+    power trace so far and, last, its trained adapters or recorded numbers if not yet saved, so a
+    failed save of either loses nothing else.\"\"\"
     lr.add_trace_energy(calls, SAMPLER.samples)
     lr.add_call_costs(calls, CU_PER_HOUR, USD_PER_CU)
     lr.write_calls(run_dir / "calls.jsonl", calls)
@@ -593,6 +596,8 @@ def save_work(run_dir, calls, out):
         for group, (log, seconds) in out["logs"].items():
             rm.write_csv(run_dir / f"train_log_groups{group}.csv", rm.train_log_rows(log, seconds), rm.TRAIN_LOG_FIELDS)
     lr.write_trace(Path(OUT_DIR) / "power_trace.csv", SAMPLER.samples)
+    if out.get("trained model") is not None:  # a stop before the adapters were saved
+        out.pop("trained model").save_pretrained(str(run_dir / "model"))
     if out.get("numbers") is not None:
         pb.save_numbers(run_dir / "numbers", *out.pop("numbers"), rows_sha256=ROWS_SHA256)
 
