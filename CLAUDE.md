@@ -8,8 +8,8 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 
 ## Start of a session
 
-1. The project's memory index loads by itself. Its first line names the state file in the notes folder; read that file first.
-2. Log each of Joseph's requests in the same turn, with the log command that the state file names.
+1. The project's memory index loads by itself. Its first line names the live state file; read that file first.
+2. Log each of Joseph's requests in the same turn, with the log command that the live state file names.
 
 ## Commands, from the repository root
 
@@ -21,7 +21,13 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 - **Scoring a run:** `uvx --offline --with pandas --with numpy --with pyarrow python -I decision_model/scorer.py --predictions <predictions.jsonl> --rows <rows file> --out <folder>`.
 - **A run's report:** `uvx --offline --with pandas --with numpy --with pyarrow --with matplotlib python -I decision_model/run_report.py --predictions <predictions.jsonl> --rows <rows file> --out <folder>` writes paired differences with ranges from redrawing whole games, the biggest misses and a calibration plot.
 - **Comparing runs:** `uvx --offline --with pandas --with numpy --with pyarrow --with matplotlib python -I decision_model/compare_runs.py --run condA_seed3407=<predictions.jsonl> ... --rows-a <rows file> --rows-b <rows file> --out <folder>` gives each condition's mean over its seeds, Condition A minus Condition B with ranges, each condition against the rules and the coaches, and two plots. For batch 3, pass `--run untrained=...`, `letter_seedN=...`, `frozen_seedN=...` and `unsloth_seedN=...` (Unsloth's Condition B runs) with `--rows-b` alone; it compares the designs the same way.
-- **Checks before a commit:** `python3 -I tools/precheck.py`, with `CONFIDENTIAL_NAMES_FILE` set to the path in the state file. Then run `/code-review high` on the diff.
+- **Checks before a commit:** `python3 -I tools/precheck.py`, with `CONFIDENTIAL_NAMES_FILE` set to the path in the live state file. Then run `/code-review high` on the diff.
+
+## Records
+
+- `records/` holds the project's plans, reports, handoffs, session prompts, data checks, request log and state page, flat, under their original file names. `records/README.md` says what is where.
+- **The log command, once the copies are live:** `python3 -I tools/log_request.py new -`, from the repository root, with the text on standard input. It writes the request log and the state page in `records/`; the environment variables `DM_REQUESTS` and `DM_STATE` override those two paths.
+- **Not live yet.** The request log and the state page in `records/` are copies made on 15 December 2026, and they fall behind. The live ones stay in the notes folder; the memory index names that state page (step 1 above). Until Claude re-copies them, log each request with the command that the notes-folder state page names. The log command above would write to the old copies, and two requests could then get the same number. After Joseph merges pull request 9, Claude re-copies both files into `records/` and redoes the state page's path edits, as commit 57f7e5e made them. Claude then points the memory index at the copies and deletes this item.
 
 ## Rules
 
