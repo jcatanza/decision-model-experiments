@@ -253,5 +253,151 @@ class FitterTests(unittest.TestCase):
         self.assertFalse(record["within the tolerance"])
 
 
+@unittest.skipUnless(HAS_TORCH, "torch is not installed")
+class HeldOutAloneTests(unittest.TestCase):
+    """The full run's training numbers with the held-out-alone run's held-out numbers."""
+
+    setUp, make_run, run_main = FitterTests.setUp, FitterTests.make_run, FitterTests.run_main
+
+    def make_heldout_run(self, models=("0.8B", "9B"), layers=LAYERS, shift=0.5, edit=None, name="heldout_run"):
+        """A made-up held-out-alone run: only the held-out plays, in reverse order, each number the
+        full run's plus shift, so a test can tell which run a number came from. edit(model,
+        condition, rows, keys, splits, pieces, numbers) may change what is saved."""
+        run = self.folder / name
+        for m, model in enumerate(models):
+            for c, condition in enumerate(lr.CONDITIONS):
+                rows = self.rows[condition]
+                held = [i for i, row in enumerate(rows) if row["split"] == "heldout"][::-1]
+                keys, splits = [rows[i]["play_key"] for i in held], ["heldout"] * len(held)
+                pieces = [40 + i % 7 for i in held]
+                numbers = {layer: made_up_numbers(rows, layer, 6, seed=10 * m + c + layer)[held] + shift for layer in layers}
+                if edit is not None:
+                    keys, splits, pieces, numbers = edit(model, condition, rows, keys, splits, pieces, numbers)
+                lr.save_numbers(run / lr.model_folder(model) / f"cond{condition}", keys, splits, pieces, numbers,
+                                model_key=model, condition=condition, rows_sha256=self.shas[condition])
+            per_decision = {condition: {"recording, one at a time": {"plays": 1}, lr.PER_DECISION: {
+                "one at a time": {"seconds": 0.35 * (m + 1), "card_j": 7.0 * (m + 1), "usd": 5e-6, "input tokens": 200}}}
+                for condition in lr.CONDITIONS}
+            rm.write_json(run / lr.model_folder(model) / "metrics.json", {"by condition": per_decision})
+        return run
+
+    def test_training_numbers_come_from_the_full_run_and_held_out_numbers_from_the_other(self):
+        import numpy as np
+
+        full, alone = self.make_run(), self.make_heldout_run()
+        mixed = ff.mixed_sources(full, alone)
+        plain = ff.run_sources(full)
+        self.assertEqual([(s["model"], s["condition"], s["layer"]) for s in mixed],
+                         [(s["model"], s["condition"], s["layer"]) for s in plain])
+        for ours, theirs in zip(mixed, plain):
+            self.assertEqual(ours["held-out numbers from"], "heldout_run")
+            self.assertIsNone(theirs["held-out numbers from"])
+            self.assertEqual((ours["keys"], ours["splits"]), (theirs["keys"], theirs["splits"]))
+            held = np.array([split == "heldout" for split in ours["splits"]])
+            got, before = ours["load"](), theirs["load"]()
+            np.testing.assert_array_equal(got[~held], before[~held])
+            np.testing.assert_allclose(got[held], before[held] + 0.5, rtol=0, atol=1e-5)
+
+    def test_the_cross_check_sees_only_the_full_run_s_training_numbers(self):
+        full, alone = self.make_run(models=("0.8B",)), self.make_heldout_run(models=("0.8B",), shift=3.0)
+        plain = ff.fit_all(ff.run_sources(full), self.rows, self.table, self.folder / "plain", log=lambda text: None, **FAST)
+        mixed = ff.fit_all(ff.mixed_sources(full, alone), self.rows, self.table, self.folder / "mixed",
+                           log=lambda text: None, **FAST)
+        for a, b in zip(plain, mixed):
+            self.assertEqual((a["head"], a["strength"]), (b["head"], b["strength"]))
+            self.assertEqual(a["cross-check loss by strength"], b["cross-check loss by strength"])
+            self.assertEqual((a["held-out numbers from"], b["held-out numbers from"]), (None, "heldout_run"))
+        self.assertEqual({k: h["layer"] for k, h in ff.best_layers(plain).items()},
+                         {k: h["layer"] for k, h in ff.best_layers(mixed).items()})
+        self.assertNotEqual([h["points given up"] for h in plain], [h["points given up"] for h in mixed])
+
+    def test_every_mismatch_between_the_two_runs_stops_before_any_fitting(self):
+        full = self.make_run(models=("0.8B",), layers=(SIGNAL_LAYER,))
+
+        def first_train(rows):
+            return next(row["play_key"] for row in rows if row["split"] == "train")
+
+        def drop_one(model, condition, rows, keys, splits, pieces, numbers):
+            return keys[1:], splits[1:], pieces[1:], {k: v[1:] for k, v in numbers.items()}
+
+        def add_training_play(model, condition, rows, keys, splits, pieces, numbers, split="train"):
+            import torch
+
+            return (keys + [first_train(rows)], splits + [split], pieces + [40],
+                    {k: torch.cat([v, v[:1]]) for k, v in numbers.items()})
+
+        def mislabel(*args):
+            return add_training_play(*args, split="heldout")
+
+        def unknown_play(model, condition, rows, keys, splits, pieces, numbers):
+            return ["2025_99_XXX_YYY:1"] + keys[1:], splits, pieces, numbers
+
+        def twice(model, condition, rows, keys, splits, pieces, numbers):
+            return keys[:1] + keys[:-1], splits, pieces, numbers
+
+        def other_pieces(model, condition, rows, keys, splits, pieces, numbers):
+            return keys, splits, [pieces[0] + 1] + pieces[1:], numbers
+
+        cases = {
+            "missing from the held-out-alone run": drop_one,
+            "holds 1 training plays": add_training_play,
+            "another split": mislabel,
+            "not in the full run": unknown_play,
+            "appears twice in the held-out-alone run": twice,
+            "word pieces": other_pieces,
+        }
+        for i, (message, edit) in enumerate(cases.items()):
+            alone = self.make_heldout_run(models=("0.8B",), layers=(SIGNAL_LAYER,), edit=edit, name=f"alone{i}")
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                ff.mixed_sources(full, alone)
+
+        alone = self.make_heldout_run(models=("0.8B",), layers=(SIGNAL_LAYER, 9), name="extra_layer")
+        with self.assertRaisesRegex(ValueError, "different heads"):
+            ff.mixed_sources(full, alone)
+        for field, value in (("revision", "0" * 40), ("rows_sha256", "f" * 64), ("layer meaning", "another layer"),
+                             ("revision", None)):
+            alone = self.make_heldout_run(models=("0.8B",), layers=(SIGNAL_LAYER,), name=f"index_{field}_{value}")
+            path = alone / "qwen3.5-0.8b" / "condB" / "index.json"
+            index = json.loads(path.read_text())
+            index[field] = value
+            path.write_text(json.dumps(index))
+            with self.subTest(field, value=value), self.assertRaisesRegex(ValueError, field if value else f"{field} is missing"):
+                ff.mixed_sources(full, alone)
+
+        def wider(model, condition, rows, keys, splits, pieces, numbers):
+            import torch
+
+            return keys, splits, pieces, {k: torch.cat([v, v[:, :1]], dim=1) for k, v in numbers.items()}
+
+        alone = self.make_heldout_run(models=("0.8B",), layers=(SIGNAL_LAYER,), edit=wider, name="wider")
+        with self.assertRaisesRegex(ValueError, "hidden numbers per play"):
+            ff.mixed_sources(full, alone)[0]["load"]()
+
+    def test_the_command_scores_on_the_held_out_alone_run_and_takes_its_costs(self):
+        full = self.make_run(models=("4B",), layers=(SIGNAL_LAYER, 32))
+        alone = self.make_heldout_run(models=("4B",), layers=(SIGNAL_LAYER, 32))
+        out = self.folder / "mixed_command"
+        args = ["--run", str(full), "--heldout-run", str(alone), "--rows-a", self.rows_paths["A"],
+                "--rows-b", self.rows_paths["B"], "--out", str(out)]
+        self.assertEqual(self.run_main(args), 0)
+        comparison = json.loads((out / "comparison.json").read_text())
+        self.assertEqual(comparison["held-out numbers from"], "heldout_run")
+        self.assertEqual(comparison["training numbers from"], "full_run")
+        self.assertEqual(comparison["cost per decision from"], "heldout_run")
+        self.assertEqual(comparison["held-out plays read"], "one at a time")
+        self.assertTrue(all(head["held-out numbers from"] == "heldout_run" for head in comparison["heads"]))
+        self.assertEqual(comparison["batch 3 reproduction"]["held-out numbers from"], "heldout_run")
+        self.assertEqual(comparison["cost against quality"]["4B, Condition A"]["one at a time"]["card_j"], 7.0)
+        self.assertTrue((out / "cost_against_quality.png").is_file())
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            self.run_main(["--heldout-run", str(alone), "--features-pt", "x.pt", "--rows-b", self.rows_paths["B"],
+                           "--out", str(self.folder / "refused")])
+
+    def test_a_run_s_reading_comes_from_its_metrics(self):
+        alone = self.make_heldout_run(models=("0.8B",), layers=(SIGNAL_LAYER,))
+        self.assertEqual(ff.run_reading(alone), "one at a time")
+        self.assertIsNone(ff.run_reading(self.make_run(models=("0.8B",), layers=(SIGNAL_LAYER,))))
+
+
 if __name__ == "__main__":
     unittest.main()
