@@ -4,9 +4,9 @@
         [--group-size 8|4] [--units-spent-before <compute units>] [--mode trial|full] \\
         [--only <run> ...] [--out <folder>]
 
-writes decision_model_batch5_trial.ipynb and decision_model_batch5_full.ipynb, by default into
-decision_model/notebooks/; --mode writes only the one named, so a rebuild of the full run leaves the
-trial notebook as it was built. --only names some of the part's runs, such as lora_4bit_seed3409,
+writes decision_model_batch5_trial.ipynb and decision_model_batch5_full_part<part>.ipynb, by default
+into decision_model/notebooks/; --mode writes only the one named, so a rebuild of the full run leaves
+the trial notebook as it was built. --only names some of the part's runs, such as lora_4bit_seed3409,
 and writes only a full-run notebook that runs just those, under its own name
 (decision_model_batch5_full_part1_lora_4bit_seed3409.ipynb) and into its own results folder
 (full_part1_lora_4bit_seed3409_<UTC date and time>UTC): a part that stopped part way runs its
@@ -35,6 +35,17 @@ find its text exactly once, so a change to those cells stops this build instead 
 The guard is batch 4's step_guard.StopOnFailure: after an error in a step no later step starts, and
 the error releases the runtime unless the user pressed Stop. A Drive mount that fails stops step 2
 with a plain line.
+
+Every notebook also writes heartbeat.py's progress note (request 348): from the moment Drive mounts,
+heartbeat.json in the results folder is rewritten every 5 minutes and at each phase change, and its
+last version says finished or stopped. The guard is heartbeat.StopOnFailure, which ends the note
+before it writes finished.json.
+
+The runs, the batch's metrics and the runtime's release share the last cell (request 349). Colab
+keeps Run all's queue in the browser: if the tab closes, the running cell goes on, but later cells
+may never start, so nothing writes finished.json and the runtime bills until someone releases it.
+The last cell's finally block calls the guard's release_at_end, which releases the runtime whether
+the runs finish, fail or stop at the cap; only a stop the user types leaves it on.
 """
 
 import argparse
@@ -53,7 +64,7 @@ from decision_model import poker_build as pb  # noqa: E402
 
 DEFAULT_OUT = bn.DEFAULT_OUT
 MODULES = ("run_metrics.py", "unsloth_rows.py", "batch_runs.py", "own_build.py", "layer_record.py", "poker_build.py",
-           "step_guard.py")
+           "step_guard.py", "heartbeat.py")
 MODES = bn.MODES
 DRIVE_FOLDER = "/content/drive/MyDrive/decision-model-experiments/batch5"
 ROWS_NAME = "rows_pokerbench_batch5.jsonl"
@@ -105,13 +116,15 @@ Claude has already put the rows file in Google Drive, in `MyDrive/decision-model
 
 **What it writes**
 
-It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. An error in steps 2 to 8 stops the notebook, and no later step starts; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After such an error, with Drive mounted or not, the notebook prints the error and the text of `finished.json` below the failed cell, then releases the runtime. If you press Stop, the runtime stays on until you release it, and you may still run a later step by hand. An error in the first cells (no L4 card, or no rate typed) also leaves the runtime on. After a good run, the last cell releases it.
+It makes a new folder, `MyDrive/decision-model-experiments/batch5/__FOLDER___<UTC date and time>UTC`, with one subfolder per run, such as `lora_4bit_seed3407`. Each run's subfolder holds `calls.jsonl` (one line per forward pass, with its seconds, word pieces, card energy, memory, compute units, USD and CO2), `metrics.json`, its own `finished.json` and, where it applies, `predictions.jsonl` (the validation rows), `train_log.csv` (in a trial that tried two group sizes, also one log per size), the trained adapters in `model/` (full run only) or, for head only, `predictions_untrained.jsonl` and the recorded numbers in `numbers/`. The main folder holds `download.json`, `float32_proof.json` (trial only), `power_trace.csv` (the card, once a second), `batch_metrics.json`, `versions.json` and, written last, `finished.json`. That file says "ok", or "failed" with the step and the error text. An error in steps 2 to 8 stops the notebook, and no later step starts; the runs that finished keep their results, and a run that stops part way writes what it has made and `stopped.json`. After such an error, with Drive mounted or not, the notebook prints the error and the text of `finished.json` below the failed cell, then releases the runtime. If you press Stop, the runtime stays on until you release it, and you may still run a later step by hand. An error in the first cells (no L4 card, or no rate typed) also leaves the runtime on. The last cell runs every method and seed, writes the metrics and releases the runtime, all in one cell, so the release comes even if this tab closes while the runs go on.
+
+The main folder also holds `heartbeat.json`, a progress note rewritten every 5 minutes and at each phase change from the moment Drive mounts. It gives the time, the run and its phase, the training step, the minutes and compute units so far, the card's memory and the last training loss. Its last version says "finished" or "stopped". If a note's time is well past its "next note due, utc", the run has stopped or lost its runtime.
 
 The batch's cap is __CAP__ compute units. Before every phase, and every forward pass of training, recording and scoring, the notebook adds this run's hours times the rate you typed to the units the batch spent before this run (__SPENT_BEFORE__). If the sum reaches __CAP__, it stops, writes `finished.json` with "failed" and releases the runtime.
 
 The notebook checks the rows file's SHA-256 fingerprint and installs pinned versions. It refuses any model file that is Python code, checks every model file against batch 3's pins, and records every file's SHA-256. It stops at the first difference. It never reads PokerBench's evaluation split.
 
-`decision_model/build_notebook_batch5.py` builds this notebook from the cells of batches 1 to 4 and from `decision_model/poker_build.py`, `decision_model/layer_record.py`, `decision_model/own_build.py`, `decision_model/run_metrics.py`, `decision_model/batch_runs.py`, `decision_model/unsloth_rows.py` and `decision_model/step_guard.py`. Edit those files, not this notebook."""
+`decision_model/build_notebook_batch5.py` builds this notebook from the cells of batches 1 to 4 and from `decision_model/poker_build.py`, `decision_model/layer_record.py`, `decision_model/own_build.py`, `decision_model/run_metrics.py`, `decision_model/batch_runs.py`, `decision_model/unsloth_rows.py`, `decision_model/step_guard.py` and `decision_model/heartbeat.py`. Edit those files, not this notebook."""
 
 _OLD_RUN_SETTINGS = bn.SETTINGS[bn.SETTINGS.index('MODEL_DIR = "/content/model"'):bn.SETTINGS.index("\n\nif MODE not in")]
 NEW_RUN_SETTINGS = f"""MODEL_DIR = "/content/model"
@@ -294,9 +307,35 @@ GUARD_SETUP = swap(
     ),
     "# Steps 2 to 10 run inside GUARD.step: a failure writes finished.json with the error text.\n"
     "GUARD = rm.RunGuard(",
-    "# Steps 2 to 8 run inside GUARD.step. A failure prints the error and finished.json's text,\n"
-    "# writes finished.json and releases the runtime, and every later step stops before it starts.\n"
-    "GUARD = sg.StopOnFailure(",
+    "# Run again, this cell first ends the progress note it started before, so only one thread writes.\n"
+    "if \"HEARTBEAT\" in globals() and HEARTBEAT.status == \"running\":\n"
+    "    HEARTBEAT.stop(\"stopped\", step=\"the cell that sets up the guard ran again\")\n"
+    "# The progress note (request 348): heartbeat.json in OUT_DIR, rewritten every 5 minutes and at\n"
+    "# each phase change from the moment Drive mounts in step 2. Its last version says finished or\n"
+    "# stopped. The card's memory comes from the power trace, which reads the card once a second.\n"
+    "HEARTBEAT = hb.Heartbeat(\n"
+    "    OUT_DIR, mode=MODE, part=PART, runs=[pb.run_name(method, seed) for method, seed in RUNS], start=START,\n"
+    "    cu_per_hour=CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP,\n"
+    "    memory=lambda: hb.card_memory_mib(SAMPLER.samples),\n"
+    ")\n"
+    "# Steps 2 to 8 run inside GUARD.step. A failure ends the progress note with \"stopped\", prints\n"
+    "# the error and finished.json's text, writes finished.json and releases the runtime, and every\n"
+    "# later step stops before it starts.\n"
+    "GUARD = hb.StopOnFailure(",
+)
+GUARD_SETUP = swap(
+    swap(
+        GUARD_SETUP,
+        "import step_guard as sg\nimport unsloth_rows as ur\n",
+        "import step_guard as sg\nimport heartbeat as hb\nimport unsloth_rows as ur\n",
+    ),
+    "importlib.reload(sg)\n",
+    "importlib.reload(sg)\nimportlib.reload(hb)\n",
+)
+GUARD_SETUP = swap(
+    GUARD_SETUP,
+    "    release=release_runtime if RELEASE_RUNTIME_ON_FAILURE else None,\n)",
+    "    release=release_runtime if RELEASE_RUNTIME_ON_FAILURE else None,\n    heartbeat=HEARTBEAT,\n)",
 )
 
 # A mount that fails, or that returns without Drive in place, stops step 2 with a plain line, as in
@@ -315,7 +354,11 @@ if not drive_mounted():
 
 MOUNT = swap(
     swap(
-        _MOUNT,
+        swap(
+            _MOUNT,
+            "SAMPLER.start()",
+            "SAMPLER.start()\nHEARTBEAT.start()  # the progress note's first version, at once, then every 5 minutes",
+        ),
         'print("rows file fingerprint matches:", ROWS_PATH)',
         'print("rows file fingerprint matches:", ROWS_PATH)\npb.check_runs(RUNS)\nbr.check_rate(CU_PER_HOUR)',
     ),
@@ -333,9 +376,11 @@ _INSTALL = swap(_INSTALL, "batch 4 uses no Unsloth code", "batch 5 uses no Unslo
 _INSTALL = swap(_INSTALL, "is still installed; batch 4 removes it", "is still installed; batch 5 removes it")
 _INSTALL = swap(_INSTALL, "before the models' downloads.", "before the model's 9 GB download.")
 _INSTALL = swap(_INSTALL, 'project_name=f"decision_model_batch4_', 'project_name=f"decision_model_batch5_')
-INSTALL = _INSTALL
+INSTALL = 'HEARTBEAT.phase("install")\n' + _INSTALL
 
-READ = """import contextlib
+READ = """HEARTBEAT.phase("read_rows")
+
+import contextlib
 import gc
 import json
 import resource
@@ -405,7 +450,7 @@ SETUP = {
     # The code this run carries, so the report can match it to the repository's commit.
     "modules, SHA-256": {name: rm.sha256_file(name) for name in (
         "poker_build.py", "layer_record.py", "own_build.py", "run_metrics.py", "batch_runs.py", "unsloth_rows.py",
-        "step_guard.py",
+        "step_guard.py", "heartbeat.py",
     )},
 }
 if not SETUP["bfloat16"]:
@@ -442,6 +487,7 @@ def measured(phases, phase, name, run_dir, not_recorded, codecarbon):
     tracker = start_tracker(phase, name, run_dir, not_recorded)
     try:
         with phases.phase(phase):
+            HEARTBEAT.phase(phase)  # after the phase's cap check
             yield
     finally:
         stop_tracker(tracker, phase, codecarbon, not_recorded)"""
@@ -488,6 +534,7 @@ with measured(BATCH_PHASES, "download", "setup", Path(OUT_DIR), BATCH_NOT_RECORD
 rm.write_json(Path(OUT_DIR) / "download.json", DOWNLOAD)
 
 # Every prompt's word pieces, with the model's own tokenizer.
+HEARTBEAT.phase("word_pieces")
 TOKENIZER = transformers.AutoTokenizer.from_pretrained(MODEL_DIR)
 PAD_ID = TOKENIZER.pad_token_id if TOKENIZER.pad_token_id is not None else TOKENIZER.eos_token_id
 ALL_IDS = ob.encode(TOKENIZER, ALL_EXAMPLES)
@@ -617,6 +664,7 @@ def lora(run, run_dir, phase, calls, data, out, method, seed):
     out["logs"] = {}  # each attempt's log and step seconds, by group size
     for group in (pb.trial_group_sizes(GROUP_SIZE) if TRIAL else (GROUP_SIZE,)):
         record, error = {"log": [], "seconds": {}, "calls": []}, None
+        HEARTBEAT.watch_training(record["log"], TRAIN_STEPS)  # the note reads the step and loss from the log
         out["logs"][group] = (record["log"], record["seconds"])
         out["log"], out["step_seconds"] = record["log"], record["seconds"]
         try:
@@ -704,6 +752,7 @@ def save_what_exists(run_dir, calls, out, phases, error):
 def one_run(method, seed):
     \"\"\"Load, train, score and save one run; return its summary.\"\"\"
     run = pb.run_name(method, seed)
+    HEARTBEAT.begin_run(run, method, seed)
     run_dir = Path(OUT_DIR) / run
     run_dir.mkdir(parents=True, exist_ok=True)
     not_recorded, codecarbon, calls, out = dict(NOT_RECORDED), {}, [], {}
@@ -726,7 +775,9 @@ def one_run(method, seed):
     torch.cuda.empty_cache()
 
     # Save the run's work first, so a failure while gathering the metrics loses nothing else.
+    HEARTBEAT.phase("save_records")
     save_work(run_dir, calls, out)
+    HEARTBEAT.phase("metrics")
     setup = SETUP | {
         "card_allocated_bytes_at_run_start": allocated_at_start,
         "process_peak_resident_bytes, notebook so far": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
@@ -772,7 +823,8 @@ for method, seed in RUNS:
         torch.cuda.empty_cache()
         print(json.dumps(RESULTS[-1], indent=1))"""
 
-FINISH = """BATCH_END = time.time()
+FINISH = """HEARTBEAT.phase("batch_metrics")
+BATCH_END = time.time()
 ENERGY_AT_END = ENERGY["counter"].read()
 SAMPLER.stop()
 if SAMPLER.errors:
@@ -822,10 +874,33 @@ VERSIONS = {
 }
 rm.write_json(out / "batch_metrics.json", BATCH_METRICS)
 rm.write_json(out / "versions.json", VERSIONS)
+# The progress note's last version, "finished", goes before finished.json, which is written last.
+print("progress note:", HEARTBEAT.stop("finished"))
 GUARD.finish_ok()  # finished.json, written last
 print(json.dumps({key: BATCH_METRICS[key] for key in ("seconds", "card_energy", "cost", "group size advice",
                                                       "full run forecast")}, indent=1))
 print("saved to", out)"""
+
+
+LAST_NOTE = (
+    "The next cell runs every method and seed, writes the batch's metrics and `finished.json`, and then releases "
+    "the runtime, so it stops costing compute units. It releases the runtime even when a run fails or the batch "
+    "reaches its cap, and even if this tab has closed. When it has ended, read your compute-unit balance in Colab "
+    "and tell Claude, with the name of the run folder."
+)
+LAST_CELL_HEAD = """# Steps 7 and 8 and the runtime's release share this one cell (request 349). Colab keeps Run all's
+# queue in the browser: if this tab closes, the running cell goes on, but later cells may never
+# start. Here the finally block releases the runtime whether the runs finish, fail or stop at the
+# cap, after the progress note's last version and finished.json (and a stopped run's stopped.json).
+# Only a stop you type leaves the runtime on.
+"""
+
+
+def last_cell_text():
+    """The runs, the batch's metrics and Drive's flush inside try, and the release in finally."""
+    body = RUN_ALL + "\n\n" + bn.guarded("8 gather the batch's metrics and write them", FINISH) + bn.UNMOUNT
+    indented = "\n".join("    " + line if line.strip() else "" for line in body.split("\n"))
+    return LAST_CELL_HEAD + "try:\n" + indented + "\nfinally:\n    GUARD.release_at_end(release_runtime)"
 
 
 LORA_SENTENCE = (
@@ -855,6 +930,9 @@ def intro_text(mode, part, spent_before, group_size, only=None):
         title += ", " + " and ".join(names) + " only"
         text = swap(text, "with one subfolder per run, such as `lora_4bit_seed3407`.",
                     "with one subfolder per run: " + ", ".join(f"`{name}`" for name in names) + ".")
+    else:  # the example is one of this notebook's own runs: part 2's are lora_16bit_seed3407 and so on
+        first = next(pb.run_name(method, seed) for method, seed in chosen_runs(mode, part) if seed is not None)
+        text = swap(text, "such as `lora_4bit_seed3407`.", f"such as `{first}`.")
     return (
         text.replace("__TITLE__", title).replace("__WHAT__", what).replace("__FOLDER__", folder_label(mode, part, only))
         .replace("__SPENT_BEFORE__", f"{spent_before:g}").replace("__GROUP_SIZE__", str(group_size))
@@ -889,10 +967,8 @@ def build(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_bef
     else:
         cells.append(bn.code("PROOF = None  # the float32 proof reading runs in the trial only"))
     cells += [
-        bn.code(RUN_ALL),
-        bn.code(bn.guarded("8 gather the batch's metrics and write them", FINISH) + bn.UNMOUNT),
-        bn.markdown(bn.END_NOTE),
-        bn.code(bn.END),
+        bn.markdown(LAST_NOTE),
+        bn.code(last_cell_text()),  # the runs, the metrics and the release: one cell (request 349)
     ]
     return {
         "cells": cells,
@@ -902,9 +978,13 @@ def build(mode, rows_sha256, part=1, group_size=pb.DEFAULT_GROUP_SIZE, spent_bef
     }
 
 
-def notebook_name(mode, part=None, only=None):
-    if only is None:
-        return f"decision_model_batch5_{mode}.ipynb"
+def notebook_name(mode, part=1, only=None):
+    """The trial's notebook, or the full run's part, with only's runs if given, such as
+    decision_model_batch5_full_part2.ipynb."""
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
+    if mode == "full":
+        check_part(part)
     return f"decision_model_batch5_{folder_label(mode, part, only)}.ipynb"
 
 
