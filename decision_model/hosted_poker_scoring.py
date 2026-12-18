@@ -6,8 +6,9 @@ message our models read (PokerBench's prompt, the legal moves as letters A to D 
 for the letter of the best move) with one more line asking for the letter of one move only. It
 writes a reply; the reply's letter is its move. Three steps read the letter, and the first that finds a
 legal one settles it: a letter alone on the last line, a letter alone on the first line, then the
-start rule, which takes a letter that opens the reply. A reply that names no legal move is an invalid
-reply, and it counts as wrong.
+start rule, which takes a letter that opens the reply. A reply that the token limit cut off skips the
+first step, because its last line may be a sentence cut short. A reply that names no legal move is an
+invalid reply, and it counts as wrong.
 
 Three steps, from the repository root:
 
@@ -289,10 +290,11 @@ def parse_reply(text, move_count):
     return read_reply(text, move_count)[0]
 
 
-def read_reply(text, move_count):
-    """The move's index and the step that read it, the first of READING_STEPS to find a legal letter."""
+def read_reply(text, move_count, cut_off=False):
+    """The move's index and the step that read it, the first of READING_STEPS to find a legal letter. A
+    reply that the token limit cut off skips the last-line step: its last line may be a cut sentence."""
     for step, read in READING_STEPS.items():
-        index = read(text, move_count)
+        index = None if cut_off and step == LAST_LINE else read(text, move_count)
         if index is not None:
             return index, step
     return None, None
@@ -409,9 +411,11 @@ def _no_letter_cause(finish_reason, native, message):
     """Why a reasoning model's reply can hold no letter: the token limit cut it off, or it refused."""
     if "refusal" in (finish_reason, native) or finish_reason == "content_filter" or message.get("refusal"):
         return REFUSED
-    if finish_reason == "length" or native == "max_tokens":
-        return CUT_OFF
-    return None
+    return CUT_OFF if hit_token_limit(finish_reason, native) else None
+
+
+def hit_token_limit(finish_reason, native):
+    return finish_reason == "length" or native == "max_tokens"
 
 
 def call_record(model, row, status, payload, seconds, start_utc):
@@ -462,7 +466,8 @@ def read_choice(record):
     if record["error"] or record.get("no_letter_cause"):
         index, step = None, None
     else:
-        index, step = read_reply(record["reply"], len(record["moves"]))
+        cut_off = hit_token_limit(record.get("finish_reason"), record.get("native_finish_reason"))
+        index, step = read_reply(record["reply"], len(record["moves"]), cut_off)
     return dict(record, chosen_index=index, letter_read_by=step)
 
 

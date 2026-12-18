@@ -206,6 +206,20 @@ class TestMessageAndReply(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(hp.read_reply(text, 3), expected)
 
+    def test_a_cut_off_reply_of_any_model_skips_the_last_line(self):
+        text = "B. Bet 10\n\nA"  # the last A may open a sentence that the token limit cut short
+        for model in NO_REASONING:
+            for limit in ({"finish_reason": "length"}, {"native": "max_tokens"}):
+                cut = hp.call_record(model, make_row(1), *reply(text, **limit), 1.0, "t")
+                self.assertEqual((cut["chosen_index"], cut["letter_read_by"]), (1, hp.START_RULE))
+                self.assertEqual(hp.read_choice(dict(cut, chosen_index=None))["chosen_index"], 1)  # read from a file
+            whole = hp.call_record(model, make_row(1), *reply(text), 1.0, "t")
+            self.assertEqual((whole["chosen_index"], whole["letter_read_by"]), (0, hp.LAST_LINE))
+            unclear = hp.call_record(model, make_row(1), *reply("I would bet.\nA", finish_reason="length"), 1.0, "t")
+            self.assertIsNone(unclear["chosen_index"])
+            one = hp.call_record(model, make_row(1), *reply("**B**", finish_reason="length"), 1.0, "t")
+            self.assertEqual((one["chosen_index"], one["letter_read_by"]), (1, hp.FIRST_LINE))
+
     def test_a_cut_off_opus_reply_stays_invalid_whatever_its_last_line(self):
         record = hp.call_record(OPUS, make_row(1), *reply("I fold.\n\n**A**", finish_reason="length"), 1.0, "t")
         self.assertEqual((record["chosen_index"], record["letter_read_by"]), (None, None))
