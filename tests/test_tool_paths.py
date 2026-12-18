@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -27,8 +28,9 @@ EXPECTED = {
     "sprout_rule_check.py": ["data/sprout"],
 }
 TILDE_RE = re.compile(r"~/data/[^\s\\]+")
-# Written so that this file does not match the repository's own home-path check.
-HOME_RE = re.compile(r"/ho[m]e/|/mnt/[a-z]/users|c:[\\/]{1,2}users|[\\]{2}wsl", re.IGNORECASE)
+# The repository's own home-path check, so that the two cannot drift apart.
+sys.path.insert(0, str(TOOLS))
+from precheck import HOME_PATH_RE as HOME_RE  # noqa: E402
 
 
 def read_module(name: str) -> tuple[str, list[str]]:
