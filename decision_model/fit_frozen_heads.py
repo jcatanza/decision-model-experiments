@@ -472,14 +472,15 @@ def plot_cost(comparison, path):
 # ---------------------------------------------------------------------------- energy of the fitting
 
 
-def start_codecarbon(out_dir):
-    """CodeCarbon's offline tracker for this process, or (None, the reason)."""
+def start_codecarbon(out_dir, project_name="decision_model_batch4_fitting"):
+    """CodeCarbon's offline tracker for this process, or (None, the reason). Batch 5's fitter passes
+    its own project name."""
     try:
         from codecarbon import OfflineEmissionsTracker
 
         tracker = OfflineEmissionsTracker(
             country_iso_code="USA", tracking_mode="process", measure_power_secs=1,
-            project_name="decision_model_batch4_fitting", output_dir=str(out_dir),
+            project_name=project_name, output_dir=str(out_dir),
             output_file="codecarbon_fitting.csv", log_level="error",
         )
         tracker.start()
