@@ -175,7 +175,7 @@ His global instructions in `~/.claude/CLAUDE.md` apply in every project: answer 
 
 1. Work in small steps. Say first whether a step is done and which one file to look at, then ask one question.
 2. Every request gets a number, and every step goes on one dated list with the newest entry first.
-3. Ask before any commit, push, pull request, merge or email. Before each commit, run the full tests and `/code-review high`, scan the staged files with gitleaks, and search the diff for the two confidential names listed in the earlier project's memory (`feedback-confidentiality-names.md` in `~/.claude/projects/-home-jcatanz-projects-Project-THEA-EN-705-801/memory/`).
+3. Ask before any commit, push, pull request, merge or email. Before each commit, run the full tests and `/code-review high`, scan the staged files with gitleaks, and search the diff for the two confidential names listed in the earlier project's memory (`feedback-confidentiality-names.md` in `~/.claude/projects/-home-<user>-projects-Project-THEA-EN-705-801/memory/`).
 4. Commit lines credit "Claude <noreply@anthropic.com>", with no model name.
 5. Check every claim against the records before showing it. Never answer from memory.
 6. Read the clock before writing any time. Give times in chat as Pacific with UTC, and date files in UTC, with names that end `_MM-DD-YYYY-revNN`.
