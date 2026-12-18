@@ -44,6 +44,12 @@ The five checks:
    Windows user folders seen from WSL (/mnt/<drive letter>/Users), the Windows
    user folders themselves (C, colon, one or two backslashes or slashes,
    "Users") and WSL shares seen from Windows (two backslashes, then "wsl").
+   It also finds the dashed form of each, which Claude Code uses to name a
+   project's folder under ~/.claude/projects: dash, "home", dash; dash, "mnt",
+   dash, drive letter, dash, "Users", dash; C, two dashes, "Users", dash; and
+   two dashes, "wsl", dash. A dashed form counts only when no letter, digit or
+   dash comes right before its first dash; the first three also need a letter,
+   digit or underscore right after their last dash, where the user name goes.
 
 When nothing is staged (and there is no --range), checks 3 to 5 pass with the
 note "nothing staged". Every check has a timeout. The table gives each check's
@@ -77,12 +83,24 @@ DETAIL_WIDTH = 90
 NEXT_STEP = "Next: run /code-review high on the diff before committing."
 
 # The patterns are written so that this file does not match its own check:
-# "[m]" and "[a-z]" break up the literal strings the check looks for.
+# "[m]", "[s]" and "[a-z]" break up the literal strings the check looks for.
+#
+# Claude Code names each project's folder under ~/.claude/projects after the
+# project's full path, with every character other than a letter or a digit
+# turned into a dash, so the user name survives in dashed form. The dashed
+# patterns need no letter, digit or dash right before the first dash, so words
+# such as "take-home-pay" and flags such as "--home-dir" do not count. The three with a user name right after them
+# also need a letter, digit or underscore there, so a placeholder such as
+# "<user>" in place of the name does not count either.
 HOME_PATH_RE = re.compile(
     r"/ho[m]e/"  # Linux home folder
     r"|/mnt/[a-z]/users"  # Windows user folders seen from WSL
     r"|c:[\\/]{1,2}users"  # Windows user folders, also with escaped backslashes
-    r"|[\\]{2}wsl",  # WSL shares seen from Windows
+    r"|[\\]{2}wsl"  # WSL shares seen from Windows
+    r"|(?<![a-z0-9-])-ho[m]e-(?=\w)"  # dashed Linux home folder
+    r"|(?<![a-z0-9-])-mnt-[a-z]-users-(?=\w)"  # dashed Windows user folders seen from WSL
+    r"|(?<![a-z0-9-])c--u[s]ers-(?=\w)"  # dashed Windows user folders
+    r"|(?<![a-z0-9-])--w[s]l-",  # dashed WSL shares seen from Windows
     re.IGNORECASE,
 )
 HUNK_RE = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
