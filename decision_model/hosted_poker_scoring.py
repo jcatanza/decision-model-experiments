@@ -63,10 +63,12 @@ import random
 import re
 import statistics
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -103,7 +105,9 @@ REQUEST_TIMEOUT = 120  # seconds
 
 CHECK_CALLS = 5
 CHECK_MAX_INVALID = 2  # the check fails at 3 or more invalid replies in 5
-COST_CAP_USD = 0.30
+COST_CAP_USD = 0.30  # the trial's cap
+MAX_CAP_USD = 1.00  # Joseph's cap for the run on all 3,300 decisions (18 December 2026, request 350)
+MAX_WORKERS = 4
 FIRST_CALL_BOUND_USD = 0.01  # what a model's first call may cost, before any is seen
 ERRORS_IN_A_ROW = 3
 MAX_ERRORS = 10
@@ -389,17 +393,30 @@ def check_first_calls(records, check_calls=CHECK_CALLS, max_invalid=CHECK_MAX_IN
 
 
 class Trial:
-    """Sends the drawn decisions, one request at a time, under the stop rules; resumable."""
+    """Sends the drawn decisions, one request at a time or up to MAX_WORKERS at once, under the stop
+    rules; resumable. With several at once, a model's first request goes out alone, so its cost is
+    known before more follow; after that, each request in flight holds back twice the model's
+    dearest call so far against the cap."""
 
     def __init__(self, sample, out, key, *, post=http_post, get=http_get, progress=None, models=RUN_ORDER,
                  cap=COST_CAP_USD, check_calls=CHECK_CALLS, sleep=time.sleep, clock=time.perf_counter,
-                 retry_models=()):
+                 retry_models=(), workers=1):
+        if not 1 <= workers <= MAX_WORKERS:
+            raise ValueError(f"workers must be 1 to {MAX_WORKERS}, not {workers}")
         self.sample, self.out, self.key = sample, Path(out), key
         self.post, self.get, self.sleep, self.clock = post, get, sleep, clock
         self.progress = Path(progress) if progress else None
-        self.models, self.cap, self.check_calls = tuple(models), cap, check_calls
+        self.models, self.cap, self.check_calls, self.workers = tuple(models), cap, check_calls, workers
         self.calls_path = self.out / CALLS_NAME
-        self.records = read_jsonl(self.calls_path) if self.calls_path.exists() else []
+        self.lock = threading.RLock()
+        self.in_flight = Counter()  # model -> requests sent and not yet back
+        self.records = []
+        self.answered = {model: set() for model in MODELS}
+        self.tally = {model: {"answered": 0, "invalid": 0, "cost": 0.0, "max cost": 0.0} for model in MODELS}
+        self.spent_total = 0.0
+        self.reserve_total = 0.0
+        for record in read_jsonl(self.calls_path) if self.calls_path.exists() else []:
+            self._count(record)
         self.stopped = {}  # model -> why it stopped
         self.stopped_all = None
         self.errors_in_a_row = Counter()
@@ -413,107 +430,151 @@ class Trial:
                 # the request itself was refused, so the same request would be refused again
                 self.stopped[model] = f"{ERRORS_IN_A_ROW} requests refused with status 400 (an earlier run): {last[-1]['error']}"
 
-    # the running figures
+    # the running figures, kept as running sums so that thousands of calls stay quick
+    def _count(self, record):
+        self.records.append(record)
+        cost = record["cost_usd"] or 0.0
+        tally = self.tally[record["model"]]
+        tally["cost"] += cost
+        tally["max cost"] = max(tally["max cost"], cost)
+        self.spent_total += cost
+        self.reserve_total += record.get("cost_reserve_usd") or 0.0
+        if succeeded(record) and record["key"] not in self.answered[record["model"]]:
+            self.answered[record["model"]].add(record["key"])
+            tally["answered"] += 1
+            tally["invalid"] += record["chosen_index"] is None
+
     def spent(self):
         """Billed cost, plus a reserve for each request that broke off and may have been billed."""
-        return sum((r["cost_usd"] or 0.0) + (r.get("cost_reserve_usd") or 0.0) for r in self.records)
+        return self.spent_total + self.reserve_total
 
     def model_records(self, model):
         return [r for r in self.records if r["model"] == model]
 
     def done_keys(self, model):
-        return {r["key"] for r in self.model_records(model) if succeeded(r)}
+        return set(self.answered[model])
 
     def next_call_bound(self, model):
-        costs = [r["cost_usd"] for r in self.model_records(model) if r["cost_usd"]]
-        return 2 * max(costs) if costs else FIRST_CALL_BOUND_USD
+        top = self.tally[model]["max cost"]
+        return 2 * top if top else FIRST_CALL_BOUND_USD
 
     def write_progress(self, note=""):
         if self.progress is None:
             return
-        lines = [f"{utc_now()} large-model poker trial{': ' + note if note else ''}"]
-        for model in self.models:
-            mine = [r for r in self.model_records(model) if succeeded(r)]
-            invalid = sum(r["chosen_index"] is None for r in mine)
-            cost = sum(r["cost_usd"] or 0.0 for r in self.model_records(model))
-            line = (f"{model}: {len(mine)}/{len(self.sample)} calls done, {cost:.5f} USD so far, "
-                    f"{invalid} invalid replies so far")
-            if model in self.stopped:
-                line += f"; stopped: {self.stopped[model]}"
-            lines.append(line)
-        total = f"total: {self.spent():.5f} USD of the {self.cap:.2f} USD cap"
-        reserve = sum(r.get("cost_reserve_usd") or 0.0 for r in self.records)
-        if reserve:
-            total += f", {reserve:.5f} USD of it held back for requests that broke off"
-        if self.stopped_all:
-            total += f"; everything stopped: {self.stopped_all}"
-        lines.append(total)
-        self.progress.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.progress.with_suffix(self.progress.suffix + ".tmp")
-        tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        tmp.replace(self.progress)
+        with self.lock:
+            lines = [f"{utc_now()} large-model poker run{': ' + note if note else ''}"]
+            for model in self.models:
+                tally = self.tally[model]
+                line = (f"{model}: {tally['answered']}/{len(self.sample)} calls done, {tally['cost']:.5f} USD so far, "
+                        f"{tally['invalid']} invalid replies so far")
+                if model in self.stopped:
+                    line += f"; stopped: {self.stopped[model]}"
+                lines.append(line)
+            total = f"total: {self.spent():.5f} USD of the {self.cap:.2f} USD cap"
+            if self.reserve_total:
+                total += f", {self.reserve_total:.5f} USD of it held back for requests that broke off"
+            if self.stopped_all:
+                total += f"; everything stopped: {self.stopped_all}"
+            lines.append(total)
+            self.progress.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.progress.with_suffix(self.progress.suffix + ".tmp")
+            tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            tmp.replace(self.progress)
 
     def _append(self, record):
-        self.records.append(record)
-        with open(self.calls_path, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
+        with self.lock:
+            self._count(record)
+            with open(self.calls_path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record) + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+
+    def _claim(self, model):
+        """Whether a request to model may go out now; if so, it counts as in flight until it is back."""
+        with self.lock:
+            if self.stopped_all or model in self.stopped:
+                return False
+            bound = self.next_call_bound(model)
+            held = sum(n * self.next_call_bound(m) for m, n in self.in_flight.items())
+            if self.spent() + held + bound > self.cap:
+                self.stopped_all = (f"the running cost {self.spent():.5f} USD, {held:.5f} USD held for requests in "
+                                    f"flight and the next call's bound {bound:.5f} USD would pass the "
+                                    f"{self.cap:.2f} USD cap")
+                return False
+            self.in_flight[model] += 1
+            return True
 
     def may_call(self, model):
-        if self.stopped_all or model in self.stopped:
-            return False
-        bound = self.next_call_bound(model)
-        if self.spent() + bound > self.cap:
-            self.stopped_all = (f"the running cost {self.spent():.5f} USD and the next call's bound "
-                                f"{bound:.5f} USD would pass the {self.cap:.2f} USD cap")
-            return False
-        return True
+        with self.lock:
+            if not self._claim(model):
+                return False
+            self.in_flight[model] -= 1
+            return True
 
     def send(self, model, row):
         """One decision, retried after failures until ERRORS_IN_A_ROW in a row; True if it got a reply."""
-        while self.may_call(model):
-            start_utc = utc_now()
-            started = self.clock()
-            status, payload = self.post(CHAT_URL, request_body(model, hosted_message(row)), self.key)
-            seconds = self.clock() - started
-            record = call_record(model, row, status, payload, seconds, start_utc)
-            if record["cost_usd"] is None or (succeeded(record) and record["provider"] is None):
-                record = fill_from_generation(record, self.key, self.get, self.sleep)
-            if status is None and record["cost_usd"] is None:
-                # the request broke off (a timeout or a dropped connection) and may still be billed
-                record["cost_reserve_usd"] = self.next_call_bound(model)
-            self._append(record)
-            if succeeded(record):
-                self.errors_in_a_row[model] = 0
-                if record["cost_usd"] is None:
-                    self.stopped_all = f"no cost figure for {model} on {row['key']}"
-                elif reasoning_seen(record):
-                    self.stopped[model] = (f"reasoning on {row['key']}: {record['reasoning_tokens']} reasoning tokens, "
-                                           f"{record['reasoning_text_chars']} characters of reasoning text")
+        while self._claim(model):
+            try:
+                start_utc = utc_now()
+                started = self.clock()
+                status, payload = self.post(CHAT_URL, request_body(model, hosted_message(row)), self.key)
+                seconds = self.clock() - started
+                record = call_record(model, row, status, payload, seconds, start_utc)
+                if record["cost_usd"] is None or (succeeded(record) and record["provider"] is None):
+                    record = fill_from_generation(record, self.key, self.get, self.sleep)
+                if status is None and record["cost_usd"] is None:
+                    # the request broke off (a timeout or a dropped connection) and may still be billed
+                    record["cost_reserve_usd"] = self.next_call_bound(model)
+                self._append(record)
+            finally:
+                with self.lock:
+                    self.in_flight[model] -= 1
+            with self.lock:
+                if succeeded(record):
+                    self.errors_in_a_row[model] = 0
+                    if record["cost_usd"] is None:
+                        self.stopped_all = f"no cost figure for {model} on {row['key']}"
+                    elif reasoning_seen(record):
+                        self.stopped[model] = (f"reasoning on {row['key']}: {record['reasoning_tokens']} reasoning "
+                                               f"tokens, {record['reasoning_text_chars']} characters of reasoning text")
+                    self.write_progress()
+                    return True
+                self.errors_in_a_row[model] += 1
+                self.errors_this_run += 1
+                errors = self.errors_this_run
+                if status in STOP_ALL_STATUSES:
+                    self.stopped_all = f"status {status} from OpenRouter: {record['error']['message']}"
+                elif errors >= MAX_ERRORS:
+                    self.stopped_all = f"{errors} failed requests in this run"
+                elif self.errors_in_a_row[model] >= ERRORS_IN_A_ROW:
+                    self.stopped[model] = f"{ERRORS_IN_A_ROW} failed requests in a row; the last: {record['error']}"
                 self.write_progress()
-                return True
-            self.errors_in_a_row[model] += 1
-            self.errors_this_run += 1
-            errors = self.errors_this_run
-            if status in STOP_ALL_STATUSES:
-                self.stopped_all = f"status {status} from OpenRouter: {record['error']['message']}"
-            elif errors >= MAX_ERRORS:
-                self.stopped_all = f"{errors} failed requests in this run"
-            elif self.errors_in_a_row[model] >= ERRORS_IN_A_ROW:
-                self.stopped[model] = f"{ERRORS_IN_A_ROW} failed requests in a row; the last: {record['error']}"
-            self.write_progress()
-            if not (self.stopped_all or model in self.stopped):
-                self.sleep(2.0 * self.errors_in_a_row[model])
+                pause = 0 if (self.stopped_all or model in self.stopped) else 2.0 * self.errors_in_a_row[model]
+            if pause:
+                self.sleep(pause)
         return False
 
     def run_model(self, model, rows):
-        for row in rows:
-            if row["key"] in self.done_keys(model):
-                continue
-            if not self.may_call(model):
-                return
-            self.send(model, row)
+        rows = [row for row in rows if row["key"] not in self.answered[model]]
+        if self.workers == 1:
+            for row in rows:
+                if not self.may_call(model):
+                    return
+                self.send(model, row)
+            return
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            pending = set()
+            for row in rows:
+                # one request at a time until a cost for this model is known, then up to self.workers
+                while pending and len(pending) >= (self.workers if self.tally[model]["max cost"] else 1):
+                    finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for future in finished:
+                        future.result()
+                if not self.may_call(model):
+                    break
+                pending.add(pool.submit(self.send, model, row))
+            for future in pending:
+                future.result()
 
     def run(self, phase="full"):
         """The 5-call check on every model, then, for phase 'full', the rest in RUN_ORDER."""
@@ -542,16 +603,17 @@ class Trial:
 
     def summary(self, phase, seconds):
         out = {"phase": phase, "finished_utc": utc_now(), "seconds this run": seconds, "cap_usd": self.cap,
-               "spent_usd": self.spent(), "stopped everything": self.stopped_all, "models": {}}
+               "requests at once": self.workers, "spent_usd": self.spent(), "stopped everything": self.stopped_all,
+               "models": {}}
         for model in self.models:
             mine = self.model_records(model)
             good = [r for r in mine if succeeded(r)]
             out["models"][model] = {
                 "requests": len(mine),
-                "decisions answered": len(good),
+                "decisions answered": self.tally[model]["answered"],
                 "failed requests": len(mine) - len(good),
-                "invalid replies": sum(r["chosen_index"] is None for r in good),
-                "cost_usd": sum(r["cost_usd"] or 0.0 for r in mine),
+                "invalid replies": self.tally[model]["invalid"],
+                "cost_usd": self.tally[model]["cost"],
                 "reasoning tokens": sum(r["reasoning_tokens"] or 0 for r in mine),
                 "providers": dict(Counter(r["provider"] for r in good)),
                 "stopped": self.stopped.get(model),
@@ -573,14 +635,66 @@ def _indices(n, samples, seed):
     return _INDEX_CACHE[cache_key]
 
 
+INDEX_REDRAW_LIMIT = 1000  # above this many decisions, the redraws' indices would fill gigabytes
+
+
+def _multinomial(rng, n, probs):
+    """Counts of n draws over len(probs) outcomes, drawn as a chain of binomials."""
+    counts, remaining, rest = [], n, 1.0
+    for p in probs[:-1]:
+        share = min(1.0, max(0.0, p / rest)) if rest > 0 else 0.0
+        count = rng.binomialvariate(remaining, share) if remaining else 0
+        counts.append(count)
+        remaining -= count
+        rest -= p
+    counts.append(remaining)
+    return counts
+
+
+def _count_redraw_means(values, samples, seed):
+    """Bootstrap means drawn through counts: redrawing n decisions with replacement gives each
+    distinct value a multinomial count, so drawing the counts gives the same distribution of means
+    without holding n indices per sample."""
+    n = len(values)
+    tally = Counter(values)
+    levels = sorted(tally)
+    probs = [tally[v] / n for v in levels]
+    rng = random.Random(seed)
+    return [sum(c * v for c, v in zip(_multinomial(rng, n, probs), levels)) / n for _ in range(samples)]
+
+
+def bootstrap_means(values, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
+    """The mean of each bootstrap sample. Up to INDEX_REDRAW_LIMIT values, each sample redraws
+    positions, the same positions for every model; above it, each sample draws the counts of each
+    distinct value (_count_redraw_means)."""
+    n = len(values)
+    if n <= INDEX_REDRAW_LIMIT:
+        return [sum(values[i] for i in draw_) / n for draw_ in _indices(n, samples, seed)]
+    return _count_redraw_means(values, samples, seed)
+
+
+def _percentiles(means, level=0.95):
+    means = sorted(means)
+    tail = round((1 - level) / 2 * len(means))  # 250 of 10,000 samples cut from each end
+    return [means[tail], means[len(means) - tail - 1]]
+
+
 def bootstrap_range(values, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, level=0.95):
     """The mean's percentile range over bootstrap samples, as [low, high]; None when values is empty."""
-    n = len(values)
-    if n == 0:
+    if not values:
         return None
-    means = sorted(sum(values[i] for i in draw_) / n for draw_ in _indices(n, samples, seed))
-    tail = round((1 - level) / 2 * samples)  # 250 of 10,000 samples cut from each end
-    return [means[tail], means[samples - tail - 1]]
+    return _percentiles(bootstrap_means(values, samples, seed), level)
+
+
+def group_difference(a, b, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, level=0.95):
+    """Mean of a minus mean of b, for two groups of different decisions, with a range from
+    bootstrap samples drawn apart for each group; None when either group is empty."""
+    if not a or not b:
+        return None
+    diffs = [x - y for x, y in zip(bootstrap_means(a, samples, seed), bootstrap_means(b, samples, seed + 1))]
+    return {"difference": sum(a) / len(a) - sum(b) / len(b), "range": _percentiles(diffs, level)}
+
+
 
 
 def outcomes(entry):
@@ -808,13 +922,66 @@ def energy_of(records, estimate):
             "Wh per 1,000 decisions": [1e6 * statistics.fmean(lows), 1e6 * statistics.fmean(highs)]}
 
 
-def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=MODELS,
-          rules=None):
+PRECISION_GROUPS = {"int4": "4-bit", "fp4": "4-bit", "fp8": "8-bit", "int8": "8-bit", "bf16": "16-bit",
+                    "fp16": "16-bit", "fp32": "32-bit"}
+
+
+def provider_precisions(endpoint_lists):
+    """model -> provider name -> the precision of its offers on OpenRouter's endpoint lists: 4-bit,
+    8-bit, 16-bit or 32-bit, or 'not stated' when an offer gives none or two offers differ."""
+    out = {}
+    for data in endpoint_lists:
+        model = data["data"]["id"]
+        found = {}
+        for endpoint in data["data"]["endpoints"]:
+            group = PRECISION_GROUPS.get(endpoint.get("quantization"), "not stated")
+            found.setdefault(endpoint["provider_name"], set()).add(group)
+        out[model] = {name: groups.pop() if len(groups) == 1 else "not stated" for name, groups in found.items()}
+    return out
+
+
+def by_precision(entries, precisions, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
+    """One hosted model's providers, calls and scores by the precision its providers run, and
+    exact match of 4-bit providers minus 8-bit and 16-bit ones."""
+    groups = {}
+    for e in entries:
+        groups.setdefault(precisions.get(e["provider"], "not stated"), []).append(e)
+    out = {"providers": {name: {"calls": sum(e["provider"] == name for e in entries),
+                                "precision": precisions.get(name, "not stated")}
+                         for name in sorted({e["provider"] for e in entries}, key=str)},
+           "groups": {}}
+    for group, members in sorted(groups.items()):
+        out["groups"][group] = score_entries(members, samples, seed)["all"]
+    four = [outcomes(e)["exact"] for e in entries if precisions.get(e["provider"]) == "4-bit"]
+    more = [outcomes(e)["exact"] for e in entries if precisions.get(e["provider"]) in ("8-bit", "16-bit", "32-bit")]
+    out["exact match, 4-bit minus 8-bit or more"] = group_difference(four, more, samples, seed)
+    return out
+
+
+def agreement(records, earlier, models):
+    """For each model, how often two runs chose the same move on the decisions both answered."""
+    out = {}
+    for model in models:
+        now = {r["key"]: r for r in records if r["model"] == model and succeeded(r)}
+        before = {r["key"]: r for r in earlier if r["model"] == model and succeeded(r)}
+        both = [key for key in now if key in before]
+        same = sum(now[k]["chosen_index"] == before[k]["chosen_index"] for k in both)
+        out[model] = {"decisions in both runs": len(both), "same move": same,
+                      "share": same / len(both) if both else None,
+                      "exact match, this run": sum(outcomes(now[k])["exact"] for k in both),
+                      "exact match, the earlier run": sum(outcomes(before[k])["exact"] for k in both)}
+    return out
+
+
+def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=None,
+          rules=None, precisions=None, earlier=None):
     """Every number of the trial's report. ours maps a name to its predictions on the whole set.
 
     A hosted model that stopped part way is scored on the decisions it answered. Its block then
     lists the decisions it did not answer and scores our models on the decisions it did, so that
     every comparison uses the same decisions; its paired differences use them too."""
+    if models is None:  # the models the calls name, in MODELS order
+        models = [m for m in MODELS if any(r["model"] == m for r in records)]
     out = {"decisions": len(sample), "bootstrap samples": samples, "seed": seed,
            "drawn by phase": dict(Counter(row["phase"] for row in sample)),
            "hosted models": {}, "our models": {}, "heuristic rules": {}, "paired differences": {}}
@@ -829,6 +996,8 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
                  "scores": score_entries(entries, samples, seed), "cost and time": cost_and_time(mine)}
         if estimate is not None:
             block["energy (EcoLogits estimate)"] = energy_of(mine, estimate)
+        if precisions is not None and model in precisions:
+            block["by provider precision"] = by_precision(entries, precisions[model], samples, seed)
         out["hosted models"][model] = block
     refs = {}
     lora = []
@@ -866,6 +1035,8 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
         }
     if estimate is None:
         out["energy"] = "EcoLogits is not installed in this Python; no energy estimate"
+    if earlier is not None:
+        out["agreement with an earlier run"] = agreement(records, earlier, models)
     return out
 
 
@@ -929,13 +1100,20 @@ def main(argv=None):
     run_p.add_argument("--progress", help="a file the run overwrites with one line per model after every call")
     run_p.add_argument("--phase", choices=("check", "full"), default="full")
     run_p.add_argument("--key-file", help=f"a file holding {KEY_VARIABLE}=..., read when the variable is unset")
-    run_p.add_argument("--cap", type=float, default=COST_CAP_USD, help="the spending cap in USD for all calls")
+    run_p.add_argument("--cap", type=float, default=COST_CAP_USD,
+                       help=f"the spending cap in USD for all calls in the folder, at most {MAX_CAP_USD}")
+    run_p.add_argument("--workers", type=int, default=1, help=f"requests at once, 1 to {MAX_WORKERS}")
+    run_p.add_argument("--model", action="append", default=[], choices=MODELS,
+                       help="send to this model only; repeat for several (default: all, in RUN_ORDER)")
     run_p.add_argument("--retry-model", action="append", default=[], choices=MODELS,
                        help="send again to a model that an earlier run left refused with status 400")
     score_p = sub.choices["score"]
     score_p.add_argument("--ours", action="append", default=[], metavar="NAME=PREDICTIONS",
                          help="our model's predictions.jsonl; names starting lora_4bit_seed are averaged")
     score_p.add_argument("--samples", type=int, default=BOOTSTRAP_SAMPLES)
+    score_p.add_argument("--endpoints", nargs="*", default=[],
+                         help="OpenRouter's endpoint lists for the models, to group the calls by precision")
+    score_p.add_argument("--earlier-calls", help="an earlier run's calls.jsonl, to count how often the moves agree")
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -956,14 +1134,15 @@ def main(argv=None):
     sample = sample_rows(rows, info)
 
     if args.command == "run":
-        if args.cap > COST_CAP_USD:
-            raise SystemExit(f"the cap may not exceed {COST_CAP_USD} USD")
+        if args.cap > MAX_CAP_USD:
+            raise SystemExit(f"the cap may not exceed {MAX_CAP_USD} USD")
         key = read_key(key_file=args.key_file)
         if not key:
             print(f"no OpenRouter key: set {KEY_VARIABLE} or pass --key-file; no request was sent", file=sys.stderr)
             return 2
-        summary = Trial(sample, out, key, progress=args.progress, cap=args.cap,
-                        retry_models=tuple(args.retry_model)).run(args.phase)
+        models = [m for m in RUN_ORDER if m in args.model] if args.model else list(RUN_ORDER)
+        summary = Trial(sample, out, key, progress=args.progress, cap=args.cap, models=models,
+                        retry_models=tuple(args.retry_model), workers=args.workers).run(args.phase)
         print(json.dumps(summary, indent=1))
         return 0 if not summary["stopped everything"] else 1
 
@@ -975,10 +1154,16 @@ def main(argv=None):
             raise SystemExit(f"--ours takes NAME=PREDICTIONS, not {item!r}")
         ours[name] = read_jsonl(path)
     estimate = energy_estimator()
-    result = score(sample, records, ours, samples=args.samples, estimate=estimate, rules=rule_entries(rows, sample))
+    precisions = provider_precisions([json.loads(Path(f).read_text(encoding="utf-8")) for f in args.endpoints]) \
+        if args.endpoints else None
+    earlier = read_jsonl(args.earlier_calls) if args.earlier_calls else None
+    result = score(sample, records, ours, samples=args.samples, estimate=estimate, rules=rule_entries(rows, sample),
+                   precisions=precisions, earlier=earlier)
     result["inputs"] = {"rows_sha256": digest, "calls_sha256": sha256_file(out / CALLS_NAME) if records else None,
                         "predictions_sha256": {item.partition("=")[0]: sha256_file(item.partition("=")[2])
-                                               for item in args.ours}}
+                                               for item in args.ours},
+                        "endpoint lists_sha256": {Path(f).name: sha256_file(f) for f in args.endpoints},
+                        "earlier calls_sha256": sha256_file(args.earlier_calls) if args.earlier_calls else None}
     write_json(out / SCORES_NAME, result)
     write_manifest(out)
     print(table(result))
