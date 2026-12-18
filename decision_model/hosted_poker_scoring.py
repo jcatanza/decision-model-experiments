@@ -25,14 +25,16 @@ each model and checks them; --phase full (the default) also sends the rest. A mo
 through its 5-call check, then the models run in RUN_ORDER, cheapest first, so that the spending
 cap would stop the dearest model and not the others. Every call, failed or not, goes into
 calls.jsonl as it ends, so a second run resumes where the first stopped and never sends again a
-decision that got a reply; a failed request is retried, up to ERRORS_IN_A_ROW in a row. The run stops:
+decision that got a reply; a failed request is retried, up to ERRORS_IN_A_ROW in a row. A model
+that an earlier run left with ERRORS_IN_A_ROW refusals with status 400 stays stopped, unless
+--retry-model names it. The run stops:
 
 - a model, at its first reply that bills any reasoning tokens or returns any reasoning text;
 - a model, when its first 5 replies fail the check (an error, reasoning, no cost figure, more than
   10 output tokens, or 3 or more invalid replies);
 - a model, after ERRORS_IN_A_ROW failed requests in a row;
 - everything, when a request is refused for the key or for credit (status 401 or 402), when a
-  call's cost cannot be read from OpenRouter, after MAX_ERRORS failed requests in all, or before a
+  call's cost cannot be read from OpenRouter, after MAX_ERRORS failed requests in one run, or before a
   call that could carry the running cost past COST_CAP_USD.
 
 The cost of each call is OpenRouter's own figure, the usage's cost in the reply, or the generation
@@ -42,7 +44,8 @@ cap. The key comes from the environment variable OPENROUTER_API_KEY or from --ke
 only in the request's header and never written or printed.
 
 score scores each hosted model, and our own models from their saved predictions, on the same
-decisions: exact match (the move and its amount), action accuracy (the kind of move) and invalid
+decisions, beside two heuristic rules (batch 5's most-common-move rule and the first listed move):
+exact match (the move and its amount), action accuracy (the kind of move) and invalid
 replies, over all decisions and for pre-flop and post-flop apart, each with a 95% range from 10,000
 bootstrap samples (redraws of the decisions with replacement). It adds paired differences against
 our untrained model and the mean of our LoRA seeds, each hosted model's cost, tokens and seconds,
@@ -389,7 +392,8 @@ class Trial:
     """Sends the drawn decisions, one request at a time, under the stop rules; resumable."""
 
     def __init__(self, sample, out, key, *, post=http_post, get=http_get, progress=None, models=RUN_ORDER,
-                 cap=COST_CAP_USD, check_calls=CHECK_CALLS, sleep=time.sleep, clock=time.perf_counter):
+                 cap=COST_CAP_USD, check_calls=CHECK_CALLS, sleep=time.sleep, clock=time.perf_counter,
+                 retry_models=()):
         self.sample, self.out, self.key = sample, Path(out), key
         self.post, self.get, self.sleep, self.clock = post, get, sleep, clock
         self.progress = Path(progress) if progress else None
@@ -399,9 +403,15 @@ class Trial:
         self.stopped = {}  # model -> why it stopped
         self.stopped_all = None
         self.errors_in_a_row = Counter()
+        self.errors_this_run = 0  # failed requests in earlier runs stay in the record but do not count here
         for model in self.models:
-            if any(reasoning_seen(r) for r in self.records if r["model"] == model):
+            mine = self.model_records(model)
+            last = mine[-ERRORS_IN_A_ROW:]
+            if any(reasoning_seen(r) for r in mine):
                 self.stopped[model] = "reasoning billed or returned (an earlier run)"
+            elif model not in retry_models and len(last) == ERRORS_IN_A_ROW and all(r["status"] == 400 for r in last):
+                # the request itself was refused, so the same request would be refused again
+                self.stopped[model] = f"{ERRORS_IN_A_ROW} requests refused with status 400 (an earlier run): {last[-1]['error']}"
 
     # the running figures
     def spent(self):
@@ -484,11 +494,12 @@ class Trial:
                 self.write_progress()
                 return True
             self.errors_in_a_row[model] += 1
-            errors = sum(not succeeded(r) for r in self.records)
+            self.errors_this_run += 1
+            errors = self.errors_this_run
             if status in STOP_ALL_STATUSES:
                 self.stopped_all = f"status {status} from OpenRouter: {record['error']['message']}"
             elif errors >= MAX_ERRORS:
-                self.stopped_all = f"{errors} failed requests in all"
+                self.stopped_all = f"{errors} failed requests in this run"
             elif self.errors_in_a_row[model] >= ERRORS_IN_A_ROW:
                 self.stopped[model] = f"{ERRORS_IN_A_ROW} failed requests in a row; the last: {record['error']}"
             self.write_progress()
@@ -665,6 +676,20 @@ def our_entries(predictions, sample):
     return out
 
 
+def rule_entries(rows, sample):
+    """Two heuristic rules on the drawn decisions, as entries: batch 5's most-common-move rule (the
+    listed move whose kind the solver chose most often in the training draw) and the first listed
+    move, letter A."""
+    counts = pb.kind_counts(pb.examples(pb.chosen_rows(rows, "train")))
+    out = {"most-common-move rule": [], "first listed move": []}
+    for row in sample:
+        moves = [pb.move_text(move) for move in row["moves"]]
+        base = {"key": row["key"], "phase": row["phase"], "moves": moves, "gold_index": row["gold_index"]}
+        out["most-common-move rule"].append(dict(base, chosen_index=pb.rule_choice(moves, counts)))
+        out["first listed move"].append(dict(base, chosen_index=0))
+    return out
+
+
 def as_reference(entries):
     return [{"key": e["key"], "phase": e["phase"], **outcomes(e)} for e in entries]
 
@@ -783,7 +808,8 @@ def energy_of(records, estimate):
             "Wh per 1,000 decisions": [1e6 * statistics.fmean(lows), 1e6 * statistics.fmean(highs)]}
 
 
-def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=MODELS):
+def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=MODELS,
+          rules=None):
     """Every number of the trial's report. ours maps a name to its predictions on the whole set.
 
     A hosted model that stopped part way is scored on the decisions it answered. Its block then
@@ -791,7 +817,7 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
     every comparison uses the same decisions; its paired differences use them too."""
     out = {"decisions": len(sample), "bootstrap samples": samples, "seed": seed,
            "drawn by phase": dict(Counter(row["phase"] for row in sample)),
-           "hosted models": {}, "our models": {}, "paired differences": {}}
+           "hosted models": {}, "our models": {}, "heuristic rules": {}, "paired differences": {}}
     hosted = {}
     for model in models:
         mine = [r for r in records if r["model"] == model]
@@ -813,6 +839,9 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
         refs[name] = as_reference(entries)
         if name.startswith("lora_4bit_seed"):
             lora.append(entries)
+    for name, entries in (rules or {}).items():
+        out["heuristic rules"][name] = {"scores": score_entries(entries, samples, seed)}
+        refs[name] = as_reference(entries)
     if lora:
         means = mean_entries(lora)
         out["our models"]["lora_4bit_mean"] = {"seeds": len(lora), "scores": score_means(means, samples, seed)}
@@ -826,9 +855,14 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
             if lora:
                 block["lora_4bit_mean"] = score_means([m for m in refs["lora_4bit_mean"] if m["key"] in
                                                        {row["key"] for row in same}], samples, seed)
+            same_keys = {row["key"] for row in same}
+            out["hosted models"][model]["heuristic rules on the same decisions"] = {
+                name: score_entries([e for e in rule if e["key"] in same_keys], samples, seed)
+                for name, rule in (rules or {}).items()
+            }
         out["paired differences"][model] = {
             f"{model} minus {name}": paired_difference(entries, refs[name], samples, seed)
-            for name in ("untrained", "lora_4bit_mean") if name in refs
+            for name in ("untrained", "lora_4bit_mean", "most-common-move rule") if name in refs
         }
     if estimate is None:
         out["energy"] = "EcoLogits is not installed in this Python; no energy estimate"
@@ -859,10 +893,12 @@ def table(scores):
         lines.append(row(name, block["scores"]))
     for name, block in scores["our models"].items():
         lines.append(row(name, block["scores"]))
+    for name, block in scores.get("heuristic rules", {}).items():
+        lines.append(row(name, block["scores"]))
     for name, block in scores["hosted models"].items():
         if block["decisions answered"] < block["decisions drawn"]:
             lines.append(f"{name} answered {block['decisions answered']} of {block['decisions drawn']} drawn "
-                         "decisions; scores.json scores our models on the same ones")
+                         "decisions; scores.json scores our models and the heuristic rules on the same ones")
     return "\n".join(lines)
 
 
@@ -894,6 +930,8 @@ def main(argv=None):
     run_p.add_argument("--phase", choices=("check", "full"), default="full")
     run_p.add_argument("--key-file", help=f"a file holding {KEY_VARIABLE}=..., read when the variable is unset")
     run_p.add_argument("--cap", type=float, default=COST_CAP_USD, help="the spending cap in USD for all calls")
+    run_p.add_argument("--retry-model", action="append", default=[], choices=MODELS,
+                       help="send again to a model that an earlier run left refused with status 400")
     score_p = sub.choices["score"]
     score_p.add_argument("--ours", action="append", default=[], metavar="NAME=PREDICTIONS",
                          help="our model's predictions.jsonl; names starting lora_4bit_seed are averaged")
@@ -924,7 +962,8 @@ def main(argv=None):
         if not key:
             print(f"no OpenRouter key: set {KEY_VARIABLE} or pass --key-file; no request was sent", file=sys.stderr)
             return 2
-        summary = Trial(sample, out, key, progress=args.progress, cap=args.cap).run(args.phase)
+        summary = Trial(sample, out, key, progress=args.progress, cap=args.cap,
+                        retry_models=tuple(args.retry_model)).run(args.phase)
         print(json.dumps(summary, indent=1))
         return 0 if not summary["stopped everything"] else 1
 
@@ -936,7 +975,7 @@ def main(argv=None):
             raise SystemExit(f"--ours takes NAME=PREDICTIONS, not {item!r}")
         ours[name] = read_jsonl(path)
     estimate = energy_estimator()
-    result = score(sample, records, ours, samples=args.samples, estimate=estimate)
+    result = score(sample, records, ours, samples=args.samples, estimate=estimate, rules=rule_entries(rows, sample))
     result["inputs"] = {"rows_sha256": digest, "calls_sha256": sha256_file(out / CALLS_NAME) if records else None,
                         "predictions_sha256": {item.partition("=")[0]: sha256_file(item.partition("=")[2])
                                                for item in args.ours}}

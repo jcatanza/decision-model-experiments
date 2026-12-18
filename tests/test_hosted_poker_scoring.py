@@ -261,6 +261,36 @@ class TestTrial(unittest.TestCase):
         self.assertEqual(len(fake.bodies), 1)
         self.assertIn("401", summary["stopped everything"])
 
+    def test_failed_requests_of_an_earlier_run_do_not_count_against_this_one(self):
+        refused = lambda model, n, body: (401, {"error": {"code": 401, "message": "User not found."}})  # noqa: E731
+        for _ in range(hp.MAX_ERRORS - 1):
+            run_trial(self.folder, self.sample, FakeOpenRouter(refused))
+        self.assertEqual(len(self.records()), hp.MAX_ERRORS - 1)
+
+        def answer(model, n, body):  # one failure per model in this run: 3 here, 12 across the runs
+            return (500, {"error": {"code": 500, "message": "busy"}}) if n == 0 else reply()
+
+        _, summary = run_trial(self.folder, self.sample, FakeOpenRouter(answer))
+        self.assertIsNone(summary["stopped everything"])
+        for model in hp.MODELS:
+            self.assertEqual(summary["models"][model]["decisions answered"], 11)
+
+    def test_a_model_refused_with_status_400_stays_stopped_on_resume(self):
+        def answer(model, n, body):
+            if model == "anthropic/claude-opus-5.5":
+                return 400, {"error": {"code": 400, "message": "Reasoning is mandatory for this endpoint."}}
+            return reply()
+
+        run_trial(self.folder, self.sample, FakeOpenRouter(answer), phase="check")
+        fake = FakeOpenRouter(answer)
+        _, summary = run_trial(self.folder, self.sample, fake)
+        self.assertNotIn("anthropic/claude-opus-5.5", [b["model"] for b in fake.bodies])
+        self.assertIn("status 400", summary["models"]["anthropic/claude-opus-5.5"]["stopped"])
+        self.assertEqual(summary["models"]["qwen/qwen3.5-397b-a17b"]["decisions answered"], 11)
+        retry = hp.Trial(self.sample, self.folder, FAKE_KEY, post=FakeOpenRouter().post, get=None,
+                         sleep=lambda s: None, retry_models=("anthropic/claude-opus-5.5",))
+        self.assertEqual(retry.run()["models"]["anthropic/claude-opus-5.5"]["decisions answered"], 11)
+
     def test_a_retried_error_then_a_reply_counts_once(self):
         def answer(model, n, body):
             return (500, {"error": {"message": "oops"}}) if n == 0 else reply()
@@ -391,6 +421,17 @@ class TestScores(unittest.TestCase):
         self.assertIn("EcoLogits", result["energy"])
         self.assertIn("lora_4bit_mean", hp.table(result))
 
+    def test_heuristic_rules_on_the_drawn_decisions(self):
+        rows = made_up_rows()
+        sample = hp.draw(rows, 11)
+        rules = hp.rule_entries(rows, sample)
+        # the training rows' solver always bets the smaller amount, so the rule picks Bet 10 after the flop
+        self.assertEqual([e["chosen_index"] for e in rules["most-common-move rule"] if e["phase"] == "postflop"], [1] * 10)
+        self.assertTrue(all(e["chosen_index"] == 0 for e in rules["first listed move"]))
+        result = hp.score(sample, [], {}, samples=200, rules=rules)
+        self.assertEqual(result["heuristic rules"]["first listed move"]["scores"]["all"]["exact match"], 0)
+        self.assertIn("most-common-move rule", hp.table(result))
+
     def test_our_entries_stop_on_a_mismatch(self):
         rows = made_up_rows()
         sample = hp.draw(rows, 11)
@@ -417,7 +458,8 @@ class TestScores(unittest.TestCase):
             records = hp.read_jsonl(Path(tmp) / hp.CALLS_NAME)
         preds = [{"key": r["key"], "phase": r["phase"], "moves": [pb.move_text(m) for m in r["moves"]],
                   "gold_index": r["gold_index"], "chosen_index": r["gold_index"]} for r in rows]
-        result = hp.score(sample, records, {"untrained": preds, "lora_4bit_seed1": preds}, samples=200)
+        result = hp.score(sample, records, {"untrained": preds, "lora_4bit_seed1": preds}, samples=200,
+                          rules=hp.rule_entries(rows, sample))
         qwen = result["hosted models"]["qwen/qwen3.5-397b-a17b"]
         # the reply with reasoning still answered its decision; the model stopped after it
         self.assertEqual((qwen["decisions drawn"], qwen["decisions answered"]), (11, 7))
@@ -425,6 +467,7 @@ class TestScores(unittest.TestCase):
         same = qwen["our models on the same decisions"]
         self.assertEqual(same["untrained"]["all"]["decisions"], 7)
         self.assertEqual(same["lora_4bit_mean"]["all"]["decisions"], 7)
+        self.assertEqual(qwen["heuristic rules on the same decisions"]["first listed move"]["all"]["decisions"], 7)
         self.assertNotIn("our models on the same decisions", result["hosted models"]["google/gemma-4-26b-a4b-it"])
         diff = result["paired differences"]["qwen/qwen3.5-397b-a17b"]["qwen/qwen3.5-397b-a17b minus untrained"]
         self.assertEqual(diff["all"]["decisions"], 7)
