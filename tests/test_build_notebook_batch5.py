@@ -34,6 +34,7 @@ from decision_model import batch_runs as br  # noqa: E402
 from decision_model import build_notebook as bn  # noqa: E402
 from decision_model import build_notebook_batch4 as b4  # noqa: E402
 from decision_model import build_notebook_batch5 as b5  # noqa: E402
+from decision_model import heartbeat as hb  # noqa: E402
 from decision_model import layer_record as lr  # noqa: E402
 from decision_model import own_build as ob  # noqa: E402
 from decision_model import poker_build as pb  # noqa: E402
@@ -103,6 +104,40 @@ class BuiltNotebookTests(unittest.TestCase):
         for name in b5.MODULES:
             self.assertIn(f"%%writefile {name}\n" + (ROOT / "decision_model" / name).read_text(), cells)
 
+    def test_every_notebook_writes_the_progress_note(self):
+        # Request 348: heartbeat.json from the moment Drive mounts, at every phase, and last before
+        # finished.json, in the trial, every part and a notebook that runs some of a part's runs.
+        notebooks = dict(self.notebooks, only=b5.build("full", ZA, 1, spent_before=13.45, only=["lora_4bit_seed3409"]))
+        for name, nb in notebooks.items():
+            with self.subTest(notebook=name):
+                cells = sources(nb)
+                self.assertIn("%%writefile heartbeat.py\n" + (ROOT / "decision_model" / "heartbeat.py").read_text(), cells)
+                guard = cell(nb, "GUARD = hb.StopOnFailure(")
+                self.assertLess(guard.index("HEARTBEAT = hb.Heartbeat("), guard.index("GUARD = hb.StopOnFailure("))
+                self.assertIn("    heartbeat=HEARTBEAT,\n)", guard)
+                self.assertIn("SAMPLER.start()\n    HEARTBEAT.start()", cell(nb, self.mount_marker))
+                self.assertIn('HEARTBEAT.phase("install")', cell(nb, "3 install the pinned packages"))
+                read = cell(nb, "4 read the rows and check the cap")
+                self.assertIn('HEARTBEAT.phase("read_rows")', read)
+                self.assertIn("HEARTBEAT.phase(phase)  # after the phase's cap check\n                yield", read)
+                prepare = cell(nb, "5 download the model")
+                for text in ('HEARTBEAT.phase("word_pieces")', 'HEARTBEAT.watch_training(record["log"], TRAIN_STEPS)',
+                             "HEARTBEAT.begin_run(run, method, seed)", 'HEARTBEAT.phase("save_records")',
+                             'HEARTBEAT.phase("metrics")'):
+                    self.assertIn(text, prepare)
+                finish = cell(nb, "8 gather the batch's metrics")
+                self.assertIn('with GUARD.step("8 gather the batch\'s metrics and write them"):\n        '
+                              'HEARTBEAT.phase("batch_metrics")\n', finish)
+                self.assertLess(finish.index('HEARTBEAT.stop("finished")'), finish.index("GUARD.finish_ok()"))
+                self.assertIn("`heartbeat.json`, a progress note rewritten every 5 minutes", sources(nb, "markdown")[0])
+        for path in sorted(b5.DEFAULT_OUT.glob("decision_model_batch5_*.ipynb")):
+            with self.subTest(committed=path.name):
+                saved = path.read_text(encoding="utf-8")
+                for text in ("%%writefile heartbeat.py", "HEARTBEAT.start()", 'HEARTBEAT.stop(\\"finished\\")'):
+                    self.assertIn(text, saved)
+
+    mount_marker = "2 mount Drive and check the rows file"
+
     def test_pinned_packages_and_model_with_no_unsloth_code_and_no_torchao(self):
         code = "\n".join(c for c in sources(self.notebooks["full1"]) if not c.startswith("%%writefile"))
         self.assertNotRegex(code, r"(?m)^\s*(from|import) unsloth(?!_rows)\b")
@@ -120,8 +155,8 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertIn("lr.describe_files(model_dir, pinned)", code)
 
     def test_guarded_steps_in_order(self):
-        steps = {name: [re.search(r"with GUARD\.step\((.+?)\):", c).group(1) for c in sources(nb) if "with GUARD.step(" in c]
-                 for name, nb in self.notebooks.items()}
+        steps = {name: [step for c in sources(nb) for step in re.findall(r"with GUARD\.step\((.+?)\):", c)]
+                 for name, nb in self.notebooks.items()}  # steps 7 and 8 share the last cell (request 349)
         common = ["'2 mount Drive and check the rows file'", "'3 install the pinned packages'",
                   "'4 read the rows and check the cap'", "'5 download the model, read the prompts and define the runs'"]
         tail = ['f"7 run {pb.run_name(method, seed)}"', '"8 gather the batch\'s metrics and write them"']
@@ -160,10 +195,33 @@ class BuiltNotebookTests(unittest.TestCase):
         for text in self.texts.values():
             self.assertNotIn("test split's rows", text)
 
-    def test_the_last_cell_releases_the_runtime_after_the_balance_note(self):
-        for nb in self.notebooks.values():
-            self.assertIn("runtime.unassign()", "".join(nb["cells"][-1]["source"]))
-            self.assertIn("compute-unit balance", "".join(nb["cells"][-2]["source"]))
+    def test_the_runs_the_metrics_and_the_release_share_the_last_cell(self):
+        # Request 349: Colab keeps Run all's queue in the browser, so a closed tab could leave the
+        # metrics and the release unrun. One cell holds them, with the release in its finally block.
+        notebooks = dict(self.notebooks, only=b5.build("full", ZA, 1, spent_before=13.45, only=["lora_4bit_seed3409"]))
+        for name, nb in notebooks.items():
+            with self.subTest(notebook=name):
+                last = "".join(nb["cells"][-1]["source"])
+                self.assertEqual(nb["cells"][-1]["cell_type"], "code")
+                body, release = last.split("\nfinally:\n")
+                self.assertEqual(release, "    GUARD.release_at_end(release_runtime)")
+                runs, metrics, flush = (body.index(text) for text in (
+                    '\n    RESULTS = []\n    for method, seed in RUNS:\n        with GUARD.step(f"7 run {pb.run_name(method, seed)}"):',
+                    '\n    with GUARD.step("8 gather the batch\'s metrics and write them"):',
+                    "\n    drive.flush_and_unmount()"))
+                self.assertLess(body.index("\ntry:\n"), runs)
+                self.assertLess(runs, metrics)
+                self.assertLess(metrics, flush)
+                compile(last, "the last cell", "exec")
+                # No other cell runs the methods, the metrics or the release; module cells only define them.
+                for other in (c for c in sources(nb)[:-1] if not c.startswith("%%writefile")):
+                    for text in ("GUARD.step(f\"7 run", "8 gather the batch's metrics", "release_at_end",
+                                 "runtime.unassign()\n"):
+                        self.assertNotIn(text, other.replace("    runtime.unassign()\n\n\n", ""))  # the guard's own
+                note = "".join(nb["cells"][-2]["source"])
+                self.assertEqual(nb["cells"][-2]["cell_type"], "markdown")
+                self.assertIn("compute-unit balance", note)
+                self.assertIn("even if this tab has closed", note)
 
     def test_the_parts_differ_only_in_the_settings_and_intro(self):
         one, two = sources(self.notebooks["full1"]), sources(self.notebooks["full2"])
@@ -341,7 +399,8 @@ class CommittedNotebookTests(unittest.TestCase):
 def notebook_modules():
     """The notebook imports its modules by their own names from its own folder, as on Colab. Each
     test gets fresh copies, and the names go again afterwards."""
-    names = ("batch_runs", "layer_record", "own_build", "poker_build", "run_metrics", "step_guard", "unsloth_rows")
+    names = ("batch_runs", "heartbeat", "layer_record", "own_build", "poker_build", "run_metrics", "step_guard",
+             "unsloth_rows")
     saved = {name: sys.modules.pop(name, None) for name in names}
     folder = str(ROOT / "decision_model")
     sys.path.insert(0, folder)
@@ -404,6 +463,8 @@ class MountAndInstallTests(unittest.TestCase):
                     errors["step 3"] = caught
             if "SAMPLER" in namespace:
                 namespace["SAMPLER"].stop()
+            if "HEARTBEAT" in namespace:
+                namespace["HEARTBEAT"].stop("finished")
         return folder, namespace, errors, released, commands, output.getvalue()
 
     def check_a_stop_at_step_2(self, folder, namespace, errors, released, commands, printed):
@@ -422,6 +483,10 @@ class MountAndInstallTests(unittest.TestCase):
         self.assertIn(sg.DRIVE_NOT_MOUNTED, str(errors["step 3"]))
         self.assertEqual(commands, [])
         self.assertNotIn("ENERGY", namespace)
+        # The progress note never started, so it wrote nothing anywhere; the failure ended it.
+        self.assertIsNone(namespace["HEARTBEAT"]._thread)
+        self.assertEqual(namespace["HEARTBEAT"].status, "stopped")
+        self.assertFalse((folder / "run_record" / "heartbeat.json").exists())
 
     def test_a_failed_drive_mount_stops_the_run_releases_the_runtime_and_installs_nothing(self):
         def refused(path):
@@ -442,6 +507,12 @@ class MountAndInstallTests(unittest.TestCase):
         self.assertFalse((folder / "drive" / "trial_run" / "finished.json").exists())
         self.assertEqual(released, [])
         self.assertTrue(any("install" in command for command in commands))
+        # The progress note started once Drive mounted; step 3 named its phase.
+        note = json.loads((folder / "drive" / "trial_run" / "heartbeat.json").read_text())
+        self.assertEqual((note["status"], note["mode"], note["part"], note["phase"], note["phase, the notebook's name"]),
+                         ("finished", "trial", None, "setup", "install"))
+        self.assertEqual(note["runs in this notebook"], 4)
+        self.assertEqual(note["failed writes"], 0)
 
 
 # ----------------------------------------------------------------------------- a fake run
@@ -474,15 +545,17 @@ def fake_add_lora(model, seed, method):
 @unittest.skipUnless(HAS_TORCH, "torch is not installed")
 class FakeRunTests(unittest.TestCase):
     def run_cells(self, mode, part=1, nvml=None, cap_check=None, spent_before=None, peak=None, oom_at=None,
-                  free=24e9, read_last=None, train_steps=None, only=None):
+                  free=24e9, read_last=None, train_steps=None, only=None, unmount=None):
         """peak(group rows) gives torch's reserved peak after a training call; oom_at(method, rows)
-        says whether a training group runs out of memory."""
+        says whether a training group runs out of memory; unmount replaces Drive's flush and unmount.
+        released gets True when the guard releases the runtime after a failure and "the last cell"
+        when the last cell's finally block does; self.at_release says what was on Drive then."""
         import torch
 
         nb = b5.build(mode, ZA, part, only=only)
         cells = [cell(nb, "4 read the rows and check the cap"), cell(nb, "5 download the model"),
                  cell(nb, "6 the float32 proof reading") if mode == "trial" else cell(nb, "PROOF = None"),
-                 cell(nb, "RESULTS = []"), cell(nb, "8 gather the batch's metrics")]
+                 cell(nb, "GUARD.release_at_end(release_runtime)")]  # the runs, the metrics and the release
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
@@ -561,8 +634,7 @@ class FakeRunTests(unittest.TestCase):
             "SAMPLER": FakeSampler(now), "ENERGY": {"counter": lr.EnergyCounter(nvml=nvml or FakeNvml(clock=time.time))},
             "br": br, "ob": ob, "rm": rm, "ur": ur, "lr": lr, "pb": pb, "sys": sys, "time": time, "Path": Path,
             "subprocess": subprocess,
-            "GUARD": sg.StopOnFailure(out_dir, release=lambda: released.append(True)),
-            "drive": types.SimpleNamespace(flush_and_unmount=lambda: None),
+            "drive": types.SimpleNamespace(flush_and_unmount=unmount or (lambda: None)),
             "start_tracker": lambda phase, name, run_dir, not_recorded: None,
             "stop_tracker": lambda tracker, phase, codecarbon, not_recorded: None,
         })
@@ -570,6 +642,32 @@ class FakeRunTests(unittest.TestCase):
             namespace["COMPUTE_UNITS_SPENT_BEFORE"] = spent_before
         if train_steps is not None:
             namespace["TRAIN_STEPS"] = train_steps
+        # Step 2, which the test skips, starts the progress note; the guard ends it on a failure.
+        heartbeat = hb.Heartbeat(
+            out_dir, mode=mode, part=namespace["PART"], runs=[pb.run_name(*run) for run in namespace["RUNS"]],
+            start=now - 300, cu_per_hour=namespace["CU_PER_HOUR"], spent_before=namespace["COMPUTE_UNITS_SPENT_BEFORE"],
+            cap=namespace["COMPUTE_UNIT_CAP"], memory=lambda: hb.card_memory_mib(namespace["SAMPLER"].samples),
+            log=lambda text: None,
+        )
+        namespace["HEARTBEAT"] = heartbeat
+        self.at_release = []
+
+        def releasing(label):
+            def release():
+                released.append(label)
+                note = out_dir / "heartbeat.json"
+                self.at_release.append({
+                    "finished.json": json.loads((out_dir / "finished.json").read_text())["status"]
+                    if (out_dir / "finished.json").exists() else None,
+                    "stopped.json": sorted(path.parent.name for path in out_dir.glob("*/stopped.json")),
+                    "note": json.loads(note.read_text())["status"] if note.exists() else None,
+                })
+            return release
+
+        namespace["GUARD"] = hb.StopOnFailure(out_dir, release=releasing(True), heartbeat=heartbeat)
+        namespace["release_runtime"] = releasing("the last cell")
+        heartbeat.start()
+        self.addCleanup(heartbeat.stop, "stopped")
         smi = fake_nvidia_smi("CUDA Version: 12.8\n")
         error = None
         cuda = torch.cuda
@@ -604,12 +702,18 @@ class FakeRunTests(unittest.TestCase):
             try:
                 for index, text in enumerate(cells):
                     exec(compile(text, f"cell {index}", "exec"), namespace)
-            except Exception as caught:
+            except BaseException as caught:  # a stop typed by the user too
                 error = caught
         return out_dir, namespace, released, downloads, loads, error
 
     def lines(self, path):
         return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+    def note(self, out_dir):
+        note = json.loads((Path(out_dir) / "heartbeat.json").read_text())
+        self.assertEqual(note["failed writes"], 0)
+        self.assertGreaterEqual(note["notes written"], 2)  # the first, then at least the last
+        return note
 
     def check_calls(self, calls):
         for c in calls:
@@ -625,7 +729,7 @@ class FakeRunTests(unittest.TestCase):
     def test_a_trial_runs_the_proof_head_only_and_each_lora_method_once(self):
         out_dir, namespace, released, downloads, loads, error = self.run_cells("trial")
         self.assertIsNone(error)
-        self.assertEqual(released, [])
+        self.assertEqual(released, ["the last cell"])
         self.assertEqual(downloads, [(TINY_4B["repo"], TINY_4B["revision"])])
         # No call to Hugging Face looks a token up (request 333).
         self.assertEqual(self.tokens, [("HfApi", False), ("model_info", False), ("snapshot_download", False)])
@@ -671,11 +775,15 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(set(batch["setup phases"]), {"download", "float32_proof"})
         self.assertEqual(batch["prompts"]["every row"]["rows"], len(namespace["ROWS"]))
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "ok")
+        note = self.note(out_dir)
+        self.assertEqual((note["status"], note["run"], note["phase"]), ("finished", "rslora_64_seed3407", "metrics"))
 
     def test_a_full_part_trains_170_steps_and_saves_the_adapters(self):
         out_dir, namespace, released, _, loads, error = self.run_cells("full", part=2)
         self.assertIsNone(error)
-        self.assertEqual(released, [])
+        # The last cell released the runtime after the note's last version and finished.json.
+        self.assertEqual(released, ["the last cell"])
+        self.assertEqual(self.at_release, [{"finished.json": "ok", "stopped.json": [], "note": "finished"}])
         self.assertEqual([kind for kind, _ in loads], ["16-bit"] * 3)
         for seed in pb.SEEDS:
             run = out_dir / f"lora_16bit_seed{seed}"
@@ -688,11 +796,19 @@ class FakeRunTests(unittest.TestCase):
         batch = json.loads((out_dir / "batch_metrics.json").read_text())
         self.assertIsNone(batch["full run forecast"])
         self.assertIsNone(batch["float32 proof reading"])
+        note = self.note(out_dir)
+        expected = {"status": "finished", "mode": "full", "part": 2, "run": "lora_16bit_seed3409", "method": "lora_16bit",
+                    "seed": 3409, "run number": 3, "runs in this notebook": 3, "phase": "metrics",
+                    "phase, the notebook's name": "batch_metrics", "training steps done": None, "next note due, utc": None,
+                    "card memory in use, MiB": 6000.0, "cap, compute units": 45.0}
+        self.assertEqual({key: note[key] for key in expected}, expected)
+        self.assertIsInstance(note["last training loss"], float)
+        self.assertNotIn("error", note)
 
     def test_only_seed_3409_runs_just_that_seed_and_finishes(self):
         out_dir, _, released, _, loads, error = self.run_cells("full", part=1, train_steps=3, only=["lora_4bit_seed3409"])
         self.assertIsNone(error)
-        self.assertEqual(released, [])
+        self.assertEqual(released, ["the last cell"])
         self.assertEqual([kind for kind, _ in loads], ["4-bit"])
         self.assertEqual(sorted(p.name for p in out_dir.iterdir() if p.is_dir()), ["lora_4bit_seed3409"])
         run = out_dir / "lora_4bit_seed3409"
@@ -828,6 +944,10 @@ class FakeRunTests(unittest.TestCase):
         record = json.loads((out_dir / "finished.json").read_text())
         self.assertEqual((record["status"], record["step"]), ("failed", "4 read the rows and check the cap"))
         self.assertEqual(released, [True])
+        note = self.note(out_dir)
+        self.assertEqual((note["status"], note["stopped at step"], note["phase, the notebook's name"]),
+                         ("stopped", "4 read the rows and check the cap", "read_rows"))
+        self.assertIn("cap of 45", note["error"])
 
     def test_the_full_run_passes_40_units_under_the_raised_cap_of_45(self):
         # With 40.5 spent before, the first check finds 40.5 + 0.23 = 40.73 units: the old cap of 40
@@ -864,6 +984,9 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(record["status"], "failed")
         self.assertTrue(record["step"].startswith("7 run "))
         self.assertEqual(released, [True])
+        note = self.note(out_dir)
+        self.assertEqual((note["status"], note["stopped at step"]), ("stopped", record["step"]))
+        self.assertIn("cap of 45", note["error"])
 
     def stop_at(self, phase_name):
         """A cap check that stops the run as the named phase starts."""
@@ -949,6 +1072,42 @@ class FakeRunTests(unittest.TestCase):
         self.assertFalse((run / "finished.json").exists())
         self.assertEqual(released, [True])
 
+    def test_a_failure_in_a_run_releases_the_runtime_once_after_finished_json_and_stopped_json(self):
+        # Request 349: the release comes after the note's last version, finished.json and the
+        # stopped run's stopped.json, and only once: the guard releases, and the last cell's
+        # finally block sees it has.
+        out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, cap_check=self.stop_at("scoring"))
+        self.assertIn("cap of 45", str(error))
+        self.assertEqual(released, [True])
+        self.assertEqual(self.at_release, [{"finished.json": "failed", "stopped.json": ["lora_16bit_seed3407"],
+                                            "note": "stopped"}])
+        self.assertFalse((out_dir / "lora_16bit_seed3408").exists())  # no later run started
+
+    def test_an_error_after_the_metrics_still_releases_the_runtime(self):
+        def unmount():
+            raise OSError("made-up: Drive would not flush")
+
+        out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, unmount=unmount)
+        self.assertIn("Drive would not flush", str(error))
+        self.assertEqual(released, ["the last cell"])
+        self.assertEqual(self.at_release, [{"finished.json": "ok", "stopped.json": [], "note": "finished"}])
+
+    def test_a_stop_typed_by_the_user_leaves_the_runtime_on(self):
+        def typed_stop_in_scoring(*args, **kwargs):  # the user presses Stop as the first run scores
+            frame = sys._getframe(1)
+            while frame is not None:
+                if frame.f_code.co_name == "phase" and frame.f_locals.get("name") == "scoring":
+                    raise KeyboardInterrupt
+                frame = frame.f_back
+            return 1.0
+
+        out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, cap_check=typed_stop_in_scoring)
+        self.assertIsInstance(error, KeyboardInterrupt)
+        self.assertEqual(released, [])
+        self.assertTrue((out_dir / "lora_16bit_seed3407" / "model" / "adapter_model.safetensors").exists())
+        self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "failed")
+        self.assertEqual(json.loads((out_dir / "heartbeat.json").read_text())["status"], "stopped")
+
     def test_a_stop_mid_training_keeps_the_calls_it_made(self):
         out_dir, _, _, _, _, error = self.run_cells("full", part=3, train_steps=3, cap_check=self.stop_at("scoring"))
         self.assertIn("cap of 45", str(error))
@@ -975,8 +1134,9 @@ class CommandLineTests(unittest.TestCase):
                                 capture_output=True, text=True)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertEqual(sorted(p.name for p in Path(name).iterdir()),
-                             [b5.notebook_name("full"), b5.notebook_name("trial")])
-            full = (Path(name) / b5.notebook_name("full")).read_text()
+                             ["decision_model_batch5_full_part2.ipynb", b5.notebook_name("trial")])
+            self.assertEqual(b5.notebook_name("full", 2), "decision_model_batch5_full_part2.ipynb")
+            full = (Path(name) / b5.notebook_name("full", 2)).read_text()
             for text in ("PART = 2", "GROUP_SIZE = 4", "COMPUTE_UNITS_SPENT_BEFORE = 3.5"):
                 self.assertIn(text, full)
         for bad in (["--rows-sha256", "1234"], ["--part", "4"], ["--group-size", "16"], ["--units-spent-before", "45"],
