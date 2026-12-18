@@ -4,9 +4,10 @@ Batch 5 trains Qwen3.5-4B on PokerBench. This script asks large models on OpenRo
 questions, with no training, so that their scores can sit beside ours. Each hosted model reads the
 message our models read (PokerBench's prompt, the legal moves as letters A to D and the line asking
 for the letter of the best move) with one more line asking for the letter of one move only. It
-writes a reply; the reply's letter is its move. Two rules read the letter: the start rule, then, when
-it finds none, the last-line rule, which takes a legal letter alone on the reply's last line. A reply
-that names no legal move is an invalid reply, and it counts as wrong.
+writes a reply; the reply's letter is its move. Three steps read the letter, and the first that finds a
+legal one settles it: a letter alone on the last line, a letter alone on the first line, then the
+start rule, which takes a letter that opens the reply. A reply that names no legal move is an invalid
+reply, and it counts as wrong.
 
 Three steps, from the repository root:
 
@@ -18,7 +19,8 @@ Three steps, from the repository root:
         --ours lora_4bit_seed3407=<predictions.jsonl> ...
 
 draw picks the decisions: DRAW_SIZE validation decisions, drawn with seed 3407 within pre-flop and
-post-flop, so the draw keeps the validation set's share of each. It writes sample.json.
+post-flop, so the draw keeps the validation set's share of each. It writes sample.json. --exclude
+names an earlier draw's sample.json, whose decisions the new draw leaves out.
 
 run sends the drawn decisions to each model, one request at a time, with temperature 0, at most
 10 output tokens and OpenRouter's reasoning setting off. Claude Opus 5.5 is the exception, because
@@ -64,7 +66,7 @@ decisions, beside two heuristic rules (batch 5's most-common-move rule and the f
 exact match (the move and its amount), action accuracy (the kind of move) and invalid
 replies, over all decisions and for pre-flop and post-flop apart, each with a 95% range from 10,000
 bootstrap samples (redraws of the decisions with replacement). It reads every letter again from the
-reply's saved text, never from the calls file's own reading, counts the replies each rule read and
+reply's saved text, never from the calls file's own reading, counts the replies each step read and
 scores each hosted model under the start rule alone too. For Opus it scores the replies with no
 reasoning tokens apart from the rest. It counts exact matches by the solver's kind of move, such as
 fold or bet. It adds paired differences against
@@ -73,7 +75,9 @@ each hosted model's cost, tokens and seconds, what all 3,300 validation decision
 same rates and, where EcoLogits is installed, its energy estimate for each call. It writes
 scores.json and sha256.json, the SHA-256 of every file in the folder. --other-calls names another
 run's calls.jsonl on the same decisions; the hosted models that answered nothing in this folder are then
-scored from it.
+scored from it. --join names another folder of this script, with decisions that this folder lacks. It
+scores both folders' decisions as one set into scores_joined.json, and sets this folder's exact match
+beside the other's.
 """
 
 import argparse
@@ -132,7 +136,7 @@ REQUEST_TIMEOUT = 120  # seconds
 CHECK_CALLS = 5
 CHECK_MAX_INVALID = 2  # the check fails at 3 or more invalid replies in 5
 COST_CAP_USD = 0.30  # the trial's cap
-MAX_CAP_USD = 1.00  # Joseph's cap for the run on all 3,300 decisions (18 December 2026, request 350)
+MAX_CAP_USD = 2.80  # Joseph's cap for Opus on 400 more decisions (18 December 2026, request 365)
 MAX_WORKERS = 4
 FIRST_CALL_BOUND_USD = 0.01  # what a model's first call may cost, before any is seen
 ERRORS_IN_A_ROW = 3
@@ -147,6 +151,7 @@ SAMPLE_NAME = "sample.json"
 CALLS_NAME = "calls.jsonl"
 RUN_SUMMARY_NAME = "run_summary.json"
 SCORES_NAME = "scores.json"
+JOINED_SCORES_NAME = "scores_joined.json"
 MANIFEST_NAME = "sha256.json"
 KEY_VARIABLE = "OPENROUTER_API_KEY"
 
@@ -189,15 +194,21 @@ def phase_counts(available, size):
     return counts
 
 
-def draw(rows, size=DRAW_SIZE, seed=DRAW_SEED):
-    """The drawn validation rows, in the rows file's order: a draw within each phase, seeded."""
+def draw(rows, size=DRAW_SIZE, seed=DRAW_SEED, exclude=()):
+    """The drawn validation rows, in the rows file's order: a draw within each phase, seeded. The draw
+    keeps the whole validation set's phase shares and leaves out the keys in exclude."""
     validation = pb.chosen_rows(rows, "validation")
-    by_phase = {phase: [row for row in validation if row["phase"] == phase] for phase in pb.PHASES}
-    counts = phase_counts({phase: len(group) for phase, group in by_phase.items()}, size)
+    exclude = set(exclude)
+    if not exclude <= {row["key"] for row in validation}:
+        raise ValueError("the excluded keys are not all validation decisions of these rows")
+    counts = phase_counts(Counter(row["phase"] for row in validation), size)
     rng = random.Random(seed)
     keys = set()
     for phase in pb.PHASES:
-        keys.update(row["key"] for row in rng.sample(by_phase[phase], counts[phase]))
+        left = [row["key"] for row in validation if row["phase"] == phase and row["key"] not in exclude]
+        if counts[phase] > len(left):
+            raise ValueError(f"{counts[phase]} {phase} decisions wanted, {len(left)} left")
+        keys.update(rng.sample(left, counts[phase]))
     return [row for row in validation if row["key"] in keys]
 
 
@@ -273,29 +284,34 @@ _LEAD = re.compile(
 )
 
 
-START_RULE, LAST_LINE_RULE = "start", "last line"
-
-
 def parse_reply(text, move_count):
     """The index of the move a reply names, or None for an invalid reply."""
     return read_reply(text, move_count)[0]
 
 
 def read_reply(text, move_count):
-    """The move's index and the rule that read it: the start rule, else the last-line rule."""
-    for rule, read in ((START_RULE, start_letter), (LAST_LINE_RULE, last_line_letter)):
+    """The move's index and the step that read it, the first of READING_STEPS to find a legal letter."""
+    for step, read in READING_STEPS.items():
         index = read(text, move_count)
         if index is not None:
-            return index, rule
+            return index, step
     return None, None
 
 
-def last_line_letter(text, move_count):
-    """The move whose capital letter stands alone on the reply's last line that is not empty, once
-    spaces, quotes, bold marks, brackets and end punctuation are stripped; None otherwise."""
-    lines = [line for line in text.splitlines() if line.strip()] if isinstance(text, str) else []
-    letter = lines[-1].strip(_EDGES + "\u201c\u201d\u2018\u2019()[].,:;!") if lines else ""
+def _letter_alone(text, line, move_count):
+    """The move whose capital letter stands alone on a line, once spaces, quotes, bold marks, brackets
+    and end punctuation are stripped; None otherwise. line counts the lines that are not empty."""
+    lines = [each for each in text.splitlines() if each.strip()] if isinstance(text, str) else []
+    letter = lines[line].strip(_EDGES + "\u201c\u201d\u2018\u2019()[].,:;!") if lines else ""
     return pb.LETTERS.index(letter) if len(letter) == 1 and letter in pb.LETTERS[:move_count] else None
+
+
+def last_line_letter(text, move_count):
+    return _letter_alone(text, -1, move_count)
+
+
+def first_line_letter(text, move_count):
+    return _letter_alone(text, 0, move_count)
 
 
 def start_letter(text, move_count):
@@ -317,6 +333,11 @@ def start_letter(text, move_count):
     if letter is None or letter not in pb.LETTERS[:move_count]:
         return None
     return pb.LETTERS.index(letter)
+
+
+LAST_LINE, FIRST_LINE, START_RULE = "last line", "first line", "start rule"
+# The order in which the steps read a reply, fixed before the 400 further decisions (request 365).
+READING_STEPS = {LAST_LINE: last_line_letter, FIRST_LINE: first_line_letter, START_RULE: start_letter}
 
 
 # ---------------------------------------------------------------------------- the requests
@@ -437,12 +458,12 @@ def call_record(model, row, status, payload, seconds, start_utc):
 
 
 def read_choice(record):
-    """The record with the move its saved reply names and the rule that read it."""
+    """The record with the move its saved reply names and the step that read it."""
     if record["error"] or record.get("no_letter_cause"):
-        index, rule = None, None
+        index, step = None, None
     else:
-        index, rule = read_reply(record["reply"], len(record["moves"]))
-    return dict(record, chosen_index=index, letter_read_by=rule)
+        index, step = read_reply(record["reply"], len(record["moves"]))
+    return dict(record, chosen_index=index, letter_read_by=step)
 
 
 def read_calls(path):
@@ -489,9 +510,9 @@ def invalid_causes(records):
     return {cause: causes[cause] for cause in (CUT_OFF, REFUSED, "no legal letter")}
 
 
-def rule_counts(records):
+def step_counts(records):
     counts = Counter(r.get("letter_read_by") for r in records)
-    return {rule: counts[rule] for rule in (START_RULE, LAST_LINE_RULE)}
+    return {step: counts[step] for step in READING_STEPS}
 
 
 def check_first_calls(records, check_calls=CHECK_CALLS, max_invalid=CHECK_MAX_INVALID):
@@ -768,7 +789,7 @@ class Trial:
                 "failed requests": len(mine) - len(good),
                 "invalid replies": self.tally[model]["invalid"],
                 "invalid replies by cause": invalid_causes(good),
-                "replies read by each rule": rule_counts(good),
+                "replies read by each step": step_counts(good),
                 "cost_usd": self.tally[model]["cost"],
                 "projected cost of the draw, USD": self.projected.get(model),
                 "reasoning tokens": sum(r["reasoning_tokens"] or 0 for r in mine),
@@ -1139,19 +1160,38 @@ def agreement(records, earlier, models):
 
 
 def reading_block(entries, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
-    """How one hosted model's replies were read: the replies each rule read, the scores under the start
-    rule alone, each decision where the start and the last line name different moves, and the scores
-    if the last line won those."""
-    start_only = [dict(e, chosen_index=None) if e.get("letter_read_by") == LAST_LINE_RULE else e for e in entries]
-    last = {e["key"]: last_line_letter(e["reply"], len(e["moves"])) for e in entries
-            if e.get("letter_read_by") == START_RULE}
-    differ = [{"key": e["key"], "start": e["chosen_index"], "last line": last[e["key"]], "gold": e["gold_index"],
-               "reply": e["reply"]} for e in entries if last.get(e["key"]) not in (None, e["chosen_index"])]
-    moved = {d["key"]: d["last line"] for d in differ}
-    last_wins = [dict(e, chosen_index=moved.get(e["key"], e["chosen_index"])) for e in entries]
-    return {"replies read by each rule": rule_counts(entries), "start and last line differ": differ,
-            "scores under the start rule alone": score_entries(start_only, samples, seed),
-            "scores if the last line wins": score_entries(last_wins, samples, seed)}
+    """How one hosted model's replies were read: the replies each step read, the scores under the start
+    rule alone, the replies that rule cannot read, and each reply it reads as another move."""
+    start_only = start_rule_entries(entries)
+    pairs = [(e, s["chosen_index"]) for e, s in zip(entries, start_only)]
+    unread = [e for e, start in pairs if start is None and e["chosen_index"] is not None]
+    return {"replies read by each step": step_counts(entries),
+            "replies the start rule cannot read": {"decisions": len(unread),
+                                                   "exact matches": sum(outcomes(e)["exact"] for e in unread)},
+            "replies the start rule reads as another move": [
+                {"key": e["key"], "start rule": start, "read as": e["chosen_index"], "gold": e["gold_index"],
+                 "reply": e["reply"]} for e, start in pairs if start not in (None, e["chosen_index"])],
+            "scores under the start rule alone": score_entries(start_only, samples, seed)}
+
+
+def start_rule_entries(entries):
+    """The entries as the start rule alone reads them."""
+    return [dict(e, chosen_index=None if e.get("no_letter_cause") else start_letter(e["reply"], len(e["moves"])))
+            for e in entries]
+
+
+def own_minus_joined(references, own_keys, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
+    """name -> mean exact match on this folder's decisions, on the joined folder's, and their difference,
+    with how many decisions each mean covers: a model that stopped part way covers fewer."""
+    out = {}
+    for name, entries in references.items():
+        own = [e["exact"] for e in entries if e["key"] in own_keys]
+        joined = [e["exact"] for e in entries if e["key"] not in own_keys]
+        if own and joined:
+            out[name] = {"decisions": {"this folder": len(own), "the joined folder": len(joined)},
+                         "this folder": statistics.fmean(own), "the joined folder": statistics.fmean(joined),
+                         **group_difference(own, joined, samples, seed)}
+    return out
 
 
 def by_reasoning(entries, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
@@ -1176,14 +1216,14 @@ def by_solver_kind(sample, references):
 
 
 def add_other_calls(records, others, sample):
-    """This run's calls, plus another run's calls for each model that answered nothing in this run. Stops
-    when a call's moves, gold answer or phase differ from its decision's row."""
+    """This run's calls, plus another run's calls on the same decisions for each model that answered
+    nothing in this run. Stops when a call's moves, gold answer or phase differ from its decision's row."""
     answered = {r["model"] for r in records if succeeded(r)}
-    taken = [r for r in others if r["model"] not in answered]
     rows = {row["key"]: row for row in sample}
+    taken = [r for r in others if r["model"] not in answered and r["key"] in rows]
     for r in taken:
-        row = rows.get(r["key"])
-        if row and (r["moves"] != [pb.move_text(move) for move in row["moves"]]
+        row = rows[r["key"]]
+        if (r["moves"] != [pb.move_text(move) for move in row["moves"]]
                     or r["gold_index"] != row["gold_index"] or r["phase"] != row["phase"]):
             raise ValueError(f"{r['key']}: the other calls' moves or gold answer differ from the rows file")
     replaced = {r["model"] for r in taken}
@@ -1191,12 +1231,13 @@ def add_other_calls(records, others, sample):
 
 
 def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=None,
-          rules=None, precisions=None, earlier=None):
+          rules=None, precisions=None, earlier=None, own_keys=None):
     """Every number of the trial's report. ours maps a name to its predictions on the whole set.
 
     A hosted model that stopped part way is scored on the decisions it answered. Its block then
     lists the decisions it did not answer and scores our models on the decisions it did, so that
-    every comparison uses the same decisions; its paired differences use them too."""
+    every comparison uses the same decisions; its paired differences use them too. own_keys names this
+    folder's decisions when the sample joins two folders."""
     if models is None:  # the models the calls name, in MODELS order
         models = [m for m in MODELS if any(r["model"] == m for r in records)]
     out = {"decisions": len(sample), "bootstrap samples": samples, "seed": seed,
@@ -1251,14 +1292,19 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
             }
         out["paired differences"][model] = {
             f"{model} minus {name}": paired_difference(entries, refs[name], samples, seed)
-            for name in ("untrained", "lora_4bit_mean", "most-common-move rule", "first listed move") if name in refs
+            for name in refs
         }
         for other, others in hosted.items():
             if other != model and others:
                 out["paired differences"][model][f"{model} minus {other}"] = paired_difference(
                     entries, as_reference(others), samples, seed)
-    out["exact matches by the solver's kind of move"] = by_solver_kind(
-        sample, {**{model: as_reference(entries) for model, entries in hosted.items()}, **refs})
+    everyone = {**{model: as_reference(entries) for model, entries in hosted.items()}, **refs}
+    out["exact matches by the solver's kind of move"] = by_solver_kind(sample, everyone)
+    if own_keys is not None:
+        start_only = {f"{model}, start rule alone": as_reference(start_rule_entries(entries))
+                      for model, entries in hosted.items() if model in REASONING_SETTINGS}
+        out["exact match, this folder minus the joined folder"] = own_minus_joined(
+            {**everyone, **start_only}, own_keys, samples, seed)
     if estimate is None:
         out["energy"] = "EcoLogits is not installed in this Python; no energy estimate"
     if earlier is not None:
@@ -1322,6 +1368,8 @@ def main(argv=None):
     draw_p = sub.choices["draw"]
     draw_p.add_argument("--size", type=int, default=DRAW_SIZE)
     draw_p.add_argument("--seed", type=int, default=DRAW_SEED)
+    draw_p.add_argument("--exclude", action="append", default=[], metavar="SAMPLE",
+                        help="an earlier draw's sample.json, whose decisions this draw leaves out")
     run_p = sub.choices["run"]
     run_p.add_argument("--progress", help="a file the run overwrites with one line per model after every call")
     run_p.add_argument("--phase", choices=("check", "full"), default="full")
@@ -1341,6 +1389,8 @@ def main(argv=None):
                          help="OpenRouter's endpoint lists for the models, to group the calls by precision")
     score_p.add_argument("--other-calls", help="another run's calls.jsonl on the same decisions, for the hosted "
                                                "models that answered nothing in this folder")
+    score_p.add_argument("--join", metavar="FOLDER", help="another folder of this script, with other decisions, "
+                                                          "to score together with this one")
     score_p.add_argument("--earlier-calls", help="an earlier run's calls.jsonl, to count how often the moves agree")
     args = ap.parse_args(argv)
 
@@ -1350,8 +1400,17 @@ def main(argv=None):
         out.mkdir(parents=True, exist_ok=True)
         if (out / SAMPLE_NAME).exists():
             raise SystemExit(f"{out / SAMPLE_NAME} exists; the draw is made once")
-        sample = draw(rows, args.size, args.seed)
+        earlier_keys = []
+        for path in args.exclude:
+            earlier_info = json.loads(Path(path).read_text(encoding="utf-8"))
+            if earlier_info["rows_sha256"] != digest:
+                raise SystemExit(f"{path} was drawn from another rows file")
+            earlier_keys += earlier_info["keys"]
+        sample = draw(rows, args.size, args.seed, earlier_keys)
         info = sample_record(rows, sample, digest, args.seed)
+        if args.exclude:
+            info["decisions left out"] = len(set(earlier_keys))
+            info["left-out samples_sha256"] = [sha256_file(path) for path in args.exclude]
         write_json(out / SAMPLE_NAME, info)
         print(json.dumps({k: v for k, v in info.items() if k != "keys"}, indent=1))
         return 0
@@ -1378,8 +1437,20 @@ def main(argv=None):
 
     records = read_calls(out / CALLS_NAME) if (out / CALLS_NAME).exists() else []
     calls_sha256 = sha256_file(out / CALLS_NAME) if records else None
-    if args.other_calls:
-        records = add_other_calls(records, read_calls(args.other_calls), sample)
+    others = read_calls(args.other_calls) if args.other_calls else []
+    records = add_other_calls(records, others, sample)
+    own_keys = None
+    if args.join:
+        joined = Path(args.join)
+        joined_info = json.loads((joined / SAMPLE_NAME).read_text(encoding="utf-8"))
+        if joined_info["rows_sha256"] != digest or set(joined_info["keys"]) & set(info["keys"]):
+            raise SystemExit(f"{joined} holds decisions of another rows file or of this folder")
+        own_keys = set(info["keys"])
+        joined_sample = sample_rows(rows, joined_info)
+        # each folder takes the other calls for itself, so a model that one folder holds is not left out of the other
+        records = add_other_calls(read_calls(joined / CALLS_NAME), others, joined_sample) + records
+        both = own_keys | set(joined_info["keys"])
+        sample = [row for row in rows if row["key"] in both]
     ours = {}
     for item in args.ours:
         name, sep, path = item.partition("=")
@@ -1391,14 +1462,15 @@ def main(argv=None):
         if args.endpoints else None
     earlier = read_calls(args.earlier_calls) if args.earlier_calls else None
     result = score(sample, records, ours, samples=args.samples, estimate=estimate, rules=rule_entries(rows, sample),
-                   precisions=precisions, earlier=earlier)
+                   precisions=precisions, earlier=earlier, own_keys=own_keys)
     result["inputs"] = {"rows_sha256": digest, "calls_sha256": calls_sha256,
+                        "joined calls_sha256": sha256_file(Path(args.join) / CALLS_NAME) if args.join else None,
                         "other calls_sha256": sha256_file(args.other_calls) if args.other_calls else None,
                         "predictions_sha256": {item.partition("=")[0]: sha256_file(item.partition("=")[2])
                                                for item in args.ours},
                         "endpoint lists_sha256": {Path(f).name: sha256_file(f) for f in args.endpoints},
                         "earlier calls_sha256": sha256_file(args.earlier_calls) if args.earlier_calls else None}
-    write_json(out / SCORES_NAME, result)
+    write_json(out / (JOINED_SCORES_NAME if args.join else SCORES_NAME), result)
     write_manifest(out)
     print(table(result))
     return 0
