@@ -1,0 +1,995 @@
+{
+ "decisions": 3300,
+ "bootstrap samples": 10000,
+ "seed": 3407,
+ "drawn by phase": {
+  "postflop": 3000,
+  "preflop": 300
+ },
+ "hosted models": {
+  "qwen/qwen3.5-397b-a17b": {
+   "decisions drawn": 3300,
+   "decisions answered": 3300,
+   "decisions not answered": [],
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.5675757575757576,
+     "exact match range": [
+      0.5509090909090909,
+      0.5845454545454546
+     ],
+     "action accuracy": 0.5745454545454546,
+     "action accuracy range": [
+      0.5578787878787879,
+      0.5912121212121212
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.7833333333333333,
+     "exact match range": [
+      0.7333333333333333,
+      0.83
+     ],
+     "action accuracy": 0.7833333333333333,
+     "action accuracy range": [
+      0.7333333333333333,
+      0.83
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.546,
+     "exact match range": [
+      0.5283333333333333,
+      0.5636666666666666
+     ],
+     "action accuracy": 0.5536666666666666,
+     "action accuracy range": [
+      0.536,
+      0.5713333333333334
+     ]
+    }
+   },
+   "cost and time": {
+    "decisions answered": 3300,
+    "failed requests": 0,
+    "cost_usd": 0.587817655,
+    "cost per decision, USD": 0.00017812656212121215,
+    "cost per 1,000 decisions, USD": 0.17812656212121214,
+    "input tokens": 1052590,
+    "input tokens per decision": 318.96666666666664,
+    "output tokens": 6589,
+    "output tokens per decision": 1.9966666666666666,
+    "reasoning tokens": 0,
+    "seconds per decision, mean": 0.47697305524185196,
+    "seconds per decision, median": 0.40496946099847264,
+    "seconds per decision, longest": 6.756678282999928,
+    "providers": {
+     "DeepInfra": 882,
+     "Parasail": 2398,
+     "Alibaba": 11,
+     "StreamLake": 9
+    },
+    "cost sources": {
+     "reply": 3300
+    },
+    "finish reasons": {
+     "stop": 3300
+    },
+    "all 3,300 decisions at these rates": {
+     "cost_usd": 0.587817655,
+     "minutes, one request at a time": 26.233518038301856,
+     "minutes, 4 requests at a time": 6.558379509575464
+    }
+   },
+   "energy (EcoLogits estimate)": {
+    "calls estimated": 3300,
+    "calls without an estimate": 0,
+    "kWh, all calls": [
+     0.009583005699948426,
+     0.01002259311737725
+    ],
+    "Wh per 1,000 decisions": [
+     2.903941121196493,
+     3.0371494295082577
+    ]
+   },
+   "by provider precision": {
+    "providers": {
+     "Alibaba": {
+      "calls": 11,
+      "precision": "not stated"
+     },
+     "DeepInfra": {
+      "calls": 882,
+      "precision": "8-bit"
+     },
+     "Parasail": {
+      "calls": 2398,
+      "precision": "8-bit"
+     },
+     "StreamLake": {
+      "calls": 9,
+      "precision": "not stated"
+     }
+    },
+    "groups": {
+     "8-bit": {
+      "decisions": 3280,
+      "invalid replies": 0,
+      "exact match": 0.5676829268292682,
+      "exact match range": [
+       0.5509146341463415,
+       0.5844512195121951
+      ],
+      "action accuracy": 0.5746951219512195,
+      "action accuracy range": [
+       0.5579268292682927,
+       0.5914634146341463
+      ]
+     },
+     "not stated": {
+      "decisions": 20,
+      "invalid replies": 0,
+      "exact match": 0.55,
+      "exact match range": [
+       0.35,
+       0.75
+      ],
+      "action accuracy": 0.55,
+      "action accuracy range": [
+       0.35,
+       0.75
+      ]
+     }
+    },
+    "exact match, 4-bit minus 8-bit or more": null
+   }
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "decisions drawn": 3300,
+   "decisions answered": 3300,
+   "decisions not answered": [],
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 7,
+     "exact match": 0.65,
+     "exact match range": [
+      0.6339393939393939,
+      0.666060606060606
+     ],
+     "action accuracy": 0.6533333333333333,
+     "action accuracy range": [
+      0.6372727272727273,
+      0.6693939393939394
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 7,
+     "exact match": 0.76,
+     "exact match range": [
+      0.71,
+      0.8066666666666666
+     ],
+     "action accuracy": 0.76,
+     "action accuracy range": [
+      0.71,
+      0.8066666666666666
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.639,
+     "exact match range": [
+      0.622,
+      0.656
+     ],
+     "action accuracy": 0.6426666666666667,
+     "action accuracy range": [
+      0.6256666666666667,
+      0.6596666666666666
+     ]
+    }
+   },
+   "cost and time": {
+    "decisions answered": 3300,
+    "failed requests": 0,
+    "cost_usd": 0.07226202354,
+    "cost per decision, USD": 2.189758289090909e-05,
+    "cost per 1,000 decisions, USD": 0.021897582890909092,
+    "input tokens": 1054104,
+    "input tokens per decision": 319.42545454545456,
+    "output tokens": 6614,
+    "output tokens per decision": 2.0042424242424244,
+    "reasoning tokens": 0,
+    "seconds per decision, mean": 0.5128365141439413,
+    "seconds per decision, median": 0.4324930900002073,
+    "seconds per decision, longest": 16.424426245001086,
+    "providers": {
+     "Makora": 454,
+     "Darkbloom": 1041,
+     "DeepInfra": 210,
+     "NextBit": 940,
+     "Io Net": 246,
+     "CoreWeave": 353,
+     "Parasail": 29,
+     "PrimeIntellect": 5,
+     "Amazon Bedrock": 19,
+     "Chutes": 2,
+     "Cloudflare": 1
+    },
+    "cost sources": {
+     "reply": 3300
+    },
+    "finish reasons": {
+     "stop": 3299,
+     "length": 1
+    },
+    "all 3,300 decisions at these rates": {
+     "cost_usd": 0.07226202354,
+     "minutes, one request at a time": 28.206008277916773,
+     "minutes, 4 requests at a time": 7.051502069479193
+    }
+   },
+   "energy (EcoLogits estimate)": {
+    "calls estimated": 3300,
+    "calls without an estimate": 0,
+    "kWh, all calls": [
+     0.0010591850488200734,
+     0.0010591850488200734
+    ],
+    "Wh per 1,000 decisions": [
+     0.32096516630911315,
+     0.32096516630911315
+    ]
+   },
+   "by provider precision": {
+    "providers": {
+     "Amazon Bedrock": {
+      "calls": 19,
+      "precision": "not stated"
+     },
+     "Chutes": {
+      "calls": 2,
+      "precision": "4-bit"
+     },
+     "Cloudflare": {
+      "calls": 1,
+      "precision": "not stated"
+     },
+     "CoreWeave": {
+      "calls": 353,
+      "precision": "16-bit"
+     },
+     "Darkbloom": {
+      "calls": 1041,
+      "precision": "4-bit"
+     },
+     "DeepInfra": {
+      "calls": 210,
+      "precision": "8-bit"
+     },
+     "Io Net": {
+      "calls": 246,
+      "precision": "8-bit"
+     },
+     "Makora": {
+      "calls": 454,
+      "precision": "not stated"
+     },
+     "NextBit": {
+      "calls": 940,
+      "precision": "4-bit"
+     },
+     "Parasail": {
+      "calls": 29,
+      "precision": "16-bit"
+     },
+     "PrimeIntellect": {
+      "calls": 5,
+      "precision": "16-bit"
+     }
+    },
+    "groups": {
+     "16-bit": {
+      "decisions": 387,
+      "invalid replies": 2,
+      "exact match": 0.6459948320413437,
+      "exact match range": [
+       0.5968992248062015,
+       0.6925064599483204
+      ],
+      "action accuracy": 0.6537467700258398,
+      "action accuracy range": [
+       0.6072351421188631,
+       0.7002583979328165
+      ]
+     },
+     "4-bit": {
+      "decisions": 1983,
+      "invalid replies": 1,
+      "exact match": 0.6530509329299042,
+      "exact match range": [
+       0.632375189107413,
+       0.6737266767523954
+      ],
+      "action accuracy": 0.6555723651033787,
+      "action accuracy range": [
+       0.6348966212808875,
+       0.6762481089258698
+      ]
+     },
+     "8-bit": {
+      "decisions": 456,
+      "invalid replies": 1,
+      "exact match": 0.6271929824561403,
+      "exact match range": [
+       0.5833333333333334,
+       0.6710526315789473
+      ],
+      "action accuracy": 0.6293859649122807,
+      "action accuracy range": [
+       0.5855263157894737,
+       0.6732456140350878
+      ]
+     },
+     "not stated": {
+      "decisions": 474,
+      "invalid replies": 3,
+      "exact match": 0.6624472573839663,
+      "exact match range": [
+       0.620253164556962,
+       0.7046413502109705
+      ],
+      "action accuracy": 0.6666666666666666,
+      "action accuracy range": [
+       0.6244725738396625,
+       0.7088607594936709
+      ]
+     }
+    },
+    "exact match, 4-bit minus 8-bit or more": {
+     "difference": 0.017226496393723978,
+     "range": [
+      -0.020916222051135747,
+      0.05696821559770504
+     ]
+    }
+   }
+  }
+ },
+ "our models": {
+  "untrained": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.3106060606060606,
+     "exact match range": [
+      0.29484848484848486,
+      0.32636363636363636
+     ],
+     "action accuracy": 0.3290909090909091,
+     "action accuracy range": [
+      0.31333333333333335,
+      0.34515151515151515
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.4866666666666667,
+     "exact match range": [
+      0.4266666666666667,
+      0.54
+     ],
+     "action accuracy": 0.4866666666666667,
+     "action accuracy range": [
+      0.4266666666666667,
+      0.54
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.293,
+     "exact match range": [
+      0.277,
+      0.30933333333333335
+     ],
+     "action accuracy": 0.31333333333333335,
+     "action accuracy range": [
+      0.297,
+      0.33
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.3738617240230307,
+    "cost per 1,000 decisions, USD (L4 time)": 0.028351180738413164
+   }
+  },
+  "lora_4bit_seed3407": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.6978787878787879,
+     "exact match range": [
+      0.6824242424242424,
+      0.7133333333333334
+     ],
+     "action accuracy": 0.6984848484848485,
+     "action accuracy range": [
+      0.683030303030303,
+      0.713939393939394
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.8633333333333333,
+     "exact match range": [
+      0.8233333333333334,
+      0.9
+     ],
+     "action accuracy": 0.8633333333333333,
+     "action accuracy range": [
+      0.8233333333333334,
+      0.9
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.6813333333333333,
+     "exact match range": [
+      0.6646666666666666,
+      0.698
+     ],
+     "action accuracy": 0.682,
+     "action accuracy range": [
+      0.6653333333333333,
+      0.6986666666666667
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.41400717165453843,
+    "cost per 1,000 decisions, USD (L4 time)": 0.031395543850469165
+   }
+  },
+  "lora_4bit_seed3408": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.6915151515151515,
+     "exact match range": [
+      0.6757575757575758,
+      0.7072727272727273
+     ],
+     "action accuracy": 0.6918181818181818,
+     "action accuracy range": [
+      0.676060606060606,
+      0.7075757575757575
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.86,
+     "exact match range": [
+      0.8166666666666667,
+      0.9
+     ],
+     "action accuracy": 0.86,
+     "action accuracy range": [
+      0.8166666666666667,
+      0.9
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.6746666666666666,
+     "exact match range": [
+      0.658,
+      0.6913333333333334
+     ],
+     "action accuracy": 0.675,
+     "action accuracy range": [
+      0.6583333333333333,
+      0.6916666666666667
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.4206456215875727,
+    "cost per 1,000 decisions, USD (L4 time)": 0.0318989596370576
+   }
+  },
+  "lora_4bit_seed3409": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.6875757575757576,
+     "exact match range": [
+      0.6718181818181819,
+      0.7033333333333334
+     ],
+     "action accuracy": 0.6875757575757576,
+     "action accuracy range": [
+      0.6718181818181819,
+      0.7033333333333334
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.88,
+     "exact match range": [
+      0.84,
+      0.9166666666666666
+     ],
+     "action accuracy": 0.88,
+     "action accuracy range": [
+      0.84,
+      0.9166666666666666
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.6683333333333333,
+     "exact match range": [
+      0.6513333333333333,
+      0.685
+     ],
+     "action accuracy": 0.6683333333333333,
+     "action accuracy range": [
+      0.6513333333333333,
+      0.685
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.4242789180460524,
+    "cost per 1,000 decisions, USD (L4 time)": 0.03217448461849231
+   }
+  },
+  "lora_4bit_mean": {
+   "seeds": 3,
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.6923232323232322,
+     "exact match range": [
+      0.677979797979798,
+      0.7066666666666667
+     ],
+     "action accuracy": 0.6926262626262626,
+     "action accuracy range": [
+      0.6785858585858586,
+      0.7067676767676768
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.8677777777777778,
+     "exact match range": [
+      0.83,
+      0.9022222222222223
+     ],
+     "action accuracy": 0.8677777777777778,
+     "action accuracy range": [
+      0.83,
+      0.9022222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.6747777777777777,
+     "exact match range": [
+      0.659888888888889,
+      0.6898888888888889
+     ],
+     "action accuracy": 0.6751111111111111,
+     "action accuracy range": [
+      0.6601111111111111,
+      0.69
+     ]
+    }
+   }
+  }
+ },
+ "heuristic rules": {
+  "most-common-move rule": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.5042424242424243,
+     "exact match range": [
+      0.48727272727272725,
+      0.5212121212121212
+     ],
+     "action accuracy": 0.5042424242424243,
+     "action accuracy range": [
+      0.48727272727272725,
+      0.5212121212121212
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.43,
+     "exact match range": [
+      0.37666666666666665,
+      0.4866666666666667
+     ],
+     "action accuracy": 0.43,
+     "action accuracy range": [
+      0.37666666666666665,
+      0.4866666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.5116666666666667,
+     "exact match range": [
+      0.494,
+      0.5293333333333333
+     ],
+     "action accuracy": 0.5116666666666667,
+     "action accuracy range": [
+      0.494,
+      0.5293333333333333
+     ]
+    }
+   }
+  },
+  "first listed move": {
+   "scores": {
+    "all": {
+     "decisions": 3300,
+     "invalid replies": 0,
+     "exact match": 0.5154545454545455,
+     "exact match range": [
+      0.4984848484848485,
+      0.5324242424242425
+     ],
+     "action accuracy": 0.5154545454545455,
+     "action accuracy range": [
+      0.4984848484848485,
+      0.5324242424242425
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "invalid replies": 0,
+     "exact match": 0.5533333333333333,
+     "exact match range": [
+      0.49666666666666665,
+      0.61
+     ],
+     "action accuracy": 0.5533333333333333,
+     "action accuracy range": [
+      0.49666666666666665,
+      0.61
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "invalid replies": 0,
+     "exact match": 0.5116666666666667,
+     "exact match range": [
+      0.494,
+      0.5293333333333333
+     ],
+     "action accuracy": 0.5116666666666667,
+     "action accuracy range": [
+      0.494,
+      0.5293333333333333
+     ]
+    }
+   }
+  }
+ },
+ "paired differences": {
+  "qwen/qwen3.5-397b-a17b": {
+   "qwen/qwen3.5-397b-a17b minus untrained": {
+    "all": {
+     "decisions": 3300,
+     "exact match": 0.25696969696969696,
+     "exact match range": [
+      0.2312121212121212,
+      0.2833333333333333
+     ],
+     "action accuracy": 0.24545454545454545,
+     "action accuracy range": [
+      0.2190909090909091,
+      0.27151515151515154
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": 0.2966666666666667,
+     "exact match range": [
+      0.22666666666666666,
+      0.36666666666666664
+     ],
+     "action accuracy": 0.2966666666666667,
+     "action accuracy range": [
+      0.22666666666666666,
+      0.36666666666666664
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": 0.253,
+     "exact match range": [
+      0.22566666666666665,
+      0.2803333333333333
+     ],
+     "action accuracy": 0.24033333333333334,
+     "action accuracy range": [
+      0.212,
+      0.269
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus lora_4bit_mean": {
+    "all": {
+     "decisions": 3300,
+     "exact match": -0.12474747474747473,
+     "exact match range": [
+      -0.14191919191919192,
+      -0.10777777777777776
+     ],
+     "action accuracy": -0.11808080808080806,
+     "action accuracy range": [
+      -0.13505050505050503,
+      -0.1006060606060606
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": -0.08444444444444445,
+     "exact match range": [
+      -0.12444444444444445,
+      -0.04555555555555555
+     ],
+     "action accuracy": -0.08444444444444445,
+     "action accuracy range": [
+      -0.12444444444444445,
+      -0.04555555555555555
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": -0.12877777777777777,
+     "exact match range": [
+      -0.147,
+      -0.11088888888888887
+     ],
+     "action accuracy": -0.12144444444444444,
+     "action accuracy range": [
+      -0.13977777777777778,
+      -0.10322222222222222
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus most-common-move rule": {
+    "all": {
+     "decisions": 3300,
+     "exact match": 0.06333333333333334,
+     "exact match range": [
+      0.044848484848484846,
+      0.08151515151515151
+     ],
+     "action accuracy": 0.0703030303030303,
+     "action accuracy range": [
+      0.05121212121212121,
+      0.0890909090909091
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": 0.35333333333333333,
+     "exact match range": [
+      0.2866666666666667,
+      0.4166666666666667
+     ],
+     "action accuracy": 0.35333333333333333,
+     "action accuracy range": [
+      0.2866666666666667,
+      0.4166666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": 0.034333333333333334,
+     "exact match range": [
+      0.015333333333333332,
+      0.05333333333333334
+     ],
+     "action accuracy": 0.042,
+     "action accuracy range": [
+      0.02266666666666667,
+      0.061
+     ]
+    }
+   }
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "google/gemma-4-26b-a4b-it minus untrained": {
+    "all": {
+     "decisions": 3300,
+     "exact match": 0.3393939393939394,
+     "exact match range": [
+      0.3106060606060606,
+      0.36818181818181817
+     ],
+     "action accuracy": 0.3242424242424242,
+     "action accuracy range": [
+      0.2957575757575758,
+      0.353030303030303
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": 0.2733333333333333,
+     "exact match range": [
+      0.19,
+      0.3566666666666667
+     ],
+     "action accuracy": 0.2733333333333333,
+     "action accuracy range": [
+      0.19,
+      0.3566666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": 0.346,
+     "exact match range": [
+      0.31566666666666665,
+      0.37633333333333335
+     ],
+     "action accuracy": 0.3293333333333333,
+     "action accuracy range": [
+      0.29833333333333334,
+      0.36
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus lora_4bit_mean": {
+    "all": {
+     "decisions": 3300,
+     "exact match": -0.04232323232323231,
+     "exact match range": [
+      -0.05595959595959596,
+      -0.028585858585858576
+     ],
+     "action accuracy": -0.03929292929292928,
+     "action accuracy range": [
+      -0.053030303030303025,
+      -0.025353535353535347
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": -0.10777777777777779,
+     "exact match range": [
+      -0.14888888888888888,
+      -0.06777777777777777
+     ],
+     "action accuracy": -0.10777777777777779,
+     "action accuracy range": [
+      -0.14888888888888888,
+      -0.06777777777777777
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": -0.03577777777777777,
+     "exact match range": [
+      -0.05044444444444444,
+      -0.021222222222222215
+     ],
+     "action accuracy": -0.032444444444444435,
+     "action accuracy range": [
+      -0.04699999999999999,
+      -0.017444444444444436
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus most-common-move rule": {
+    "all": {
+     "decisions": 3300,
+     "exact match": 0.14575757575757575,
+     "exact match range": [
+      0.1293939393939394,
+      0.1621212121212121
+     ],
+     "action accuracy": 0.14909090909090908,
+     "action accuracy range": [
+      0.13272727272727272,
+      0.16545454545454547
+     ]
+    },
+    "preflop": {
+     "decisions": 300,
+     "exact match": 0.33,
+     "exact match range": [
+      0.25,
+      0.41
+     ],
+     "action accuracy": 0.33,
+     "action accuracy range": [
+      0.25,
+      0.41
+     ]
+    },
+    "postflop": {
+     "decisions": 3000,
+     "exact match": 0.12733333333333333,
+     "exact match range": [
+      0.11166666666666666,
+      0.143
+     ],
+     "action accuracy": 0.131,
+     "action accuracy range": [
+      0.11533333333333333,
+      0.147
+     ]
+    }
+   }
+  }
+ },
+ "agreement with an earlier run": {
+  "qwen/qwen3.5-397b-a17b": {
+   "decisions in both runs": 100,
+   "same move": 98,
+   "share": 0.98,
+   "exact match, this run": 55,
+   "exact match, the earlier run": 55
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "decisions in both runs": 100,
+   "same move": 94,
+   "share": 0.94,
+   "exact match, this run": 70,
+   "exact match, the earlier run": 68
+  }
+ },
+ "inputs": {
+  "rows_sha256": "30e07b483c7b67bbb50084746f802306e92a631f1ed92fee848812c4626f979f",
+  "calls_sha256": "1fcc6b6b52d39b1af75d235be6579cd47d76e184cac7b71d386fdde6e98c1b7e",
+  "predictions_sha256": {
+   "untrained": "f67f33255f66b07ec5fed81a6e3b5dbc138d015de4ccc74c25c465d123f39d62",
+   "lora_4bit_seed3407": "9fa0736c4c5fde4031c59a33039ee12336d4ead749360e2c7d33273998340507",
+   "lora_4bit_seed3408": "d2ddc2f9591aacc9a76ece7674616102a7f1a2d860062b2c8ec06991287faa51",
+   "lora_4bit_seed3409": "45da9294f873c99f41223b08c6a504468d89229fd10ccf50734c06a2688028c7"
+  },
+  "endpoint lists_sha256": {
+   "openrouter_endpoints_google_gemma-4-26b-a4b-it.json": "1c8d7ca396cc489e45e6713563e9e4964ec99e975ee3b8e62217106056d1a8df",
+   "openrouter_endpoints_qwen_qwen3.5-397b-a17b.json": "d3a05c0ac61c8237cd0c1de1843a41e2173bc494e3bbca7bc4130a1813ebbf3f"
+  },
+  "earlier calls_sha256": "478e943aa7080d8e159400d5c6e8d8c043bf8d3a21dbe67f3d617a409f798ec0"
+ }
+}

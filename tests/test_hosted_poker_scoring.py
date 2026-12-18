@@ -9,6 +9,8 @@ import http.client
 import json
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -62,13 +64,15 @@ class FakeOpenRouter:
         self.answer = answer or (lambda model, n, body: reply())
         self.generation = generation or (lambda url: (404, {"error": {"message": "none"}}))
         self.bodies, self.keys, self.count = [], [], {}
+        self.lock = threading.Lock()
 
     def post(self, url, body, key):
         assert url == hp.CHAT_URL
-        self.bodies.append(body)
-        self.keys.append(key)
-        n = self.count.get(body["model"], 0)
-        self.count[body["model"]] = n + 1
+        with self.lock:
+            self.bodies.append(body)
+            self.keys.append(key)
+            n = self.count.get(body["model"], 0)
+            self.count[body["model"]] = n + 1
         return self.answer(body["model"], n, body)
 
     def get(self, url, key):
@@ -76,10 +80,10 @@ class FakeOpenRouter:
         return self.generation(url)
 
 
-def run_trial(folder, sample, fake, phase="full", cap=hp.COST_CAP_USD, progress=True):
+def run_trial(folder, sample, fake, phase="full", cap=hp.COST_CAP_USD, progress=True, workers=1, models=hp.RUN_ORDER):
     trial = hp.Trial(sample, folder, FAKE_KEY, post=fake.post, get=fake.get,
                      progress=Path(folder) / "PROGRESS.txt" if progress else None, cap=cap,
-                     sleep=lambda s: None, clock=iter(range(10_000)).__next__)
+                     sleep=lambda s: None, clock=iter(range(10_000)).__next__, workers=workers, models=models)
     return trial, trial.run(phase)
 
 
@@ -351,6 +355,57 @@ class TestTrial(unittest.TestCase):
         self.assertTrue(all(r["cost_usd"] == 0.003 and r["cost_reserve_usd"] == 0 for r in failed))
         self.assertAlmostEqual(summary["spent_usd"], 33 * 0.0001 + 3 * 0.003)
 
+    def test_four_at_once_sends_each_decision_once(self):
+        rows = made_up_rows(preflop=6, postflop=60)
+        sample = hp.draw(rows, 66)
+        fake = FakeOpenRouter()
+        _, summary = run_trial(self.folder, sample, fake, workers=4,
+                               models=("google/gemma-4-26b-a4b-it", "qwen/qwen3.5-397b-a17b"))
+        records = self.records()
+        self.assertEqual(len(records), 132)
+        pairs = [(r["model"], r["key"]) for r in records]
+        self.assertEqual(len(pairs), len(set(pairs)))
+        self.assertNotIn("anthropic/claude-opus-5.5", [b["model"] for b in fake.bodies])
+        self.assertEqual(summary["requests at once"], 4)
+        self.assertAlmostEqual(summary["spent_usd"], 132 * 0.0001)
+        progress = (self.folder / "PROGRESS.txt").read_text(encoding="utf-8")
+        self.assertIn("qwen/qwen3.5-397b-a17b: 66/66 calls done, 0.00660 USD so far, 0 invalid replies so far", progress)
+
+    def test_four_at_once_waits_for_the_first_cost(self):
+        rows = made_up_rows(preflop=6, postflop=60)
+        sample = hp.draw(rows, 66)
+        events, lock = [], threading.Lock()
+        counter = iter(range(10_000))
+
+        def answer(model, n, body):
+            with lock:
+                events.append(("start", model, next(counter)))
+            if n == 0:
+                time.sleep(0.05)  # a slow first reply, so a second request would have time to start
+            result = reply()
+            with lock:
+                events.append(("end", model, next(counter)))
+            return result
+
+        run_trial(self.folder, sample, FakeOpenRouter(answer), workers=4, models=("google/gemma-4-26b-a4b-it",))
+        starts = [i for kind, _, i in events if kind == "start"]
+        first_end = min(i for kind, _, i in events if kind == "end")
+        self.assertEqual(sum(i < first_end for i in starts), 1)  # nothing else started before the first came back
+        self.assertEqual(len(starts), 66)
+
+    def test_four_at_once_never_passes_the_cap(self):
+        rows = made_up_rows(preflop=6, postflop=60)
+        sample = hp.draw(rows, 66)
+        fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.004))
+        _, summary = run_trial(self.folder, sample, fake, cap=0.1, workers=4)
+        self.assertLessEqual(summary["spent_usd"], 0.1)
+        self.assertIn("cap", summary["stopped everything"])
+        self.assertEqual(len(fake.bodies), len(self.records()))
+
+    def test_workers_must_be_one_to_four(self):
+        with self.assertRaises(ValueError):
+            hp.Trial(self.sample, self.folder, FAKE_KEY, workers=5)
+
     def test_check_first_calls_reasons(self):
         good = hp.call_record("m", make_row(1), *reply(), 1.0, "t")
         self.assertEqual(hp.check_first_calls([good] * 5), [])
@@ -369,6 +424,56 @@ class TestScores(unittest.TestCase):
         self.assertGreater(high, 0.3)
         self.assertEqual(hp.bootstrap_range([1, 1, 1], samples=500), [1.0, 1.0])
         self.assertEqual(hp.bootstrap_range([1, 0] * 10, samples=500), hp.bootstrap_range([1, 0] * 10, samples=500))
+
+    def test_count_redraws_for_many_decisions(self):
+        values = [1] * 700 + [0] * 1300
+        low, high = hp.bootstrap_range(values, samples=2000)
+        self.assertLess(low, 0.35)
+        self.assertGreater(high, 0.35)
+        self.assertLess(high - low, 0.06)  # about 4 standard errors of 0.0107
+        self.assertEqual(hp.bootstrap_range(values, samples=500), hp.bootstrap_range(values, samples=500))
+        three = [1.0] * 900 + [0.0] * 900 + [-1.0] * 300
+        low, high = hp.bootstrap_range(three, samples=2000)
+        self.assertLess(low, 600 / 2100)
+        self.assertGreater(high, 600 / 2100)
+        self.assertEqual(hp._multinomial(hp.random.Random(1), 50, [0.2, 0.3, 0.5]).__len__(), 3)
+        self.assertEqual(sum(hp._multinomial(hp.random.Random(1), 50, [0.2, 0.3, 0.5])), 50)
+
+    def test_group_difference(self):
+        self.assertIsNone(hp.group_difference([], [1]))
+        result = hp.group_difference([1] * 80 + [0] * 20, [1] * 50 + [0] * 50, samples=1000)
+        self.assertAlmostEqual(result["difference"], 0.3)
+        self.assertLess(result["range"][0], 0.3)
+        self.assertGreater(result["range"][1], 0.3)
+
+    def test_provider_precisions_and_groups(self):
+        lists = [{"data": {"id": "google/gemma-4-26b-a4b-it", "endpoints": [
+            {"provider_name": "Small", "quantization": "int4"},
+            {"provider_name": "Wide", "quantization": "bf16"},
+            {"provider_name": "Mixed", "quantization": "fp8"},
+            {"provider_name": "Mixed", "quantization": "fp4"},
+            {"provider_name": "Quiet", "quantization": "unknown"}]}}]
+        precisions = hp.provider_precisions(lists)["google/gemma-4-26b-a4b-it"]
+        self.assertEqual(precisions, {"Small": "4-bit", "Wide": "16-bit", "Mixed": "not stated", "Quiet": "not stated"})
+        moves, gold = ["Check", "Bet 10"], 1
+        entries = ([{"key": f"a{i}", "phase": "postflop", "moves": moves, "gold_index": gold, "chosen_index": 1,
+                     "provider": "Wide"} for i in range(6)]
+                   + [{"key": f"b{i}", "phase": "postflop", "moves": moves, "gold_index": gold, "chosen_index": i % 2,
+                       "provider": "Small"} for i in range(4)])
+        result = hp.by_precision(entries, precisions, samples=200)
+        self.assertEqual(result["providers"]["Small"], {"calls": 4, "precision": "4-bit"})
+        self.assertEqual(result["groups"]["16-bit"]["exact match"], 1.0)
+        self.assertEqual(result["groups"]["4-bit"]["exact match"], 0.5)
+        self.assertAlmostEqual(result["exact match, 4-bit minus 8-bit or more"]["difference"], -0.5)
+
+    def test_agreement_between_runs(self):
+        row = make_row(1)
+        a = hp.call_record("google/gemma-4-26b-a4b-it", row, *reply("B"), 1.0, "t")
+        b = hp.call_record("google/gemma-4-26b-a4b-it", row, *reply("A"), 1.0, "t")
+        c = hp.call_record("google/gemma-4-26b-a4b-it", make_row(2), *reply("B"), 1.0, "t")
+        result = hp.agreement([a, c], [b], ["google/gemma-4-26b-a4b-it"])["google/gemma-4-26b-a4b-it"]
+        self.assertEqual((result["decisions in both runs"], result["same move"]), (1, 0))
+        self.assertEqual((result["exact match, this run"], result["exact match, the earlier run"]), (1, 0))
 
     def test_outcomes_count_an_invalid_reply_as_wrong(self):
         entry = {"moves": ["Check", "Bet 10", "Bet 24"], "gold_index": 1}
