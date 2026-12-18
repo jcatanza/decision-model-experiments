@@ -193,6 +193,8 @@ I rounded each figure from unrounded times, so the parts may not add exactly to 
 
 **I propose a cap of 40 compute units (4.00 USD).** It covers the full run at 1.3 times its expected time at 2.73 an hour, 37.22 units. The factor 1.3 covers prompts of 390 word pieces at the same speed per word piece. It adds one trial of 30 minutes, 1.36 units, for 38.58 in all, rounded up to 40. A rerun of a whole part would pass the cap, so it needs your yes.
 
+**Update, 15 December 2026: you raised the cap from 40 to 45 compute units (4.50 USD), in request 300.** Every prediction of the full run from the trial passed 40. The trial's measured speeds, at 2.73 units an hour, predict the full run at 40.32 units (low), 41.21 (central, 905.8 minutes) and 42.82 (high). Colab billed the trial 0.74 units, so the batch comes to 41.06, 41.95 and 43.56 units. That leaves 3.94, 3.05 and 1.44 units under the new cap. The full run's notebooks count the trial's 0.74 units as spent before them.
+
 **The budget holds 200 units.** Batches 1 to 3 spent 15.06, and batch 4's cap holds back 6, which leaves 178.94. After batch 5's cap, 138.94 would remain.
 
 **The other costs are small.** The laptop fits the head and calls no model, so it costs no units. Google Drive takes about 2.9 GB in all. Six rank-16 models take 122 MB each, as in batch 3, and three rank-64 models about 488 MB each, 2,196 MB together. The recorded numbers take 716 MB. My own work would take about 300,000 to 500,000 tokens, mostly one helper's (ESTIMATE).
@@ -243,7 +245,7 @@ Steps 2 to 8 go to one background helper. Batch 5 reuses batch 4's recording cel
 ## 11. When the batch stops and asks
 
 1. A data check in steps 2 to 4 fails in a way that changes a choice in section 3.
-2. The trial predicts a batch above 40 units.
+2. The trial predicts a batch above 40 units. It did, and you raised the cap to 45 on 15 December 2026 (section 8).
 3. A method's trial peak passes 21 GB even with 4 prompts at a time.
 4. A training loss rises, or stops being a number, during the trial.
 5. Any step would need the test split, another download or a payment.
@@ -251,6 +253,6 @@ Steps 2 to 8 go to one background helper. Batch 5 reuses batch 4's recording cel
 ## 12. What you approve
 
 1. **The download:** Claude may download PokerBench's four training files, 709.6 MB, to the laptop (section 9).
-2. **The cap:** the trial and the three-part full run may spend up to 40 compute units, 4.00 USD (section 8).
+2. **The cap:** the trial and the three-part full run may spend up to 40 compute units, 4.00 USD (section 8). On 15 December 2026 you raised it to 45 units, 4.50 USD.
 
 A yes to both also accepts the choices in section 3 and the held-out policy in section 4.
