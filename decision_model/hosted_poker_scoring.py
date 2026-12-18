@@ -4,8 +4,9 @@ Batch 5 trains Qwen3.5-4B on PokerBench. This script asks large models on OpenRo
 questions, with no training, so that their scores can sit beside ours. Each hosted model reads the
 message our models read (PokerBench's prompt, the legal moves as letters A to D and the line asking
 for the letter of the best move) with one more line asking for the letter of one move only. It
-writes a reply; the reply's letter is its move. A reply that names no legal move is an invalid
-reply, and it counts as wrong.
+writes a reply; the reply's letter is its move. Two rules read the letter: the start rule, then, when
+it finds none, the last-line rule, which takes a legal letter alone on the reply's last line. A reply
+that names no legal move is an invalid reply, and it counts as wrong.
 
 Three steps, from the repository root:
 
@@ -20,38 +21,59 @@ draw picks the decisions: DRAW_SIZE validation decisions, drawn with seed 3407 w
 post-flop, so the draw keeps the validation set's share of each. It writes sample.json.
 
 run sends the drawn decisions to each model, one request at a time, with temperature 0, at most
-10 output tokens and OpenRouter's reasoning setting off. --phase check sends only the first 5 to
-each model and checks them; --phase full (the default) also sends the rest. A model goes first
-through its 5-call check, then the models run in RUN_ORDER, cheapest first, so that the spending
-cap would stop the dearest model and not the others. Every call, failed or not, goes into
-calls.jsonl as it ends, so a second run resumes where the first stopped and never sends again a
-decision that got a reply; a failed request is retried, up to ERRORS_IN_A_ROW in a row. A model
-that an earlier run left with ERRORS_IN_A_ROW refusals with status 400 stays stopped, unless
---retry-model names it. The run stops:
+10 output tokens and OpenRouter's reasoning setting off. Claude Opus 5.5 is the exception, because
+OpenRouter refuses it with reasoning off: it runs at reasoning effort low, with at most 2,000 output
+tokens (its reasoning and its answer together) and no temperature, which it does not take.
 
-- a model, at its first reply that bills any reasoning tokens or returns any reasoning text;
-- a model, when its first 5 replies fail the check (an error, reasoning, no cost figure, more than
-  10 output tokens, or 3 or more invalid replies);
+--phase check sends only the first 5 to each model and checks them; --phase full (the default) also
+sends the rest. A model goes first through its 5-call check, then the models run in RUN_ORDER,
+cheapest first, so that the spending cap would stop the dearest model and not the others. Every
+call, failed or not, goes into calls.jsonl as it ends, so a second run resumes where the first
+stopped and never sends again a decision that got a reply; a failed request is retried, up to
+ERRORS_IN_A_ROW in a row. A model that an earlier run left with ERRORS_IN_A_ROW refusals with status
+400 stays stopped, unless --retry-model names it. The run stops:
+
+- a model other than Opus, at its first reply that bills any reasoning tokens or returns any
+  reasoning text;
+- a model, when its first 5 replies fail the check (an error, reasoning from a model other than
+  Opus, no cost figure, more output tokens than its limit, or 3 or more invalid replies);
+- Opus, when its first 5 calls project that the draw would not fit under the cap, so that it does not
+  score only part of the draw; the projection adds the spending so far, the calls to come of every
+  model in the run and the most one Opus call could cost;
+- Opus alone, when the most its next call could cost does not fit under the cap;
 - a model, after ERRORS_IN_A_ROW failed requests in a row;
 - everything, when a request is refused for the key or for credit (status 401 or 402), when a
   call's cost cannot be read from OpenRouter, after MAX_ERRORS failed requests in one run, or before a
   call that could carry the running cost past COST_CAP_USD.
 
+Opus's reasoning is billed as output tokens, so one call's cost can vary widely. Each Opus request
+in flight therefore holds back the most it could cost: 2,000 output tokens and one input token for
+each byte of the longest message, at the dearest price it may use. When those amounts leave no room
+under the cap, the next Opus request waits for one in flight to come back. An Opus reply that the
+token limit cut off, or that Opus refused, is an invalid reply; the run counts each kind apart.
+
 The cost of each call is OpenRouter's own figure, the usage's cost in the reply, or the generation
 record when the reply lacks it. A request that breaks off with no reply (a timeout or a dropped
 connection) may still be billed, so it holds back the bound of its model's next call against the
-cap. The key comes from the environment variable OPENROUTER_API_KEY or from --key-file; it is sent
-only in the request's header and never written or printed.
+cap. The key comes from --key-file whenever it is given, and otherwise from the environment variable
+OPENROUTER_API_KEY. The progress file says which of the two it was. The key is sent only in the
+request's header and never written or printed.
 
 score scores each hosted model, and our own models from their saved predictions, on the same
 decisions, beside two heuristic rules (batch 5's most-common-move rule and the first listed move):
 exact match (the move and its amount), action accuracy (the kind of move) and invalid
 replies, over all decisions and for pre-flop and post-flop apart, each with a 95% range from 10,000
-bootstrap samples (redraws of the decisions with replacement). It adds paired differences against
-our untrained model and the mean of our LoRA seeds, each hosted model's cost, tokens and seconds,
-what all 3,300 validation decisions would cost at the same rates and, where EcoLogits is installed,
-its energy estimate for each call. It writes scores.json and sha256.json, the SHA-256 of every file
-in the folder.
+bootstrap samples (redraws of the decisions with replacement). It reads every letter again from the
+reply's saved text, never from the calls file's own reading, counts the replies each rule read and
+scores each hosted model under the start rule alone too. For Opus it scores the replies with no
+reasoning tokens apart from the rest. It counts exact matches by the solver's kind of move, such as
+fold or bet. It adds paired differences against
+our untrained model, the mean of our LoRA seeds, the heuristic rules and the other hosted models,
+each hosted model's cost, tokens and seconds, what all 3,300 validation decisions would cost at the
+same rates and, where EcoLogits is installed, its energy estimate for each call. It writes
+scores.json and sha256.json, the SHA-256 of every file in the folder. --other-calls names another
+run's calls.jsonl on the same decisions; the hosted models that answered nothing in this folder are then
+scored from it.
 """
 
 import argparse
@@ -99,6 +121,10 @@ REPLY_LINE = "Reply with the letter of one move only."
 TEMPERATURE = 0
 MAX_TOKENS = 10
 REASONING = {"enabled": False}
+# Models that OpenRouter refuses with reasoning off. Each gets these settings in place of the three
+# above; its reasoning is expected, is billed as output tokens and counts toward max_tokens.
+REASONING_SETTINGS = {"anthropic/claude-opus-5.5": {"reasoning": {"effort": "low"}, "max_tokens": 2000}}
+MESSAGE_OVERHEAD_TOKENS = 500  # allowed on top of the message's bytes when bounding a call's input tokens
 CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 GENERATION_URL = "https://openrouter.ai/api/v1/generation?id="
 REQUEST_TIMEOUT = 120  # seconds
@@ -206,6 +232,16 @@ def hosted_message(row):
 
 
 def request_body(model, message):
+    if model in REASONING_SETTINGS:
+        settings = REASONING_SETTINGS[model]
+        return {
+            "model": model,
+            "messages": [{"role": "user", "content": message}],
+            "max_tokens": settings["max_tokens"],
+            "reasoning": dict(settings["reasoning"]),
+            "usage": {"include": True},
+            "provider": {"max_price": dict(MAX_PRICE[model]), "require_parameters": True},
+        }
     return {
         "model": model,
         "messages": [{"role": "user", "content": message}],
@@ -217,6 +253,18 @@ def request_body(model, message):
     }
 
 
+def output_limit(model):
+    return REASONING_SETTINGS[model]["max_tokens"] if model in REASONING_SETTINGS else MAX_TOKENS
+
+
+def worst_case_usd(model, messages):
+    """The most one request could cost: every output token used, and one input token for each byte of
+    the longest message (a token covers at least one byte), at the dearest price the model may use."""
+    input_tokens = max((len(m.encode("utf-8")) for m in messages), default=0) + MESSAGE_OVERHEAD_TOKENS
+    price = MAX_PRICE[model]
+    return (input_tokens * price["prompt"] + output_limit(model) * price["completion"]) / 1e6
+
+
 _EDGES = " \t\r\n*_`'\""
 _LEAD = re.compile(
     r"(?i:(?:the\s+)?(?:answer|best move|move|option|letter)\s*(?:is)?\s*[:\-]?\s*)?"  # an optional lead-in
@@ -225,8 +273,33 @@ _LEAD = re.compile(
 )
 
 
+START_RULE, LAST_LINE_RULE = "start", "last line"
+
+
 def parse_reply(text, move_count):
-    """The index of the move a reply names, or None for an invalid reply.
+    """The index of the move a reply names, or None for an invalid reply."""
+    return read_reply(text, move_count)[0]
+
+
+def read_reply(text, move_count):
+    """The move's index and the rule that read it: the start rule, else the last-line rule."""
+    for rule, read in ((START_RULE, start_letter), (LAST_LINE_RULE, last_line_letter)):
+        index = read(text, move_count)
+        if index is not None:
+            return index, rule
+    return None, None
+
+
+def last_line_letter(text, move_count):
+    """The move whose capital letter stands alone on the reply's last line that is not empty, once
+    spaces, quotes, bold marks, brackets and end punctuation are stripped; None otherwise."""
+    lines = [line for line in text.splitlines() if line.strip()] if isinstance(text, str) else []
+    letter = lines[-1].strip(_EDGES + "\u201c\u201d\u2018\u2019()[].,:;!") if lines else ""
+    return pb.LETTERS.index(letter) if len(letter) == 1 and letter in pb.LETTERS[:move_count] else None
+
+
+def start_letter(text, move_count):
+    """The index of the move that the reply's start names, or None.
 
     A reply names a move when, once spaces, quotes and bold marks are stripped, it is one letter
     ('B', 'b', '(B)', 'B.'), or it opens with a capital letter that a stop, a bracket, a dash or a
@@ -280,16 +353,21 @@ def _send(request, timeout):
 
 
 def read_key(environ=None, key_file=None):
-    """The OpenRouter key from the environment, else from a file of NAME=value lines; None if neither."""
-    environ = os.environ if environ is None else environ
-    if environ.get(KEY_VARIABLE, "").strip():
-        return environ[KEY_VARIABLE].strip()
-    if key_file and Path(key_file).is_file():
-        for line in Path(key_file).read_text(encoding="utf-8").splitlines():
+    """The OpenRouter key: from key_file, a file of NAME=value lines, whenever one is given, else from
+    the environment. None when the source holds no key: a key file that lacks one never falls back to
+    the environment, which may hold a different key."""
+    if key_file:
+        for line in Path(key_file).read_text(encoding="utf-8").splitlines() if Path(key_file).is_file() else []:
             name, sep, value = line.strip().removeprefix("export ").partition("=")
             if sep and name.strip() == KEY_VARIABLE and value.strip().strip("'\""):
                 return value.strip().strip("'\"")
-    return None
+        return None
+    environ = os.environ if environ is None else environ
+    return environ.get(KEY_VARIABLE, "").strip() or None
+
+
+def key_source(key_file):
+    return "key file" if key_file else "environment variable"
 
 
 def _error_of(status, payload, choice):
@@ -301,6 +379,18 @@ def _error_of(status, payload, choice):
     if not isinstance(error, dict):
         return {"code": status, "message": str(error)[:500]}
     return {"code": error.get("code", status), "message": str(error.get("message", ""))[:500]}
+
+
+CUT_OFF, REFUSED = "cut off at the token limit", "refused by the model"
+
+
+def _no_letter_cause(finish_reason, native, message):
+    """Why a reasoning model's reply can hold no letter: the token limit cut it off, or it refused."""
+    if "refusal" in (finish_reason, native) or finish_reason == "content_filter" or message.get("refusal"):
+        return REFUSED
+    if finish_reason == "length" or native == "max_tokens":
+        return CUT_OFF
+    return None
 
 
 def call_record(model, row, status, payload, seconds, start_utc):
@@ -315,7 +405,9 @@ def call_record(model, row, status, payload, seconds, start_utc):
     reasoning_text = message.get("reasoning") or ""
     moves = [pb.move_text(move) for move in row["moves"]]
     error = _error_of(status, payload, choice)
-    return {
+    native = choice.get("native_finish_reason")
+    cause = _no_letter_cause(choice.get("finish_reason"), native, message) if model in REASONING_SETTINGS else None
+    return read_choice({
         "key": row["key"],
         "model": model,
         "phase": row["phase"],
@@ -337,10 +429,25 @@ def call_record(model, row, status, payload, seconds, start_utc):
         "cost_source": "reply" if usage.get("cost") is not None else None,
         "cost_reserve_usd": 0.0,
         "finish_reason": choice.get("finish_reason"),
+        "native_finish_reason": native,
         "reply": reply,
         "reasoning_text_chars": len(reasoning_text) if isinstance(reasoning_text, str) else 0,
-        "chosen_index": None if error else parse_reply(reply, len(moves)),
-    }
+        "no_letter_cause": cause,
+    })
+
+
+def read_choice(record):
+    """The record with the move its saved reply names and the rule that read it."""
+    if record["error"] or record.get("no_letter_cause"):
+        index, rule = None, None
+    else:
+        index, rule = read_reply(record["reply"], len(record["moves"]))
+    return dict(record, chosen_index=index, letter_read_by=rule)
+
+
+def read_calls(path):
+    """A calls file's records, each letter read again from its saved reply; the file stays as it is."""
+    return [read_choice(record) for record in read_jsonl(path)]
 
 
 def fill_from_generation(record, key, get, sleep, tries=GENERATION_TRIES):
@@ -371,18 +478,35 @@ def reasoning_seen(record):
     return (record.get("reasoning_tokens") or 0) > 0 or (record.get("reasoning_text_chars") or 0) > 0
 
 
+def unwanted_reasoning(record):
+    return reasoning_seen(record) and record["model"] not in REASONING_SETTINGS
+
+
+def invalid_causes(records):
+    """Invalid replies by cause; older calls files hold no cause."""
+    causes = Counter(r.get("no_letter_cause") or "no legal letter" for r in records
+                     if succeeded(r) and r["chosen_index"] is None)
+    return {cause: causes[cause] for cause in (CUT_OFF, REFUSED, "no legal letter")}
+
+
+def rule_counts(records):
+    counts = Counter(r.get("letter_read_by") for r in records)
+    return {rule: counts[rule] for rule in (START_RULE, LAST_LINE_RULE)}
+
+
 def check_first_calls(records, check_calls=CHECK_CALLS, max_invalid=CHECK_MAX_INVALID):
     """The reasons a model's first replies fail the check; empty when they pass."""
     reasons = []
     good = [r for r in records if succeeded(r)]
     if len(good) < check_calls:
         reasons.append(f"{check_calls - len(good)} of the first {check_calls} decisions got no reply")
-    if any(reasoning_seen(r) for r in records):
+    if any(unwanted_reasoning(r) for r in records):
         reasons.append("reasoning billed or returned")
     if any(r["cost_usd"] is None for r in good):
         reasons.append("a reply without a cost figure")
-    if any((r["output_tokens"] or 0) > MAX_TOKENS for r in good):
-        reasons.append(f"more than {MAX_TOKENS} output tokens")
+    over = {output_limit(r["model"]) for r in good if (r["output_tokens"] or 0) > output_limit(r["model"])}
+    if over:
+        reasons.append(f"more than {max(over)} output tokens")
     invalid = sum(r["chosen_index"] is None for r in good)
     if invalid > max_invalid:
         reasons.append(f"{invalid} invalid replies in {len(good)}")
@@ -396,26 +520,31 @@ class Trial:
     """Sends the drawn decisions, one request at a time or up to MAX_WORKERS at once, under the stop
     rules; resumable. With several at once, a model's first request goes out alone, so its cost is
     known before more follow; after that, each request in flight holds back twice the model's
-    dearest call so far against the cap."""
+    dearest call so far against the cap. A model in REASONING_SETTINGS holds back its worst case
+    from the first call on, and waits for a request in flight rather than stop at the cap."""
 
     def __init__(self, sample, out, key, *, post=http_post, get=http_get, progress=None, models=RUN_ORDER,
                  cap=COST_CAP_USD, check_calls=CHECK_CALLS, sleep=time.sleep, clock=time.perf_counter,
-                 retry_models=(), workers=1):
+                 retry_models=(), workers=1, key_from="not stated"):
         if not 1 <= workers <= MAX_WORKERS:
             raise ValueError(f"workers must be 1 to {MAX_WORKERS}, not {workers}")
-        self.sample, self.out, self.key = sample, Path(out), key
+        self.sample, self.out, self.key, self.key_from = sample, Path(out), key, key_from
         self.post, self.get, self.sleep, self.clock = post, get, sleep, clock
         self.progress = Path(progress) if progress else None
         self.models, self.cap, self.check_calls, self.workers = tuple(models), cap, check_calls, workers
         self.calls_path = self.out / CALLS_NAME
         self.lock = threading.RLock()
+        self.came_back = threading.Condition(self.lock)  # told each time a request is back
+        self.worst_case = {model: worst_case_usd(model, [hosted_message(row) for row in sample])
+                           for model in REASONING_SETTINGS}
+        self.projected = {}  # model in REASONING_SETTINGS -> the draw's cost at its first calls' rate
         self.in_flight = Counter()  # model -> requests sent and not yet back
         self.records = []
         self.answered = {model: set() for model in MODELS}
         self.tally = {model: {"answered": 0, "invalid": 0, "cost": 0.0, "max cost": 0.0} for model in MODELS}
         self.spent_total = 0.0
         self.reserve_total = 0.0
-        for record in read_jsonl(self.calls_path) if self.calls_path.exists() else []:
+        for record in read_calls(self.calls_path) if self.calls_path.exists() else []:
             self._count(record)
         self.stopped = {}  # model -> why it stopped
         self.stopped_all = None
@@ -424,7 +553,7 @@ class Trial:
         for model in self.models:
             mine = self.model_records(model)
             last = mine[-ERRORS_IN_A_ROW:]
-            if any(reasoning_seen(r) for r in mine):
+            if any(unwanted_reasoning(r) for r in mine):
                 self.stopped[model] = "reasoning billed or returned (an earlier run)"
             elif model not in retry_models and len(last) == ERRORS_IN_A_ROW and all(r["status"] == 400 for r in last):
                 # the request itself was refused, so the same request would be refused again
@@ -455,14 +584,22 @@ class Trial:
         return set(self.answered[model])
 
     def next_call_bound(self, model):
+        if model in self.worst_case:
+            return self.worst_case[model]
         top = self.tally[model]["max cost"]
         return 2 * top if top else FIRST_CALL_BOUND_USD
+
+    def cost_to_come(self, model):
+        """What a model's unanswered decisions would cost at its mean cost per answer so far."""
+        tally = self.tally[model]
+        return tally["cost"] / tally["answered"] * (len(self.sample) - tally["answered"]) if tally["answered"] else 0.0
 
     def write_progress(self, note=""):
         if self.progress is None:
             return
         with self.lock:
-            lines = [f"{utc_now()} large-model poker run{': ' + note if note else ''}"]
+            lines = [f"{utc_now()} large-model poker run{': ' + note if note else ''}",
+                     f"OpenRouter key from: {self.key_from}"]
             for model in self.models:
                 tally = self.tally[model]
                 line = (f"{model}: {tally['answered']}/{len(self.sample)} calls done, {tally['cost']:.5f} USD so far, "
@@ -492,14 +629,21 @@ class Trial:
     def _claim(self, model):
         """Whether a request to model may go out now; if so, it counts as in flight until it is back."""
         with self.lock:
-            if self.stopped_all or model in self.stopped:
-                return False
-            bound = self.next_call_bound(model)
-            held = sum(n * self.next_call_bound(m) for m, n in self.in_flight.items())
+            while True:
+                if self.stopped_all or model in self.stopped:
+                    return False
+                bound = self.next_call_bound(model)
+                held = sum(n * self.next_call_bound(m) for m, n in self.in_flight.items())
+                if self.spent() + held + bound <= self.cap or model not in REASONING_SETTINGS or not held:
+                    break
+                self.came_back.wait()
             if self.spent() + held + bound > self.cap:
-                self.stopped_all = (f"the running cost {self.spent():.5f} USD, {held:.5f} USD held for requests in "
-                                    f"flight and the next call's bound {bound:.5f} USD would pass the "
-                                    f"{self.cap:.2f} USD cap")
+                reason = (f"the running cost {self.spent():.5f} USD, {held:.5f} USD held for requests in "
+                          f"flight and the next call's bound {bound:.5f} USD would pass the {self.cap:.2f} USD cap")
+                if model in REASONING_SETTINGS:  # its worst case is large; a cheaper model's next call may still fit
+                    self.stopped[model] = reason
+                else:
+                    self.stopped_all = reason
                 return False
             self.in_flight[model] += 1
             return True
@@ -529,12 +673,13 @@ class Trial:
             finally:
                 with self.lock:
                     self.in_flight[model] -= 1
+                    self.came_back.notify_all()
             with self.lock:
                 if succeeded(record):
                     self.errors_in_a_row[model] = 0
                     if record["cost_usd"] is None:
                         self.stopped_all = f"no cost figure for {model} on {row['key']}"
-                    elif reasoning_seen(record):
+                    elif unwanted_reasoning(record):
                         self.stopped[model] = (f"reasoning on {row['key']}: {record['reasoning_tokens']} reasoning "
                                                f"tokens, {record['reasoning_text_chars']} characters of reasoning text")
                     self.write_progress()
@@ -591,6 +736,15 @@ class Trial:
             reasons = check_first_calls(firsts, self.check_calls)
             if reasons:
                 self.stopped[model] = "the check of the first replies failed: " + "; ".join(reasons)
+            elif model in REASONING_SETTINGS and firsts:
+                self.projected[model] = sum(r["cost_usd"] or 0.0 for r in firsts) / len(first) * len(self.sample)
+                to_come = sum(self.cost_to_come(m) for m in self.models if m not in self.stopped)
+                needed = self.spent() + to_come + self.worst_case[model]
+                if self.cost_to_come(model) and needed > self.cap:
+                    self.stopped[model] = (f"the first {len(first)} decisions project {self.projected[model]:.4f} USD "
+                                           f"for all {len(self.sample)}; with the other spending and room for one "
+                                           f"call's worst case the run needs {needed:.4f} USD, above the "
+                                           f"{self.cap:.2f} USD cap")
             self.write_progress(f"{model}: check done")
         if phase == "full":
             for model in self.models:
@@ -603,8 +757,8 @@ class Trial:
 
     def summary(self, phase, seconds):
         out = {"phase": phase, "finished_utc": utc_now(), "seconds this run": seconds, "cap_usd": self.cap,
-               "requests at once": self.workers, "spent_usd": self.spent(), "stopped everything": self.stopped_all,
-               "models": {}}
+               "key from": self.key_from, "requests at once": self.workers, "spent_usd": self.spent(),
+               "stopped everything": self.stopped_all, "models": {}}
         for model in self.models:
             mine = self.model_records(model)
             good = [r for r in mine if succeeded(r)]
@@ -613,7 +767,10 @@ class Trial:
                 "decisions answered": self.tally[model]["answered"],
                 "failed requests": len(mine) - len(good),
                 "invalid replies": self.tally[model]["invalid"],
+                "invalid replies by cause": invalid_causes(good),
+                "replies read by each rule": rule_counts(good),
                 "cost_usd": self.tally[model]["cost"],
+                "projected cost of the draw, USD": self.projected.get(model),
                 "reasoning tokens": sum(r["reasoning_tokens"] or 0 for r in mine),
                 "providers": dict(Counter(r["provider"] for r in good)),
                 "stopped": self.stopped.get(model),
@@ -808,6 +965,11 @@ def as_reference(entries):
     return [{"key": e["key"], "phase": e["phase"], **outcomes(e)} for e in entries]
 
 
+def _spread(values):
+    values = list(values)
+    return [statistics.fmean(values), statistics.median(values), max(values)]
+
+
 def cost_and_time(records, decisions_total=VALIDATION_SIZE):
     """One hosted model's tokens, cost and seconds, and what all 3,300 decisions would take."""
     good = [r for r in records if succeeded(r)]
@@ -828,6 +990,9 @@ def cost_and_time(records, decisions_total=VALIDATION_SIZE):
         "output tokens": sum(r["output_tokens"] or 0 for r in good),
         "output tokens per decision": statistics.fmean(r["output_tokens"] or 0 for r in good),
         "reasoning tokens": sum(r["reasoning_tokens"] or 0 for r in records),
+        "reasoning tokens per decision: mean, median, largest": _spread(r["reasoning_tokens"] or 0 for r in good),
+        "output tokens per decision: mean, median, largest": _spread(r["output_tokens"] or 0 for r in good),
+        "invalid replies by cause": invalid_causes(good),
         "seconds per decision, mean": mean_seconds,
         "seconds per decision, median": statistics.median(seconds),
         "seconds per decision, longest": max(seconds),
@@ -973,6 +1138,58 @@ def agreement(records, earlier, models):
     return out
 
 
+def reading_block(entries, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
+    """How one hosted model's replies were read: the replies each rule read, the scores under the start
+    rule alone, each decision where the start and the last line name different moves, and the scores
+    if the last line won those."""
+    start_only = [dict(e, chosen_index=None) if e.get("letter_read_by") == LAST_LINE_RULE else e for e in entries]
+    last = {e["key"]: last_line_letter(e["reply"], len(e["moves"])) for e in entries
+            if e.get("letter_read_by") == START_RULE}
+    differ = [{"key": e["key"], "start": e["chosen_index"], "last line": last[e["key"]], "gold": e["gold_index"],
+               "reply": e["reply"]} for e in entries if last.get(e["key"]) not in (None, e["chosen_index"])]
+    moved = {d["key"]: d["last line"] for d in differ}
+    last_wins = [dict(e, chosen_index=moved.get(e["key"], e["chosen_index"])) for e in entries]
+    return {"replies read by each rule": rule_counts(entries), "start and last line differ": differ,
+            "scores under the start rule alone": score_entries(start_only, samples, seed),
+            "scores if the last line wins": score_entries(last_wins, samples, seed)}
+
+
+def by_reasoning(entries, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED):
+    """Scores of the replies with no reasoning tokens, and of the rest."""
+    return {name: score_entries([e for e in entries if bool(e["reasoning_tokens"]) == reasoned], samples, seed)["all"]
+            for name, reasoned in (("no reasoning tokens", False), ("some reasoning tokens", True))}
+
+
+def by_solver_kind(sample, references):
+    """name -> phase group -> the solver's kind of move -> its decisions and how many were exact
+    matches. references maps a name to per-decision 'exact' values (a seeds' mean may be a fraction)."""
+    kinds = {row["key"]: pb.action_of(row["moves"][row["gold_index"]]) for row in sample}
+    out = {}
+    for name, entries in references.items():
+        groups = out[name] = {group: {} for group in ("all",) + pb.PHASES}
+        for e in entries:
+            for group in ("all", e["phase"]):
+                block = groups[group].setdefault(kinds[e["key"]], {"decisions": 0, "exact matches": 0})
+                block["decisions"] += 1
+                block["exact matches"] += e["exact"]
+    return out
+
+
+def add_other_calls(records, others, sample):
+    """This run's calls, plus another run's calls for each model that answered nothing in this run. Stops
+    when a call's moves, gold answer or phase differ from its decision's row."""
+    answered = {r["model"] for r in records if succeeded(r)}
+    taken = [r for r in others if r["model"] not in answered]
+    rows = {row["key"]: row for row in sample}
+    for r in taken:
+        row = rows.get(r["key"])
+        if row and (r["moves"] != [pb.move_text(move) for move in row["moves"]]
+                    or r["gold_index"] != row["gold_index"] or r["phase"] != row["phase"]):
+            raise ValueError(f"{r['key']}: the other calls' moves or gold answer differ from the rows file")
+    replaced = {r["model"] for r in taken}
+    return [r for r in records if r["model"] not in replaced] + taken
+
+
 def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, estimate=None, models=None,
           rules=None, precisions=None, earlier=None):
     """Every number of the trial's report. ours maps a name to its predictions on the whole set.
@@ -993,7 +1210,10 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
         answered = {e["key"] for e in entries}
         block = {"decisions drawn": len(sample), "decisions answered": len(entries),
                  "decisions not answered": [row["key"] for row in sample if row["key"] not in answered],
-                 "scores": score_entries(entries, samples, seed), "cost and time": cost_and_time(mine)}
+                 "scores": score_entries(entries, samples, seed), "cost and time": cost_and_time(mine),
+                 "reading": reading_block(entries, samples, seed)}
+        if model in REASONING_SETTINGS:
+            block["by reasoning"] = by_reasoning(entries, samples, seed)
         if estimate is not None:
             block["energy (EcoLogits estimate)"] = energy_of(mine, estimate)
         if precisions is not None and model in precisions:
@@ -1031,8 +1251,14 @@ def score(sample, records, ours, *, samples=BOOTSTRAP_SAMPLES, seed=DRAW_SEED, e
             }
         out["paired differences"][model] = {
             f"{model} minus {name}": paired_difference(entries, refs[name], samples, seed)
-            for name in ("untrained", "lora_4bit_mean", "most-common-move rule") if name in refs
+            for name in ("untrained", "lora_4bit_mean", "most-common-move rule", "first listed move") if name in refs
         }
+        for other, others in hosted.items():
+            if other != model and others:
+                out["paired differences"][model][f"{model} minus {other}"] = paired_difference(
+                    entries, as_reference(others), samples, seed)
+    out["exact matches by the solver's kind of move"] = by_solver_kind(
+        sample, {**{model: as_reference(entries) for model, entries in hosted.items()}, **refs})
     if estimate is None:
         out["energy"] = "EcoLogits is not installed in this Python; no energy estimate"
     if earlier is not None:
@@ -1099,7 +1325,7 @@ def main(argv=None):
     run_p = sub.choices["run"]
     run_p.add_argument("--progress", help="a file the run overwrites with one line per model after every call")
     run_p.add_argument("--phase", choices=("check", "full"), default="full")
-    run_p.add_argument("--key-file", help=f"a file holding {KEY_VARIABLE}=..., read when the variable is unset")
+    run_p.add_argument("--key-file", help=f"a file holding {KEY_VARIABLE}=...; it wins over the variable")
     run_p.add_argument("--cap", type=float, default=COST_CAP_USD,
                        help=f"the spending cap in USD for all calls in the folder, at most {MAX_CAP_USD}")
     run_p.add_argument("--workers", type=int, default=1, help=f"requests at once, 1 to {MAX_WORKERS}")
@@ -1113,6 +1339,8 @@ def main(argv=None):
     score_p.add_argument("--samples", type=int, default=BOOTSTRAP_SAMPLES)
     score_p.add_argument("--endpoints", nargs="*", default=[],
                          help="OpenRouter's endpoint lists for the models, to group the calls by precision")
+    score_p.add_argument("--other-calls", help="another run's calls.jsonl on the same decisions, for the hosted "
+                                               "models that answered nothing in this folder")
     score_p.add_argument("--earlier-calls", help="an earlier run's calls.jsonl, to count how often the moves agree")
     args = ap.parse_args(argv)
 
@@ -1138,15 +1366,20 @@ def main(argv=None):
             raise SystemExit(f"the cap may not exceed {MAX_CAP_USD} USD")
         key = read_key(key_file=args.key_file)
         if not key:
-            print(f"no OpenRouter key: set {KEY_VARIABLE} or pass --key-file; no request was sent", file=sys.stderr)
+            print(f"no OpenRouter key in the {key_source(args.key_file)}: pass --key-file or set {KEY_VARIABLE}; "
+                  "no request was sent", file=sys.stderr)
             return 2
         models = [m for m in RUN_ORDER if m in args.model] if args.model else list(RUN_ORDER)
         summary = Trial(sample, out, key, progress=args.progress, cap=args.cap, models=models,
-                        retry_models=tuple(args.retry_model), workers=args.workers).run(args.phase)
+                        retry_models=tuple(args.retry_model), workers=args.workers,
+                        key_from=key_source(args.key_file)).run(args.phase)
         print(json.dumps(summary, indent=1))
         return 0 if not summary["stopped everything"] else 1
 
-    records = read_jsonl(out / CALLS_NAME) if (out / CALLS_NAME).exists() else []
+    records = read_calls(out / CALLS_NAME) if (out / CALLS_NAME).exists() else []
+    calls_sha256 = sha256_file(out / CALLS_NAME) if records else None
+    if args.other_calls:
+        records = add_other_calls(records, read_calls(args.other_calls), sample)
     ours = {}
     for item in args.ours:
         name, sep, path = item.partition("=")
@@ -1156,10 +1389,11 @@ def main(argv=None):
     estimate = energy_estimator()
     precisions = provider_precisions([json.loads(Path(f).read_text(encoding="utf-8")) for f in args.endpoints]) \
         if args.endpoints else None
-    earlier = read_jsonl(args.earlier_calls) if args.earlier_calls else None
+    earlier = read_calls(args.earlier_calls) if args.earlier_calls else None
     result = score(sample, records, ours, samples=args.samples, estimate=estimate, rules=rule_entries(rows, sample),
                    precisions=precisions, earlier=earlier)
-    result["inputs"] = {"rows_sha256": digest, "calls_sha256": sha256_file(out / CALLS_NAME) if records else None,
+    result["inputs"] = {"rows_sha256": digest, "calls_sha256": calls_sha256,
+                        "other calls_sha256": sha256_file(args.other_calls) if args.other_calls else None,
                         "predictions_sha256": {item.partition("=")[0]: sha256_file(item.partition("=")[2])
                                                for item in args.ours},
                         "endpoint lists_sha256": {Path(f).name: sha256_file(f) for f in args.endpoints},
