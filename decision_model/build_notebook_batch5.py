@@ -146,10 +146,10 @@ MAX_GRAD_NORM = {pb.MAX_GRAD_NORM!r}
 RECORD_BATCH = {pb.RECORD_BATCH}  # rows per forward pass while head only records
 WARMUP_CALLS = {pb.WARMUP_CALLS}  # untimed calls before each one-at-a-time scoring
 MEMORY_LIMIT_BYTES = {pb.MEMORY_LIMIT_BYTES!r}  # 21 GB: above it, the trial tries groups of 4
-# The batch's cap (40 in request 219; raised to 45 by Joseph on 15 December 2026, request 300): the
-# run stops at the first check, before a phase or a forward pass, that finds the batch's compute
-# units at the cap: those spent before this run plus this run's. The builder sets the units spent
-# before.
+# The batch's cap (40 in request 219; raised to 45 by Joseph on 15 December 2026, request 300;
+# raised to 48 by Joseph on 20 December 2026, request 373): the run stops at the first check, before
+# a phase or a forward pass, that finds the batch's compute units at the cap: those spent before
+# this run plus this run's. The builder sets the units spent before.
 COMPUTE_UNIT_CAP = {pb.COMPUTE_UNIT_CAP!r}
 COMPUTE_UNITS_SPENT_BEFORE = __SPENT_BEFORE__
 if (MODE == "trial") != (PART is None):
