@@ -1,0 +1,2752 @@
+{
+ "decisions": 500,
+ "bootstrap samples": 10000,
+ "seed": 3407,
+ "drawn by phase": {
+  "postflop": 455,
+  "preflop": 45
+ },
+ "hosted models": {
+  "anthropic/claude-opus-5.5": {
+   "decisions drawn": 500,
+   "decisions answered": 500,
+   "decisions not answered": [],
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.684,
+     "exact match range": [
+      0.642,
+      0.724
+     ],
+     "action accuracy": 0.692,
+     "action accuracy range": [
+      0.652,
+      0.732
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.7555555555555555,
+     "exact match range": [
+      0.6222222222222222,
+      0.8666666666666667
+     ],
+     "action accuracy": 0.7555555555555555,
+     "action accuracy range": [
+      0.6222222222222222,
+      0.8666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.676923076923077,
+     "exact match range": [
+      0.6329670329670329,
+      0.7186813186813187
+     ],
+     "action accuracy": 0.6857142857142857,
+     "action accuracy range": [
+      0.6417582417582418,
+      0.7274725274725274
+     ]
+    }
+   },
+   "cost and time": {
+    "decisions answered": 500,
+    "failed requests": 2,
+    "cost_usd": 2.82644,
+    "cost per decision, USD": 0.00565288,
+    "cost per 1,000 decisions, USD": 5.65288,
+    "input tokens": 219220,
+    "input tokens per decision": 438.44,
+    "output tokens": 97478,
+    "output tokens per decision": 194.956,
+    "reasoning tokens": 82782,
+    "reasoning tokens per decision: mean, median, largest": [
+     165.564,
+     165.0,
+     704
+    ],
+    "output tokens per decision: mean, median, largest": [
+     194.956,
+     191.0,
+     707
+    ],
+    "invalid replies by cause": {
+     "cut off at the token limit": 0,
+     "refused by the model": 0,
+     "no legal letter": 0
+    },
+    "seconds per decision, mean": 4.443419711495932,
+    "seconds per decision, median": 4.430558795500474,
+    "seconds per decision, longest": 13.215874667999742,
+    "providers": {
+     "Claude Platform on AWS": 500
+    },
+    "cost sources": {
+     "reply": 500
+    },
+    "finish reasons": {
+     "stop": 500
+    },
+    "all 3,300 decisions at these rates": {
+     "cost_usd": 18.654504,
+     "minutes, one request at a time": 244.38808413227625,
+     "minutes, 4 requests at a time": 61.09702103306906
+    }
+   },
+   "reading": {
+    "replies read by each step": {
+     "last line": 500,
+     "first line": 0,
+     "start rule": 0
+    },
+    "replies the start rule cannot read": {
+     "decisions": 91,
+     "exact matches": 79
+    },
+    "replies the start rule reads as another move": [],
+    "scores under the start rule alone": {
+     "all": {
+      "decisions": 500,
+      "invalid replies": 91,
+      "exact match": 0.526,
+      "exact match range": [
+       0.482,
+       0.57
+      ],
+      "action accuracy": 0.534,
+      "action accuracy range": [
+       0.49,
+       0.578
+      ]
+     },
+     "preflop": {
+      "decisions": 45,
+      "invalid replies": 3,
+      "exact match": 0.7111111111111111,
+      "exact match range": [
+       0.5777777777777777,
+       0.8444444444444444
+      ],
+      "action accuracy": 0.7111111111111111,
+      "action accuracy range": [
+       0.5777777777777777,
+       0.8444444444444444
+      ]
+     },
+     "postflop": {
+      "decisions": 455,
+      "invalid replies": 88,
+      "exact match": 0.5076923076923077,
+      "exact match range": [
+       0.46153846153846156,
+       0.5538461538461539
+      ],
+      "action accuracy": 0.5164835164835165,
+      "action accuracy range": [
+       0.4703296703296703,
+       0.5626373626373626
+      ]
+     }
+    }
+   },
+   "by reasoning": {
+    "no reasoning tokens": {
+     "decisions": 192,
+     "invalid replies": 0,
+     "exact match": 0.84375,
+     "exact match range": [
+      0.7916666666666666,
+      0.8958333333333334
+     ],
+     "action accuracy": 0.8489583333333334,
+     "action accuracy range": [
+      0.796875,
+      0.8958333333333334
+     ]
+    },
+    "some reasoning tokens": {
+     "decisions": 308,
+     "invalid replies": 0,
+     "exact match": 0.5844155844155844,
+     "exact match range": [
+      0.5292207792207793,
+      0.6396103896103896
+     ],
+     "action accuracy": 0.5941558441558441,
+     "action accuracy range": [
+      0.538961038961039,
+      0.6493506493506493
+     ]
+    }
+   },
+   "energy (EcoLogits estimate)": {
+    "calls estimated": 500,
+    "calls without an estimate": 0,
+    "kWh, all calls": [
+     0.3128567060751075,
+     0.5904363933397795
+    ],
+    "Wh per 1,000 decisions": [
+     625.713412150215,
+     1180.872786679559
+    ]
+   }
+  },
+  "qwen/qwen3.5-397b-a17b": {
+   "decisions drawn": 500,
+   "decisions answered": 500,
+   "decisions not answered": [],
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.538,
+     "exact match range": [
+      0.494,
+      0.582
+     ],
+     "action accuracy": 0.55,
+     "action accuracy range": [
+      0.506,
+      0.592
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.6666666666666666,
+     "exact match range": [
+      0.5333333333333333,
+      0.8
+     ],
+     "action accuracy": 0.6666666666666666,
+     "action accuracy range": [
+      0.5333333333333333,
+      0.8
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.5252747252747253,
+     "exact match range": [
+      0.47912087912087914,
+      0.5714285714285714
+     ],
+     "action accuracy": 0.5384615384615384,
+     "action accuracy range": [
+      0.49230769230769234,
+      0.5846153846153846
+     ]
+    }
+   },
+   "cost and time": {
+    "decisions answered": 500,
+    "failed requests": 0,
+    "cost_usd": 0.0892627,
+    "cost per decision, USD": 0.0001785254,
+    "cost per 1,000 decisions, USD": 0.1785254,
+    "input tokens": 159657,
+    "input tokens per decision": 319.314,
+    "output tokens": 1000,
+    "output tokens per decision": 2.0,
+    "reasoning tokens": 0,
+    "reasoning tokens per decision: mean, median, largest": [
+     0.0,
+     0.0,
+     0
+    ],
+    "output tokens per decision: mean, median, largest": [
+     2.0,
+     2.0,
+     2
+    ],
+    "invalid replies by cause": {
+     "cut off at the token limit": 0,
+     "refused by the model": 0,
+     "no legal letter": 0
+    },
+    "seconds per decision, mean": 0.481144529155943,
+    "seconds per decision, median": 0.4077947530004167,
+    "seconds per decision, longest": 6.756678282999928,
+    "providers": {
+     "Parasail": 353,
+     "DeepInfra": 145,
+     "StreamLake": 2
+    },
+    "cost sources": {
+     "reply": 500
+    },
+    "finish reasons": {
+     "stop": 500
+    },
+    "all 3,300 decisions at these rates": {
+     "cost_usd": 0.5891338199999999,
+     "minutes, one request at a time": 26.462949103576868,
+     "minutes, 4 requests at a time": 6.615737275894217
+    }
+   },
+   "reading": {
+    "replies read by each step": {
+     "last line": 500,
+     "first line": 0,
+     "start rule": 0
+    },
+    "replies the start rule cannot read": {
+     "decisions": 0,
+     "exact matches": 0
+    },
+    "replies the start rule reads as another move": [],
+    "scores under the start rule alone": {
+     "all": {
+      "decisions": 500,
+      "invalid replies": 0,
+      "exact match": 0.538,
+      "exact match range": [
+       0.494,
+       0.582
+      ],
+      "action accuracy": 0.55,
+      "action accuracy range": [
+       0.506,
+       0.592
+      ]
+     },
+     "preflop": {
+      "decisions": 45,
+      "invalid replies": 0,
+      "exact match": 0.6666666666666666,
+      "exact match range": [
+       0.5333333333333333,
+       0.8
+      ],
+      "action accuracy": 0.6666666666666666,
+      "action accuracy range": [
+       0.5333333333333333,
+       0.8
+      ]
+     },
+     "postflop": {
+      "decisions": 455,
+      "invalid replies": 0,
+      "exact match": 0.5252747252747253,
+      "exact match range": [
+       0.47912087912087914,
+       0.5714285714285714
+      ],
+      "action accuracy": 0.5384615384615384,
+      "action accuracy range": [
+       0.49230769230769234,
+       0.5846153846153846
+      ]
+     }
+    }
+   },
+   "energy (EcoLogits estimate)": {
+    "calls estimated": 500,
+    "calls without an estimate": 0,
+    "kWh, all calls": [
+     0.001454394551517442,
+     0.0015211098979173244
+    ],
+    "Wh per 1,000 decisions": [
+     2.9087891030348842,
+     3.0422197958346486
+    ]
+   }
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "decisions drawn": 500,
+   "decisions answered": 500,
+   "decisions not answered": [],
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 1,
+     "exact match": 0.648,
+     "exact match range": [
+      0.606,
+      0.69
+     ],
+     "action accuracy": 0.65,
+     "action accuracy range": [
+      0.608,
+      0.692
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 1,
+     "exact match": 0.6666666666666666,
+     "exact match range": [
+      0.5333333333333333,
+      0.8
+     ],
+     "action accuracy": 0.6666666666666666,
+     "action accuracy range": [
+      0.5333333333333333,
+      0.8
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.6461538461538462,
+     "exact match range": [
+      0.6021978021978022,
+      0.6879120879120879
+     ],
+     "action accuracy": 0.6483516483516484,
+     "action accuracy range": [
+      0.6043956043956044,
+      0.6901098901098901
+     ]
+    }
+   },
+   "cost and time": {
+    "decisions answered": 500,
+    "failed requests": 0,
+    "cost_usd": 0.01114196377,
+    "cost per decision, USD": 2.2283927540000003e-05,
+    "cost per 1,000 decisions, USD": 0.02228392754,
+    "input tokens": 159922,
+    "input tokens per decision": 319.844,
+    "output tokens": 1000,
+    "output tokens per decision": 2.0,
+    "reasoning tokens": 0,
+    "reasoning tokens per decision: mean, median, largest": [
+     0.0,
+     0.0,
+     0
+    ],
+    "output tokens per decision: mean, median, largest": [
+     2.0,
+     2.0,
+     2
+    ],
+    "invalid replies by cause": {
+     "cut off at the token limit": 0,
+     "refused by the model": 0,
+     "no legal letter": 1
+    },
+    "seconds per decision, mean": 0.5164538044120563,
+    "seconds per decision, median": 0.4326941525014263,
+    "seconds per decision, longest": 5.715921207000065,
+    "providers": {
+     "Io Net": 30,
+     "CoreWeave": 63,
+     "Darkbloom": 151,
+     "Parasail": 3,
+     "NextBit": 161,
+     "Makora": 63,
+     "DeepInfra": 27,
+     "Amazon Bedrock": 2
+    },
+    "cost sources": {
+     "reply": 500
+    },
+    "finish reasons": {
+     "stop": 500
+    },
+    "all 3,300 decisions at these rates": {
+     "cost_usd": 0.07353696088200001,
+     "minutes, one request at a time": 28.4049592426631,
+     "minutes, 4 requests at a time": 7.101239810665775
+    }
+   },
+   "reading": {
+    "replies read by each step": {
+     "last line": 499,
+     "first line": 0,
+     "start rule": 0
+    },
+    "replies the start rule cannot read": {
+     "decisions": 0,
+     "exact matches": 0
+    },
+    "replies the start rule reads as another move": [],
+    "scores under the start rule alone": {
+     "all": {
+      "decisions": 500,
+      "invalid replies": 1,
+      "exact match": 0.648,
+      "exact match range": [
+       0.606,
+       0.69
+      ],
+      "action accuracy": 0.65,
+      "action accuracy range": [
+       0.608,
+       0.692
+      ]
+     },
+     "preflop": {
+      "decisions": 45,
+      "invalid replies": 1,
+      "exact match": 0.6666666666666666,
+      "exact match range": [
+       0.5333333333333333,
+       0.8
+      ],
+      "action accuracy": 0.6666666666666666,
+      "action accuracy range": [
+       0.5333333333333333,
+       0.8
+      ]
+     },
+     "postflop": {
+      "decisions": 455,
+      "invalid replies": 0,
+      "exact match": 0.6461538461538462,
+      "exact match range": [
+       0.6021978021978022,
+       0.6879120879120879
+      ],
+      "action accuracy": 0.6483516483516484,
+      "action accuracy range": [
+       0.6043956043956044,
+       0.6901098901098901
+      ]
+     }
+    }
+   },
+   "energy (EcoLogits estimate)": {
+    "calls estimated": 500,
+    "calls without an estimate": 0,
+    "kWh, all calls": [
+     0.00015979471552022046,
+     0.00015979471552022046
+    ],
+    "Wh per 1,000 decisions": [
+     0.3195894310404409,
+     0.3195894310404409
+    ]
+   }
+  }
+ },
+ "our models": {
+  "untrained": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.29,
+     "exact match range": [
+      0.252,
+      0.33
+     ],
+     "action accuracy": 0.308,
+     "action accuracy range": [
+      0.268,
+      0.35
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.4444444444444444,
+     "exact match range": [
+      0.3111111111111111,
+      0.5777777777777777
+     ],
+     "action accuracy": 0.4444444444444444,
+     "action accuracy range": [
+      0.3111111111111111,
+      0.5777777777777777
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.27472527472527475,
+     "exact match range": [
+      0.23516483516483516,
+      0.31648351648351647
+     ],
+     "action accuracy": 0.2945054945054945,
+     "action accuracy range": [
+      0.25274725274725274,
+      0.3384615384615385
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.3741925128700086,
+    "cost per 1,000 decisions, USD (L4 time)": 0.02837626555930899
+   }
+  },
+  "lora_4bit_seed3407": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.712,
+     "exact match range": [
+      0.672,
+      0.752
+     ],
+     "action accuracy": 0.712,
+     "action accuracy range": [
+      0.672,
+      0.752
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.8444444444444444,
+     "exact match range": [
+      0.7333333333333333,
+      0.9333333333333333
+     ],
+     "action accuracy": 0.8444444444444444,
+     "action accuracy range": [
+      0.7333333333333333,
+      0.9333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.6989010989010989,
+     "exact match range": [
+      0.6571428571428571,
+      0.7406593406593407
+     ],
+     "action accuracy": 0.6989010989010989,
+     "action accuracy range": [
+      0.6571428571428571,
+      0.7406593406593407
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.4139490736239968,
+    "cost per 1,000 decisions, USD (L4 time)": 0.031391138083153095
+   }
+  },
+  "lora_4bit_seed3408": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.712,
+     "exact match range": [
+      0.67,
+      0.752
+     ],
+     "action accuracy": 0.712,
+     "action accuracy range": [
+      0.67,
+      0.752
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.8444444444444444,
+     "exact match range": [
+      0.7333333333333333,
+      0.9333333333333333
+     ],
+     "action accuracy": 0.8444444444444444,
+     "action accuracy range": [
+      0.7333333333333333,
+      0.9333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.6989010989010989,
+     "exact match range": [
+      0.6571428571428571,
+      0.7406593406593407
+     ],
+     "action accuracy": 0.6989010989010989,
+     "action accuracy range": [
+      0.6571428571428571,
+      0.7406593406593407
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.4206978472459814,
+    "cost per 1,000 decisions, USD (L4 time)": 0.03190292008282026
+   }
+  },
+  "lora_4bit_seed3409": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.712,
+     "exact match range": [
+      0.672,
+      0.752
+     ],
+     "action accuracy": 0.712,
+     "action accuracy range": [
+      0.672,
+      0.752
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.8222222222222222,
+     "exact match range": [
+      0.7111111111111111,
+      0.9333333333333333
+     ],
+     "action accuracy": 0.8222222222222222,
+     "action accuracy range": [
+      0.7111111111111111,
+      0.9333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.701098901098901,
+     "exact match range": [
+      0.6593406593406593,
+      0.7428571428571429
+     ],
+     "action accuracy": 0.701098901098901,
+     "action accuracy range": [
+      0.6593406593406593,
+      0.7428571428571429
+     ]
+    }
+   },
+   "cost and time": {
+    "seconds per decision, mean": 0.4254992564419499,
+    "cost per 1,000 decisions, USD (L4 time)": 0.032267026946847875
+   }
+  },
+  "lora_4bit_mean": {
+   "seeds": 3,
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.712,
+     "exact match range": [
+      0.6746666666666666,
+      0.7473333333333334
+     ],
+     "action accuracy": 0.712,
+     "action accuracy range": [
+      0.6746666666666666,
+      0.7473333333333334
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.837037037037037,
+     "exact match range": [
+      0.7259259259259259,
+      0.9333333333333333
+     ],
+     "action accuracy": 0.837037037037037,
+     "action accuracy range": [
+      0.7259259259259259,
+      0.9333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.6996336996336996,
+     "exact match range": [
+      0.6615384615384615,
+      0.7369963369963369
+     ],
+     "action accuracy": 0.6996336996336996,
+     "action accuracy range": [
+      0.6615384615384615,
+      0.7369963369963369
+     ]
+    }
+   }
+  }
+ },
+ "heuristic rules": {
+  "most-common-move rule": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.508,
+     "exact match range": [
+      0.464,
+      0.552
+     ],
+     "action accuracy": 0.508,
+     "action accuracy range": [
+      0.464,
+      0.552
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.3333333333333333,
+     "exact match range": [
+      0.2,
+      0.4666666666666667
+     ],
+     "action accuracy": 0.3333333333333333,
+     "action accuracy range": [
+      0.2,
+      0.4666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.5252747252747253,
+     "exact match range": [
+      0.47912087912087914,
+      0.5714285714285714
+     ],
+     "action accuracy": 0.5252747252747253,
+     "action accuracy range": [
+      0.47912087912087914,
+      0.5714285714285714
+     ]
+    }
+   }
+  },
+  "first listed move": {
+   "scores": {
+    "all": {
+     "decisions": 500,
+     "invalid replies": 0,
+     "exact match": 0.524,
+     "exact match range": [
+      0.48,
+      0.568
+     ],
+     "action accuracy": 0.524,
+     "action accuracy range": [
+      0.48,
+      0.568
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "invalid replies": 0,
+     "exact match": 0.5111111111111111,
+     "exact match range": [
+      0.35555555555555557,
+      0.6666666666666666
+     ],
+     "action accuracy": 0.5111111111111111,
+     "action accuracy range": [
+      0.35555555555555557,
+      0.6666666666666666
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "invalid replies": 0,
+     "exact match": 0.5252747252747253,
+     "exact match range": [
+      0.47912087912087914,
+      0.5714285714285714
+     ],
+     "action accuracy": 0.5252747252747253,
+     "action accuracy range": [
+      0.47912087912087914,
+      0.5714285714285714
+     ]
+    }
+   }
+  }
+ },
+ "paired differences": {
+  "anthropic/claude-opus-5.5": {
+   "anthropic/claude-opus-5.5 minus untrained": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.394,
+     "exact match range": [
+      0.332,
+      0.456
+     ],
+     "action accuracy": 0.384,
+     "action accuracy range": [
+      0.322,
+      0.444
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.3111111111111111,
+     "exact match range": [
+      0.1111111111111111,
+      0.5111111111111111
+     ],
+     "action accuracy": 0.3111111111111111,
+     "action accuracy range": [
+      0.1111111111111111,
+      0.5111111111111111
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.4021978021978022,
+     "exact match range": [
+      0.3362637362637363,
+      0.46373626373626375
+     ],
+     "action accuracy": 0.3912087912087912,
+     "action accuracy range": [
+      0.3274725274725275,
+      0.45494505494505494
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus lora_4bit_seed3407": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.028,
+     "exact match range": [
+      -0.074,
+      0.02
+     ],
+     "action accuracy": -0.02,
+     "action accuracy range": [
+      -0.068,
+      0.028
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.08888888888888889,
+     "exact match range": [
+      -0.2,
+      0.022222222222222223
+     ],
+     "action accuracy": -0.08888888888888889,
+     "action accuracy range": [
+      -0.2,
+      0.022222222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.02197802197802198,
+     "exact match range": [
+      -0.07252747252747253,
+      0.02857142857142857
+     ],
+     "action accuracy": -0.013186813186813187,
+     "action accuracy range": [
+      -0.06593406593406594,
+      0.03736263736263736
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus lora_4bit_seed3408": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.028,
+     "exact match range": [
+      -0.074,
+      0.02
+     ],
+     "action accuracy": -0.02,
+     "action accuracy range": [
+      -0.068,
+      0.028
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.08888888888888889,
+     "exact match range": [
+      -0.2,
+      0.022222222222222223
+     ],
+     "action accuracy": -0.08888888888888889,
+     "action accuracy range": [
+      -0.2,
+      0.022222222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.02197802197802198,
+     "exact match range": [
+      -0.07252747252747253,
+      0.02857142857142857
+     ],
+     "action accuracy": -0.013186813186813187,
+     "action accuracy range": [
+      -0.06373626373626373,
+      0.03736263736263736
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus lora_4bit_seed3409": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.028,
+     "exact match range": [
+      -0.076,
+      0.02
+     ],
+     "action accuracy": -0.02,
+     "action accuracy range": [
+      -0.068,
+      0.028
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.06666666666666667,
+     "exact match range": [
+      -0.2,
+      0.06666666666666667
+     ],
+     "action accuracy": -0.06666666666666667,
+     "action accuracy range": [
+      -0.2,
+      0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.024175824175824177,
+     "exact match range": [
+      -0.07472527472527472,
+      0.026373626373626374
+     ],
+     "action accuracy": -0.015384615384615385,
+     "action accuracy range": [
+      -0.06593406593406594,
+      0.035164835164835165
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus most-common-move rule": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.176,
+     "exact match range": [
+      0.122,
+      0.23
+     ],
+     "action accuracy": 0.184,
+     "action accuracy range": [
+      0.128,
+      0.238
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.4222222222222222,
+     "exact match range": [
+      0.24444444444444444,
+      0.6
+     ],
+     "action accuracy": 0.4222222222222222,
+     "action accuracy range": [
+      0.24444444444444444,
+      0.6
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.15164835164835164,
+     "exact match range": [
+      0.0945054945054945,
+      0.2087912087912088
+     ],
+     "action accuracy": 0.16043956043956045,
+     "action accuracy range": [
+      0.10329670329670329,
+      0.2175824175824176
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus first listed move": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.16,
+     "exact match range": [
+      0.106,
+      0.214
+     ],
+     "action accuracy": 0.168,
+     "action accuracy range": [
+      0.114,
+      0.222
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.24444444444444444,
+     "exact match range": [
+      0.08888888888888889,
+      0.4
+     ],
+     "action accuracy": 0.24444444444444444,
+     "action accuracy range": [
+      0.08888888888888889,
+      0.4
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.15164835164835164,
+     "exact match range": [
+      0.0945054945054945,
+      0.2087912087912088
+     ],
+     "action accuracy": 0.16043956043956045,
+     "action accuracy range": [
+      0.10329670329670329,
+      0.2175824175824176
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus lora_4bit_mean": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.027999999999999994,
+     "exact match range": [
+      -0.07266666666666666,
+      0.01666666666666667
+     ],
+     "action accuracy": -0.019999999999999993,
+     "action accuracy range": [
+      -0.06533333333333333,
+      0.02533333333333334
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.08148148148148147,
+     "exact match range": [
+      -0.2,
+      0.029629629629629634
+     ],
+     "action accuracy": -0.08148148148148147,
+     "action accuracy range": [
+      -0.2,
+      0.029629629629629634
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.022710622710622703,
+     "exact match range": [
+      -0.06959706959706959,
+      0.023443223443223454
+     ],
+     "action accuracy": -0.013919413919413912,
+     "action accuracy range": [
+      -0.06153846153846153,
+      0.03369963369963371
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus qwen/qwen3.5-397b-a17b": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.146,
+     "exact match range": [
+      0.096,
+      0.196
+     ],
+     "action accuracy": 0.142,
+     "action accuracy range": [
+      0.094,
+      0.192
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.08888888888888889,
+     "exact match range": [
+      -0.022222222222222223,
+      0.2
+     ],
+     "action accuracy": 0.08888888888888889,
+     "action accuracy range": [
+      -0.022222222222222223,
+      0.2
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.15164835164835164,
+     "exact match range": [
+      0.0989010989010989,
+      0.2043956043956044
+     ],
+     "action accuracy": 0.14725274725274726,
+     "action accuracy range": [
+      0.0945054945054945,
+      0.2
+     ]
+    }
+   },
+   "anthropic/claude-opus-5.5 minus google/gemma-4-26b-a4b-it": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.036,
+     "exact match range": [
+      -0.012,
+      0.084
+     ],
+     "action accuracy": 0.042,
+     "action accuracy range": [
+      -0.006,
+      0.09
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.08888888888888889,
+     "exact match range": [
+      -0.022222222222222223,
+      0.2222222222222222
+     ],
+     "action accuracy": 0.08888888888888889,
+     "action accuracy range": [
+      -0.022222222222222223,
+      0.2222222222222222
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.03076923076923077,
+     "exact match range": [
+      -0.01978021978021978,
+      0.08131868131868132
+     ],
+     "action accuracy": 0.03736263736263736,
+     "action accuracy range": [
+      -0.015384615384615385,
+      0.09010989010989011
+     ]
+    }
+   }
+  },
+  "qwen/qwen3.5-397b-a17b": {
+   "qwen/qwen3.5-397b-a17b minus untrained": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.248,
+     "exact match range": [
+      0.18,
+      0.316
+     ],
+     "action accuracy": 0.242,
+     "action accuracy range": [
+      0.174,
+      0.308
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.2222222222222222,
+     "exact match range": [
+      0.022222222222222223,
+      0.4222222222222222
+     ],
+     "action accuracy": 0.2222222222222222,
+     "action accuracy range": [
+      0.022222222222222223,
+      0.4222222222222222
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.25054945054945055,
+     "exact match range": [
+      0.17802197802197803,
+      0.3208791208791209
+     ],
+     "action accuracy": 0.24395604395604395,
+     "action accuracy range": [
+      0.17142857142857143,
+      0.3142857142857143
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus lora_4bit_seed3407": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.174,
+     "exact match range": [
+      -0.222,
+      -0.126
+     ],
+     "action accuracy": -0.162,
+     "action accuracy range": [
+      -0.212,
+      -0.112
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17777777777777778,
+     "exact match range": [
+      -0.28888888888888886,
+      -0.06666666666666667
+     ],
+     "action accuracy": -0.17777777777777778,
+     "action accuracy range": [
+      -0.28888888888888886,
+      -0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.17362637362637362,
+     "exact match range": [
+      -0.22637362637362637,
+      -0.12087912087912088
+     ],
+     "action accuracy": -0.16043956043956045,
+     "action accuracy range": [
+      -0.21318681318681318,
+      -0.1076923076923077
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus lora_4bit_seed3408": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.174,
+     "exact match range": [
+      -0.218,
+      -0.13
+     ],
+     "action accuracy": -0.162,
+     "action accuracy range": [
+      -0.208,
+      -0.116
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17777777777777778,
+     "exact match range": [
+      -0.28888888888888886,
+      -0.06666666666666667
+     ],
+     "action accuracy": -0.17777777777777778,
+     "action accuracy range": [
+      -0.28888888888888886,
+      -0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.17362637362637362,
+     "exact match range": [
+      -0.22197802197802197,
+      -0.12527472527472527
+     ],
+     "action accuracy": -0.16043956043956045,
+     "action accuracy range": [
+      -0.210989010989011,
+      -0.11208791208791209
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus lora_4bit_seed3409": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.174,
+     "exact match range": [
+      -0.22,
+      -0.128
+     ],
+     "action accuracy": -0.162,
+     "action accuracy range": [
+      -0.208,
+      -0.116
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.15555555555555556,
+     "exact match range": [
+      -0.28888888888888886,
+      -0.044444444444444446
+     ],
+     "action accuracy": -0.15555555555555556,
+     "action accuracy range": [
+      -0.28888888888888886,
+      -0.044444444444444446
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.17582417582417584,
+     "exact match range": [
+      -0.22417582417582418,
+      -0.12747252747252746
+     ],
+     "action accuracy": -0.16263736263736264,
+     "action accuracy range": [
+      -0.21318681318681318,
+      -0.11208791208791209
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus most-common-move rule": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.03,
+     "exact match range": [
+      -0.018,
+      0.08
+     ],
+     "action accuracy": 0.042,
+     "action accuracy range": [
+      -0.008,
+      0.092
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.3333333333333333,
+     "exact match range": [
+      0.15555555555555556,
+      0.5111111111111111
+     ],
+     "action accuracy": 0.3333333333333333,
+     "action accuracy range": [
+      0.15555555555555556,
+      0.5111111111111111
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.0,
+     "exact match range": [
+      -0.05054945054945055,
+      0.05054945054945055
+     ],
+     "action accuracy": 0.013186813186813187,
+     "action accuracy range": [
+      -0.03736263736263736,
+      0.06373626373626373
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus first listed move": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.014,
+     "exact match range": [
+      -0.034,
+      0.062
+     ],
+     "action accuracy": 0.026,
+     "action accuracy range": [
+      -0.024,
+      0.074
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.15555555555555556,
+     "exact match range": [
+      0.0,
+      0.3111111111111111
+     ],
+     "action accuracy": 0.15555555555555556,
+     "action accuracy range": [
+      0.0,
+      0.3111111111111111
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.0,
+     "exact match range": [
+      -0.05054945054945055,
+      0.05054945054945055
+     ],
+     "action accuracy": 0.013186813186813187,
+     "action accuracy range": [
+      -0.03736263736263736,
+      0.06373626373626373
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus lora_4bit_mean": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.174,
+     "exact match range": [
+      -0.216,
+      -0.132
+     ],
+     "action accuracy": -0.162,
+     "action accuracy range": [
+      -0.2053333333333333,
+      -0.11799999999999998
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17037037037037037,
+     "exact match range": [
+      -0.28148148148148144,
+      -0.06666666666666667
+     ],
+     "action accuracy": -0.17037037037037037,
+     "action accuracy range": [
+      -0.28148148148148144,
+      -0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.17435897435897435,
+     "exact match range": [
+      -0.2205128205128205,
+      -0.12893772893772892
+     ],
+     "action accuracy": -0.16117216117216115,
+     "action accuracy range": [
+      -0.20805860805860804,
+      -0.11428571428571428
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus anthropic/claude-opus-5.5": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.146,
+     "exact match range": [
+      -0.196,
+      -0.096
+     ],
+     "action accuracy": -0.142,
+     "action accuracy range": [
+      -0.192,
+      -0.094
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.08888888888888889,
+     "exact match range": [
+      -0.2,
+      0.022222222222222223
+     ],
+     "action accuracy": -0.08888888888888889,
+     "action accuracy range": [
+      -0.2,
+      0.022222222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.15164835164835164,
+     "exact match range": [
+      -0.2043956043956044,
+      -0.0989010989010989
+     ],
+     "action accuracy": -0.14725274725274726,
+     "action accuracy range": [
+      -0.2,
+      -0.0945054945054945
+     ]
+    }
+   },
+   "qwen/qwen3.5-397b-a17b minus google/gemma-4-26b-a4b-it": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.11,
+     "exact match range": [
+      -0.15,
+      -0.07
+     ],
+     "action accuracy": -0.1,
+     "action accuracy range": [
+      -0.14,
+      -0.06
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.0,
+     "exact match range": [
+      -0.13333333333333333,
+      0.13333333333333333
+     ],
+     "action accuracy": 0.0,
+     "action accuracy range": [
+      -0.13333333333333333,
+      0.13333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.12087912087912088,
+     "exact match range": [
+      -0.16483516483516483,
+      -0.07912087912087912
+     ],
+     "action accuracy": -0.10989010989010989,
+     "action accuracy range": [
+      -0.15164835164835164,
+      -0.06813186813186813
+     ]
+    }
+   }
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "google/gemma-4-26b-a4b-it minus untrained": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.358,
+     "exact match range": [
+      0.284,
+      0.43
+     ],
+     "action accuracy": 0.342,
+     "action accuracy range": [
+      0.268,
+      0.416
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.2222222222222222,
+     "exact match range": [
+      0.0,
+      0.4444444444444444
+     ],
+     "action accuracy": 0.2222222222222222,
+     "action accuracy range": [
+      0.0,
+      0.4444444444444444
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.37142857142857144,
+     "exact match range": [
+      0.2923076923076923,
+      0.4461538461538462
+     ],
+     "action accuracy": 0.35384615384615387,
+     "action accuracy range": [
+      0.27472527472527475,
+      0.4307692307692308
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus lora_4bit_seed3407": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.064,
+     "exact match range": [
+      -0.104,
+      -0.024
+     ],
+     "action accuracy": -0.062,
+     "action accuracy range": [
+      -0.104,
+      -0.022
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17777777777777778,
+     "exact match range": [
+      -0.3111111111111111,
+      -0.06666666666666667
+     ],
+     "action accuracy": -0.17777777777777778,
+     "action accuracy range": [
+      -0.3111111111111111,
+      -0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.05274725274725275,
+     "exact match range": [
+      -0.0967032967032967,
+      -0.01098901098901099
+     ],
+     "action accuracy": -0.05054945054945055,
+     "action accuracy range": [
+      -0.0945054945054945,
+      -0.008791208791208791
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus lora_4bit_seed3408": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.064,
+     "exact match range": [
+      -0.106,
+      -0.024
+     ],
+     "action accuracy": -0.062,
+     "action accuracy range": [
+      -0.104,
+      -0.022
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17777777777777778,
+     "exact match range": [
+      -0.3111111111111111,
+      -0.06666666666666667
+     ],
+     "action accuracy": -0.17777777777777778,
+     "action accuracy range": [
+      -0.3111111111111111,
+      -0.06666666666666667
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.05274725274725275,
+     "exact match range": [
+      -0.0945054945054945,
+      -0.01098901098901099
+     ],
+     "action accuracy": -0.05054945054945055,
+     "action accuracy range": [
+      -0.0945054945054945,
+      -0.006593406593406593
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus lora_4bit_seed3409": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.064,
+     "exact match range": [
+      -0.1,
+      -0.028
+     ],
+     "action accuracy": -0.062,
+     "action accuracy range": [
+      -0.098,
+      -0.026
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.15555555555555556,
+     "exact match range": [
+      -0.28888888888888886,
+      -0.022222222222222223
+     ],
+     "action accuracy": -0.15555555555555556,
+     "action accuracy range": [
+      -0.28888888888888886,
+      -0.022222222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.054945054945054944,
+     "exact match range": [
+      -0.09230769230769231,
+      -0.01978021978021978
+     ],
+     "action accuracy": -0.05274725274725275,
+     "action accuracy range": [
+      -0.09010989010989011,
+      -0.015384615384615385
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus most-common-move rule": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.14,
+     "exact match range": [
+      0.1,
+      0.18
+     ],
+     "action accuracy": 0.142,
+     "action accuracy range": [
+      0.102,
+      0.182
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.3333333333333333,
+     "exact match range": [
+      0.1111111111111111,
+      0.5333333333333333
+     ],
+     "action accuracy": 0.3333333333333333,
+     "action accuracy range": [
+      0.1111111111111111,
+      0.5333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.12087912087912088,
+     "exact match range": [
+      0.08131868131868132,
+      0.16043956043956045
+     ],
+     "action accuracy": 0.12307692307692308,
+     "action accuracy range": [
+      0.08351648351648351,
+      0.16263736263736264
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus first listed move": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.124,
+     "exact match range": [
+      0.086,
+      0.162
+     ],
+     "action accuracy": 0.126,
+     "action accuracy range": [
+      0.088,
+      0.164
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.15555555555555556,
+     "exact match range": [
+      0.0,
+      0.3111111111111111
+     ],
+     "action accuracy": 0.15555555555555556,
+     "action accuracy range": [
+      0.0,
+      0.3111111111111111
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.12087912087912088,
+     "exact match range": [
+      0.08131868131868132,
+      0.16043956043956045
+     ],
+     "action accuracy": 0.12307692307692308,
+     "action accuracy range": [
+      0.08351648351648351,
+      0.16263736263736264
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus lora_4bit_mean": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.06399999999999999,
+     "exact match range": [
+      -0.09933333333333333,
+      -0.029333333333333326
+     ],
+     "action accuracy": -0.06199999999999999,
+     "action accuracy range": [
+      -0.09733333333333333,
+      -0.027333333333333324
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.17037037037037037,
+     "exact match range": [
+      -0.29629629629629634,
+      -0.05185185185185184
+     ],
+     "action accuracy": -0.17037037037037037,
+     "action accuracy range": [
+      -0.29629629629629634,
+      -0.05185185185185184
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.05347985347985347,
+     "exact match range": [
+      -0.09010989010989011,
+      -0.017582417582417575
+     ],
+     "action accuracy": -0.05128205128205127,
+     "action accuracy range": [
+      -0.08791208791208792,
+      -0.015384615384615377
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus anthropic/claude-opus-5.5": {
+    "all": {
+     "decisions": 500,
+     "exact match": -0.036,
+     "exact match range": [
+      -0.084,
+      0.012
+     ],
+     "action accuracy": -0.042,
+     "action accuracy range": [
+      -0.09,
+      0.006
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": -0.08888888888888889,
+     "exact match range": [
+      -0.2222222222222222,
+      0.022222222222222223
+     ],
+     "action accuracy": -0.08888888888888889,
+     "action accuracy range": [
+      -0.2222222222222222,
+      0.022222222222222223
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": -0.03076923076923077,
+     "exact match range": [
+      -0.08131868131868132,
+      0.01978021978021978
+     ],
+     "action accuracy": -0.03736263736263736,
+     "action accuracy range": [
+      -0.09010989010989011,
+      0.015384615384615385
+     ]
+    }
+   },
+   "google/gemma-4-26b-a4b-it minus qwen/qwen3.5-397b-a17b": {
+    "all": {
+     "decisions": 500,
+     "exact match": 0.11,
+     "exact match range": [
+      0.07,
+      0.15
+     ],
+     "action accuracy": 0.1,
+     "action accuracy range": [
+      0.06,
+      0.14
+     ]
+    },
+    "preflop": {
+     "decisions": 45,
+     "exact match": 0.0,
+     "exact match range": [
+      -0.13333333333333333,
+      0.13333333333333333
+     ],
+     "action accuracy": 0.0,
+     "action accuracy range": [
+      -0.13333333333333333,
+      0.13333333333333333
+     ]
+    },
+    "postflop": {
+     "decisions": 455,
+     "exact match": 0.12087912087912088,
+     "exact match range": [
+      0.07912087912087912,
+      0.16483516483516483
+     ],
+     "action accuracy": 0.10989010989010989,
+     "action accuracy range": [
+      0.06813186813186813,
+      0.15164835164835164
+     ]
+    }
+   }
+  }
+ },
+ "exact matches by the solver's kind of move": {
+  "anthropic/claude-opus-5.5": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 96
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 41
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 99
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 19
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 87
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 16
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 13
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 96
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 36
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 86
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 19
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 71
+    }
+   }
+  },
+  "qwen/qwen3.5-397b-a17b": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 76
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 10
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 106
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 10
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 67
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 14
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 4
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 12
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 76
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 6
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 94
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 10
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 53
+    }
+   }
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 121
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 111
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 8
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 79
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 17
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 4
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 9
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 121
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 1
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 102
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 8
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 62
+    }
+   }
+  },
+  "untrained": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 0
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 72
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 25
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 31
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 17
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 0
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 15
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 0
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 67
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 10
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 31
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 17
+    }
+   }
+  },
+  "lora_4bit_seed3407": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 34
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 101
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 91
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 20
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 13
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 29
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 88
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 71
+    }
+   }
+  },
+  "lora_4bit_seed3408": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 124
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 39
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 110
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 3
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 80
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 20
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 13
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 124
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 34
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 97
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 3
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 60
+    }
+   }
+  },
+  "lora_4bit_seed3409": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 23
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 102
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 1
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 100
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 20
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 12
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 18
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 90
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 1
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 80
+    }
+   }
+  },
+  "most-common-move rule": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 0
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 124
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 0
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 0
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 0
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 15
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 0
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 109
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 0
+    }
+   }
+  },
+  "first listed move": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 111
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 16
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 16
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 2
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 130
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 0
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 109
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 0
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 0
+    }
+   }
+  },
+  "lora_4bit_mean": {
+   "all": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 128.0
+    },
+    "raise": {
+     "decisions": 83,
+     "exact matches": 31.999999999999993
+    },
+    "fold": {
+     "decisions": 124,
+     "exact matches": 104.33333333333334
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 1.3333333333333333
+    },
+    "call": {
+     "decisions": 129,
+     "exact matches": 90.33333333333334
+    }
+   },
+   "preflop": {
+    "call": {
+     "decisions": 22,
+     "exact matches": 20.0
+    },
+    "raise": {
+     "decisions": 8,
+     "exact matches": 5.0
+    },
+    "fold": {
+     "decisions": 15,
+     "exact matches": 12.666666666666664
+    }
+   },
+   "postflop": {
+    "check": {
+     "decisions": 130,
+     "exact matches": 128.0
+    },
+    "raise": {
+     "decisions": 75,
+     "exact matches": 26.999999999999993
+    },
+    "fold": {
+     "decisions": 109,
+     "exact matches": 91.66666666666669
+    },
+    "bet": {
+     "decisions": 34,
+     "exact matches": 1.3333333333333333
+    },
+    "call": {
+     "decisions": 107,
+     "exact matches": 70.33333333333334
+    }
+   }
+  }
+ },
+ "exact match, this folder minus the joined folder": {
+  "anthropic/claude-opus-5.5": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.675,
+   "the joined folder": 0.72,
+   "difference": -0.04499999999999993,
+   "range": [
+    -0.14249999999999996,
+    0.05499999999999994
+   ]
+  },
+  "qwen/qwen3.5-397b-a17b": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.535,
+   "the joined folder": 0.55,
+   "difference": -0.015000000000000013,
+   "range": [
+    -0.125,
+    0.09250000000000003
+   ]
+  },
+  "google/gemma-4-26b-a4b-it": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.635,
+   "the joined folder": 0.7,
+   "difference": -0.06499999999999995,
+   "range": [
+    -0.16500000000000004,
+    0.03749999999999998
+   ]
+  },
+  "untrained": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.2975,
+   "the joined folder": 0.26,
+   "difference": 0.03749999999999998,
+   "range": [
+    -0.06,
+    0.1325
+   ]
+  },
+  "lora_4bit_seed3407": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.7075,
+   "the joined folder": 0.73,
+   "difference": -0.022499999999999964,
+   "range": [
+    -0.12,
+    0.07499999999999996
+   ]
+  },
+  "lora_4bit_seed3408": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.7125,
+   "the joined folder": 0.71,
+   "difference": 0.0025000000000000577,
+   "range": [
+    -0.09499999999999997,
+    0.10250000000000004
+   ]
+  },
+  "lora_4bit_seed3409": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.705,
+   "the joined folder": 0.74,
+   "difference": -0.03500000000000003,
+   "range": [
+    -0.13,
+    0.06000000000000005
+   ]
+  },
+  "most-common-move rule": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.505,
+   "the joined folder": 0.52,
+   "difference": -0.015000000000000013,
+   "range": [
+    -0.12250000000000005,
+    0.09249999999999997
+   ]
+  },
+  "first listed move": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.5175,
+   "the joined folder": 0.55,
+   "difference": -0.032500000000000084,
+   "range": [
+    -0.14249999999999996,
+    0.07500000000000001
+   ]
+  },
+  "lora_4bit_mean": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.7083333333333333,
+   "the joined folder": 0.7266666666666667,
+   "difference": -0.018333333333333424,
+   "range": [
+    -0.1050000000000001,
+    0.06916666666666671
+   ]
+  },
+  "anthropic/claude-opus-5.5, start rule alone": {
+   "decisions": {
+    "this folder": 400,
+    "the joined folder": 100
+   },
+   "this folder": 0.5225,
+   "the joined folder": 0.54,
+   "difference": -0.01750000000000007,
+   "range": [
+    -0.12499999999999994,
+    0.09000000000000002
+   ]
+  }
+ },
+ "inputs": {
+  "rows_sha256": "30e07b483c7b67bbb50084746f802306e92a631f1ed92fee848812c4626f979f",
+  "calls_sha256": "67ee374f212ffb871afa8292ecc95c314b1a6472495ddee5932f409a1b536228",
+  "joined calls_sha256": "333013f513a3cf2c5c1b1a2444e93787000f9bd07364f21295b603d19e1fb6fb",
+  "other calls_sha256": "1fcc6b6b52d39b1af75d235be6579cd47d76e184cac7b71d386fdde6e98c1b7e",
+  "predictions_sha256": {
+   "untrained": "f67f33255f66b07ec5fed81a6e3b5dbc138d015de4ccc74c25c465d123f39d62",
+   "lora_4bit_seed3407": "9fa0736c4c5fde4031c59a33039ee12336d4ead749360e2c7d33273998340507",
+   "lora_4bit_seed3408": "d2ddc2f9591aacc9a76ece7674616102a7f1a2d860062b2c8ec06991287faa51",
+   "lora_4bit_seed3409": "45da9294f873c99f41223b08c6a504468d89229fd10ccf50734c06a2688028c7"
+  },
+  "endpoint lists_sha256": {},
+  "earlier calls_sha256": null
+ }
+}

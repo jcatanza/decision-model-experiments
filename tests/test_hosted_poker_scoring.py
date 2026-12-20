@@ -22,6 +22,8 @@ from decision_model import hosted_poker_scoring as hp  # noqa: E402
 from decision_model import poker_build as pb  # noqa: E402
 
 FAKE_KEY = "sk-or-made-up-key-0123456789"
+OPUS = "anthropic/claude-opus-5.5"
+NO_REASONING = ("google/gemma-4-26b-a4b-it", "qwen/qwen3.5-397b-a17b")
 
 
 def make_row(i, phase="postflop", moves=("check", "bet 10", "bet 24"), gold=1, part="validation"):
@@ -45,7 +47,7 @@ def made_up_rows(preflop=3, postflop=30):
 
 
 def reply(content="B", cost=0.0001, reasoning_tokens=0, provider="FakeHost", reasoning=None, status=200,
-          prompt_tokens=300, completion_tokens=1):
+          prompt_tokens=300, completion_tokens=1, finish_reason="stop", native=None):
     message = {"role": "assistant", "content": content}
     if reasoning is not None:
         message["reasoning"] = reasoning
@@ -54,7 +56,8 @@ def reply(content="B", cost=0.0001, reasoning_tokens=0, provider="FakeHost", rea
     if cost is not None:
         usage["cost"] = cost
     return status, {"id": "gen-1", "provider": provider, "model": "made/up",
-                    "choices": [{"message": message, "finish_reason": "stop"}], "usage": usage}
+                    "choices": [{"message": message, "finish_reason": finish_reason, "native_finish_reason": native}],
+                    "usage": usage}
 
 
 class FakeOpenRouter:
@@ -104,6 +107,22 @@ class TestDraw(unittest.TestCase):
         self.assertEqual([r["key"] for r in first], sorted((r["key"] for r in first), key=order.index))
         self.assertNotEqual([r["key"] for r in first], [r["key"] for r in hp.draw(rows, 11, 3408)])
 
+    def test_a_second_draw_leaves_out_the_first_and_keeps_the_shares(self):
+        rows = made_up_rows(preflop=300, postflop=3000)
+        first = hp.draw(rows, 100)
+        keys = {r["key"] for r in first}
+        second = hp.draw(rows, 400, exclude=keys)
+        self.assertEqual(len(second), 400)
+        self.assertFalse(keys & {r["key"] for r in second})
+        self.assertEqual(sum(r["phase"] == "preflop" for r in second), 36)
+        self.assertEqual(sum(r["phase"] == "preflop" for r in first + second), 45)
+        self.assertEqual([r["key"] for r in second], [r["key"] for r in hp.draw(rows, 400, exclude=sorted(keys))])
+        self.assertEqual([r["key"] for r in first], [r["key"] for r in hp.draw(rows, 100, exclude=())])
+        with self.assertRaises(ValueError):
+            hp.draw(rows, 400, exclude={"postflop-900900"})
+        with self.assertRaises(ValueError):  # 3,300 decisions less 100 leave too few
+            hp.draw(rows, 3300, exclude=keys)
+
     def test_sample_record_and_rows_round_trip(self):
         rows = made_up_rows()
         sample = hp.draw(rows, 11)
@@ -131,6 +150,25 @@ class TestMessageAndReply(unittest.TestCase):
         self.assertEqual(set(hp.MAX_PRICE), set(hp.MODELS))
         self.assertEqual(set(hp.RUN_ORDER), set(hp.MODELS))
 
+    def test_opus_alone_gets_low_effort_no_temperature_and_room_to_reason(self):
+        body = hp.request_body(OPUS, "hello")
+        self.assertNotIn("temperature", body)
+        self.assertEqual(body["reasoning"], {"effort": "low"})
+        self.assertEqual(body["max_tokens"], 2000)
+        self.assertEqual(body["provider"], {"max_price": {"prompt": 4.0, "completion": 20.0},
+                                            "require_parameters": True})
+        self.assertEqual(body["messages"], [{"role": "user", "content": "hello"}])
+        self.assertEqual(set(hp.REASONING_SETTINGS), {OPUS})
+        for model in ("google/gemma-4-26b-a4b-it", "qwen/qwen3.5-397b-a17b"):
+            self.assertEqual(hp.request_body(model, "hello"), {
+                "model": model, "messages": [{"role": "user", "content": "hello"}], "temperature": 0,
+                "max_tokens": 10, "reasoning": {"enabled": False}, "usage": {"include": True},
+                "provider": {"max_price": hp.MAX_PRICE[model]}})
+
+    def test_worst_case_counts_every_output_token_and_a_token_per_byte(self):
+        # 2,000 output tokens at 20 USD and 500 + 100 input tokens at 4 USD, per million
+        self.assertAlmostEqual(hp.worst_case_usd(OPUS, ["x" * 60, "x" * 100]), 0.04 + 600 * 4 / 1e6)
+
     def test_parse_reply(self):
         cases = {"B": 1, "b": 1, " **C** ": 2, "(B)": 1, "B.": 1, "B. Bet 10": 1, "Answer: B": 1,
                  "The answer is C.": 2, "C (Bet 24)": 2, "B - Bet 10": 1, "B\nBet 10": 1, "A": 0,
@@ -138,19 +176,97 @@ class TestMessageAndReply(unittest.TestCase):
         for text, expected in cases.items():
             with self.subTest(text=text):
                 self.assertEqual(hp.parse_reply(text, 3), expected)
+                # the start rule alone reads all of these the same, so the steps before it change none of them
+                self.assertEqual(hp.start_letter(text, 3), expected)
         self.assertIsNone(hp.parse_reply(None, 3))
         self.assertIsNone(hp.parse_reply("B", 1))
 
 
+    def test_a_letter_alone_on_the_last_line_then_the_first_then_the_start_rule(self):
+        real = ["K high, bluffed river; BB check-raise all-in. Fold.\n\n**A**",  # two of Opus's replies, the second cut
+                "Board is Qc Ad Kh 3d 8c, and I hold Q2 for third pair.\n\nChecking for showdown is better.\n\n**A**"]
+        for text in real:
+            self.assertEqual(hp.read_reply(text, 2), (0, hp.LAST_LINE))
+            self.assertIsNone(hp.start_letter(text, 2))
+        cases = {"I would bet.\n\n**(B).**\n": 1, "I would bet.\n'C'": 2, "I would bet.\n\u201cB\u201d": 1,
+                 "I would bet.\n**D**": None,  # no fourth move
+                 "I would bet.\nb": None, "I would bet.\nA call": None, "I would bet.\nAnswer: B": None,
+                 "I would bet.\nB or C": None, "B\nbecause it wins": 1, "**B**\n\nbecause it wins": 1, "So B\nbecause it wins": None,
+                 "I take B": None, "I would bet.\n\n---": None}
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(hp.parse_reply(text, 3), expected)
+        steps = {"B. Bet 10\n\n**A**": (0, hp.LAST_LINE),  # the last line wins over the start
+                 "A-high flop, so I bet.\n\n**B**": (1, hp.LAST_LINE), "**C**\n\nNo, wait.\n\n**B**": (1, hp.LAST_LINE),
+                 "**B**\n\nThe board pairs, so I bet.": (1, hp.FIRST_LINE),
+                 "**B**\n\nI bet.\n\n**D**": (1, hp.FIRST_LINE),  # no fourth move, so the last line names none
+                 "B. Bet 10\nbecause it wins": (1, hp.START_RULE), "b": (1, hp.START_RULE), "B": (1, hp.LAST_LINE),
+                 "I bet.\n**B**\nIt wins.": (None, None)}  # alone on a line between the first and the last
+        for text, expected in steps.items():
+            with self.subTest(text=text):
+                self.assertEqual(hp.read_reply(text, 3), expected)
+
+    def test_a_cut_off_reply_of_any_model_skips_the_last_line(self):
+        text = "B. Bet 10\n\nA"  # the last A may open a sentence that the token limit cut short
+        for model in NO_REASONING:
+            for limit in ({"finish_reason": "length"}, {"native": "max_tokens"}):
+                cut = hp.call_record(model, make_row(1), *reply(text, **limit), 1.0, "t")
+                self.assertEqual((cut["chosen_index"], cut["letter_read_by"]), (1, hp.START_RULE))
+                self.assertEqual(hp.read_choice(dict(cut, chosen_index=None))["chosen_index"], 1)  # read from a file
+            whole = hp.call_record(model, make_row(1), *reply(text), 1.0, "t")
+            self.assertEqual((whole["chosen_index"], whole["letter_read_by"]), (0, hp.LAST_LINE))
+            unclear = hp.call_record(model, make_row(1), *reply("I would bet.\nA", finish_reason="length"), 1.0, "t")
+            self.assertIsNone(unclear["chosen_index"])
+            one = hp.call_record(model, make_row(1), *reply("**B**", finish_reason="length"), 1.0, "t")
+            self.assertEqual((one["chosen_index"], one["letter_read_by"]), (1, hp.FIRST_LINE))
+
+    def test_a_cut_off_opus_reply_stays_invalid_whatever_its_last_line(self):
+        record = hp.call_record(OPUS, make_row(1), *reply("I fold.\n\n**A**", finish_reason="length"), 1.0, "t")
+        self.assertEqual((record["chosen_index"], record["letter_read_by"]), (None, None))
+        whole = hp.call_record(OPUS, make_row(1), *reply("I fold.\n\n**A**"), 1.0, "t")
+        self.assertEqual((whole["chosen_index"], whole["letter_read_by"]), (0, hp.LAST_LINE))
+
+
 class TestKey(unittest.TestCase):
-    def test_environment_first_then_file(self):
+    def test_the_key_file_wins_whenever_it_is_given(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / ".env"
             path.write_text(f"OTHER=1\nexport {hp.KEY_VARIABLE}='from-file'\n", encoding="utf-8")
-            self.assertEqual(hp.read_key({hp.KEY_VARIABLE: "from-env"}, path), "from-env")
+            environ = {hp.KEY_VARIABLE: "from-env"}
+            self.assertEqual(hp.read_key(environ, path), "from-file")
             self.assertEqual(hp.read_key({}, path), "from-file")
-            self.assertIsNone(hp.read_key({}, Path(tmp) / "missing"))
+            self.assertEqual(hp.read_key(environ, None), "from-env")
             self.assertIsNone(hp.read_key({}, None))
+            # a key file that is missing or holds no key never falls back to the environment's key
+            self.assertIsNone(hp.read_key(environ, Path(tmp) / "missing"))
+            path.write_text("OTHER=1\n", encoding="utf-8")
+            self.assertIsNone(hp.read_key(environ, path))
+            self.assertEqual((hp.key_source(path), hp.key_source(None)), ("key file", "environment variable"))
+
+    def test_a_run_sends_the_key_files_key_and_says_so(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rows_path, out, key_path = Path(tmp) / "rows.jsonl", Path(tmp) / "out", Path(tmp) / "key.env"
+            rows = made_up_rows()
+            rows_path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            key_path.write_text(f"{hp.KEY_VARIABLE}={FAKE_KEY}\n", encoding="utf-8")
+            out.mkdir()
+            hp.write_json(out / hp.SAMPLE_NAME, hp.sample_record(rows, hp.draw(rows, 11), hp.sha256_file(rows_path)))
+            fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.005))
+            real_trial = hp.Trial
+
+            def fake_trial(*args, **kwargs):
+                return real_trial(*args, post=fake.post, get=fake.get, sleep=lambda s: None, **kwargs)
+
+            with mock.patch.object(hp, "load_rows", lambda path, sha: (rows, hp.sha256_file(path))), \
+                    mock.patch.object(hp, "Trial", fake_trial), mock.patch("builtins.print"), \
+                    mock.patch.dict(hp.os.environ, {hp.KEY_VARIABLE: "a-different-key"}):
+                status = hp.main(["run", "--rows", str(rows_path), "--out", str(out), "--rows-sha256", "", "--model", OPUS,
+                                  "--phase", "check", "--key-file", str(key_path), "--progress", str(out / "P.txt")])
+            self.assertEqual(status, 0)
+            self.assertEqual(fake.keys, [FAKE_KEY] * 5)
+            progress = (out / "P.txt").read_text(encoding="utf-8")
+            self.assertIn("OpenRouter key from: key file\n", progress)
+            self.assertNotIn(FAKE_KEY, progress)
 
     def test_run_without_a_key_sends_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -240,11 +356,11 @@ class TestTrial(unittest.TestCase):
 
     def test_the_cap_is_never_passed(self):
         fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.004))
-        _, summary = run_trial(self.folder, self.sample, fake, cap=0.08)
-        self.assertLessEqual(summary["spent_usd"], 0.08)
+        _, summary = run_trial(self.folder, self.sample, fake, cap=0.05, models=NO_REASONING)
+        self.assertLessEqual(summary["spent_usd"], 0.05)
         self.assertIn("cap", summary["stopped everything"])
         # every model got its 5-call check before the cap stopped the rest
-        self.assertTrue(all(sum(r["model"] == m for r in self.records()) >= 5 for m in hp.MODELS))
+        self.assertTrue(all(sum(r["model"] == m for r in self.records()) >= 5 for m in NO_REASONING))
 
     def test_errors_in_a_row_stop_a_model_and_401_stops_everything(self):
         def answer(model, n, body):
@@ -402,6 +518,156 @@ class TestTrial(unittest.TestCase):
         self.assertIn("cap", summary["stopped everything"])
         self.assertEqual(len(fake.bodies), len(self.records()))
 
+    def test_opus_reasoning_is_expected_and_recorded(self):
+        fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.005, reasoning_tokens=180 + n, completion_tokens=190,
+                                                           reasoning="thinking"))
+        _, summary = run_trial(self.folder, self.sample, fake, phase="check", cap=1.0, models=(OPUS,))
+        self.assertEqual(len(self.records()), 5)
+        self.assertIsNone(summary["models"][OPUS]["stopped"])
+        self.assertAlmostEqual(summary["models"][OPUS]["projected cost of the draw, USD"], 0.055)
+        # a resumed run keeps going after earlier reasoning and sends no decision twice
+        _, summary = run_trial(self.folder, self.sample, fake, cap=1.0, models=(OPUS,), workers=4)
+        records = self.records()
+        self.assertEqual(sorted(r["reasoning_tokens"] for r in records), list(range(180, 191)))
+        self.assertEqual(len({r["key"] for r in records}), 11)
+        self.assertIsNone(summary["stopped everything"])
+
+    def test_opus_stops_when_its_first_calls_project_a_cost_above_the_cap(self):
+        fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.02, reasoning_tokens=900, completion_tokens=910))
+        _, summary = run_trial(self.folder, self.sample, fake, cap=0.2, models=(OPUS,))
+        self.assertEqual(len(self.records()), 5)  # 11 decisions at 0.02 USD would cost 0.22 USD
+        self.assertIn("project 0.2200 USD", summary["models"][OPUS]["stopped"])
+        _, summary = run_trial(self.folder, self.sample, fake, cap=0.2, models=(OPUS,))
+        self.assertEqual(len(self.records()), 5)  # a resumed run stops there too
+
+    def test_cut_off_and_refused_replies_are_invalid_and_counted_apart(self):
+        def answer(model, n, body):
+            return {1: reply("", finish_reason="length", native="max_tokens", completion_tokens=2000),
+                    2: reply("B", finish_reason="content_filter", native="refusal"),
+                    7: reply("I would call"),
+                    8: reply("B", finish_reason="length")}.get(n, reply())
+
+        _, summary = run_trial(self.folder, self.sample, FakeOpenRouter(answer), cap=1.0, models=(OPUS,))
+        self.assertEqual(summary["models"][OPUS]["decisions answered"], 11)
+        self.assertEqual(summary["models"][OPUS]["invalid replies"], 4)
+        self.assertEqual(summary["models"][OPUS]["invalid replies by cause"],
+                         {hp.CUT_OFF: 2, hp.REFUSED: 1, "no legal letter": 1})
+        block = hp.score(self.sample, self.records(), {}, samples=50)["hosted models"][OPUS]
+        self.assertEqual(block["scores"]["all"]["invalid replies"], 4)
+        self.assertEqual(block["cost and time"]["invalid replies by cause"][hp.CUT_OFF], 2)
+        self.assertEqual(block["cost and time"]["output tokens per decision: mean, median, largest"][2], 2000)
+        # Gemma's letter still counts when its 10 tokens run out, as before
+        gemma = hp.call_record("google/gemma-4-26b-a4b-it", make_row(1), *reply("B", finish_reason="length"), 1.0, "t")
+        self.assertEqual((gemma["chosen_index"], gemma["no_letter_cause"]), (1, None))
+
+    def test_a_resumed_run_reads_saved_replies_again_and_leaves_their_lines_alone(self):
+        fake = FakeOpenRouter(lambda model, n, body: reply("I check.\n\n**A**", cost=0.005))
+        run_trial(self.folder, self.sample, fake, phase="check", cap=1.0, models=(OPUS,))
+        path = self.folder / hp.CALLS_NAME
+        old = [dict(r, chosen_index=None) for r in self.records()]  # as a run before the last-line rule saved them
+        for r in old:
+            del r["letter_read_by"]
+        path.write_text("".join(json.dumps(r) + "\n" for r in old), encoding="utf-8")
+        before = path.read_text(encoding="utf-8")
+        _, summary = run_trial(self.folder, self.sample, fake, cap=1.0, models=(OPUS,))
+        self.assertTrue(path.read_text(encoding="utf-8").startswith(before))
+        self.assertEqual(len(self.records()), 11)
+        self.assertEqual(summary["models"][OPUS]["invalid replies"], 0)
+        self.assertEqual(summary["models"][OPUS]["replies read by each step"],
+                         {"last line": 11, "first line": 0, "start rule": 0})
+
+    def test_scores_under_the_start_rule_alone_and_by_reasoning(self):
+        texts = {0: "B. Bet 10\n\n**A**", 1: "I bet.\n\n**B**", 2: "**B**\n\nI bet.", 3: "B. Bet 10"}
+
+        def answer(model, n, body):
+            return reply(texts.get(n, "B"), cost=0.001, reasoning_tokens=0 if n < 3 else 50)
+
+        run_trial(self.folder, self.sample, FakeOpenRouter(answer), cap=1.0, models=(OPUS,))
+        block = hp.score(self.sample, hp.read_calls(self.folder / hp.CALLS_NAME), {}, samples=50)["hosted models"][OPUS]
+        right = block["scores"]["all"]["exact match"] * 11
+        read = block["reading"]
+        self.assertEqual(read["replies read by each step"], {"last line": 9, "first line": 1, "start rule": 1})
+        first = self.sample[0]
+        self.assertEqual(read["replies the start rule reads as another move"],
+                         [{"key": first["key"], "start rule": 1, "read as": 0, "gold": first["gold_index"],
+                           "reply": texts[0]}])
+        self.assertEqual(read["scores under the start rule alone"]["all"]["invalid replies"], 2)
+        lost = sum(r["phase"] == "postflop" for r in self.sample[1:3])  # gold is B after the flop only
+        self.assertEqual(read["replies the start rule cannot read"], {"decisions": 2, "exact matches": lost})
+        # the start rule reads B, not A, in the first reply
+        gained = (first["gold_index"] == 1) - (first["gold_index"] == 0)
+        self.assertAlmostEqual(read["scores under the start rule alone"]["all"]["exact match"] * 11,
+                               right - lost + gained)
+        self.assertEqual(block["by reasoning"]["no reasoning tokens"]["decisions"], 3)
+        self.assertEqual(block["by reasoning"]["some reasoning tokens"]["decisions"], 8)
+
+    def test_three_invalid_opus_replies_in_five_stop_it(self):
+        fake = FakeOpenRouter(lambda model, n, body: reply("", finish_reason="length") if n < 3 else reply())
+        _, summary = run_trial(self.folder, self.sample, fake, cap=1.0, models=(OPUS,))
+        self.assertEqual(len(self.records()), 5)
+        self.assertIn("3 invalid replies", summary["models"][OPUS]["stopped"])
+
+    def test_opus_in_flight_holds_back_its_worst_case_and_waits_for_room(self):
+        sample = hp.draw(made_up_rows(preflop=6, postflop=60), 66)
+        worst = hp.worst_case_usd(OPUS, [hp.hosted_message(r) for r in sample])
+        flying, most, lock = [0], [0], threading.Lock()
+
+        def answer(model, n, body):
+            with lock:
+                flying[0] += 1
+                most[0] = max(most[0], flying[0])
+            time.sleep(0.005)
+            with lock:
+                flying[0] -= 1
+            return reply(cost=0.0001)
+
+        # room for two worst cases and no third: the run waits for room and still answers everything
+        cap = 2.5 * worst
+        _, summary = run_trial(self.folder, sample, FakeOpenRouter(answer), cap=cap, workers=4, models=(OPUS,))
+        self.assertIsNone(summary["stopped everything"])
+        self.assertEqual(summary["models"][OPUS]["decisions answered"], 66)
+        self.assertEqual(most[0], 2)
+
+    def test_opus_never_passes_the_cap_even_when_every_later_call_costs_its_worst(self):
+        sample = hp.draw(made_up_rows(preflop=6, postflop=60), 66)
+        worst = hp.worst_case_usd(OPUS, [hp.hosted_message(r) for r in sample])
+        fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.001 if n < 5 else worst))
+        _, summary = run_trial(self.folder, sample, fake, cap=1.0, workers=4, models=(OPUS,))
+        self.assertLessEqual(summary["spent_usd"], 1.0)
+        self.assertGreater(summary["spent_usd"], 1.0 - worst)  # it stopped only when the next call might not fit
+        self.assertIn("cap", summary["models"][OPUS]["stopped"])
+
+    def test_a_projection_that_leaves_no_room_for_the_last_call_stops_opus(self):
+        sample = hp.draw(made_up_rows(preflop=10, postflop=100), 100)
+        fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.00591))
+        # 100 calls would cost 0.591 USD, but the last ones could not go out under a 0.60 USD cap
+        _, summary = run_trial(self.folder, sample, fake, cap=0.6, models=(OPUS,))
+        self.assertEqual(summary["models"][OPUS]["decisions answered"], 5)
+        self.assertIn("project 0.5910 USD", summary["models"][OPUS]["stopped"])
+        other = Path(self.tmp.name) / "second"
+        other.mkdir()
+        _, summary = run_trial(other, sample, fake, cap=0.65, models=(OPUS,), workers=4)
+        self.assertEqual(summary["models"][OPUS]["decisions answered"], 100)
+
+    def test_opus_does_not_stop_the_cheaper_models_at_the_cap(self):
+        for cap in (0.04, 0.05):
+            folder = Path(self.tmp.name) / str(cap)
+            folder.mkdir()
+            fake = FakeOpenRouter(lambda model, n, body: reply(cost=0.0015 if model == OPUS else 0.0001))
+            _, summary = run_trial(folder, self.sample, fake, cap=cap)
+            self.assertIsNone(summary["stopped everything"])
+            self.assertIn("cap", summary["models"][OPUS]["stopped"])
+            for model in NO_REASONING:
+                self.assertEqual(summary["models"][model]["decisions answered"], 11)
+
+    def test_an_opus_request_that_breaks_off_holds_back_its_worst_case(self):
+        def answer(model, n, body):
+            return (None, {"error": {"code": None, "message": "TimeoutError"}}) if n == 1 else reply(cost=0.005)
+
+        _, summary = run_trial(self.folder, self.sample, FakeOpenRouter(answer), cap=1.0, models=(OPUS,))
+        worst = hp.worst_case_usd(OPUS, [hp.hosted_message(r) for r in self.sample])
+        self.assertAlmostEqual(summary["spent_usd"], 11 * 0.005 + worst)
+
     def test_workers_must_be_one_to_four(self):
         with self.assertRaises(ValueError):
             hp.Trial(self.sample, self.folder, FAKE_KEY, workers=5)
@@ -523,8 +789,77 @@ class TestScores(unittest.TestCase):
         self.assertAlmostEqual(diff["google/gemma-4-26b-a4b-it minus untrained"]["all"]["exact match"], 10 / 11)
         self.assertAlmostEqual(diff["google/gemma-4-26b-a4b-it minus lora_4bit_mean"]["all"]["exact match"],
                                10 / 11 - 21 / 22)
+        self.assertAlmostEqual(diff["google/gemma-4-26b-a4b-it minus qwen/qwen3.5-397b-a17b"]["all"]["exact match"],
+                               9 / 11)
+        kinds = result["exact matches by the solver's kind of move"]
+        self.assertEqual(kinds["google/gemma-4-26b-a4b-it"]["postflop"], {"bet": {"decisions": 10, "exact matches": 10}})
+        self.assertEqual(kinds["qwen/qwen3.5-397b-a17b"]["all"], {"bet": {"decisions": 10, "exact matches": 0},
+                                                                  "raise": {"decisions": 1, "exact matches": 1}})
+        # one seed of two matches the solver's raise before the flop
+        self.assertEqual(kinds["lora_4bit_mean"]["preflop"], {"raise": {"decisions": 1, "exact matches": 0.5}})
         self.assertIn("EcoLogits", result["energy"])
         self.assertIn("lora_4bit_mean", hp.table(result))
+
+    def test_other_calls_fill_in_only_the_models_this_run_lacks(self):
+        row = make_row(1)
+        mine = hp.call_record(OPUS, row, *reply("B"), 1.0, "t")
+        old = hp.call_record(OPUS, row, 400, {"error": {"code": 400, "message": "refused"}}, 1.0, "t")
+        gemma = hp.call_record("google/gemma-4-26b-a4b-it", row, *reply("A"), 1.0, "t")
+        self.assertEqual(hp.add_other_calls([mine], [old, gemma], [row]), [mine, gemma])
+        # a model with nothing but refused requests here takes the other run's replies
+        self.assertEqual(hp.add_other_calls([old], [mine, gemma], [row]), [mine, gemma])
+        # calls on decisions outside this draw stay out, so cost and time cover the same decisions
+        outside = hp.call_record("google/gemma-4-26b-a4b-it", make_row(2), *reply("A"), 1.0, "t")
+        self.assertEqual(hp.add_other_calls([mine], [gemma, outside], [row]), [mine, gemma])
+        for changed in (dict(gemma, gold_index=0), dict(gemma, moves=["Check", "Bet 24", "Bet 10"])):
+            with self.assertRaises(ValueError):
+                hp.add_other_calls([mine], [changed], [row])
+
+    def test_two_folders_scored_together_and_apart(self):
+        rows = made_up_rows(preflop=10, postflop=100)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            rows_path = tmp / "rows.jsonl"
+            rows_path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            preds = [{"key": r["key"], "phase": r["phase"], "moves": [pb.move_text(m) for m in r["moves"]],
+                      "gold_index": r["gold_index"], "chosen_index": r["gold_index"]} for r in rows]
+            (tmp / "ours.jsonl").write_text("".join(json.dumps(p) + "\n" for p in preds), encoding="utf-8")
+            common = ["--rows", str(rows_path), "--rows-sha256", ""]
+            with mock.patch.object(hp, "load_rows", lambda path, sha: (rows, hp.sha256_file(path))), \
+                    mock.patch("builtins.print"):
+                hp.main(["draw", *common, "--out", str(tmp / "first"), "--size", "11"])
+                hp.main(["draw", *common, "--out", str(tmp / "second"), "--size", "22",
+                         "--exclude", str(tmp / "first" / hp.SAMPLE_NAME)])
+                for name, letter in (("first", "B"), ("second", "A")):
+                    info = json.loads((tmp / name / hp.SAMPLE_NAME).read_text(encoding="utf-8"))
+                    fake = FakeOpenRouter(lambda model, n, body: reply(letter, cost=0.001))
+                    run_trial(tmp / name, hp.sample_rows(rows, info), fake, cap=1.0, models=(OPUS,))
+                # the first folder holds Gemma too; the other calls hold Gemma on every decision
+                first_info = json.loads((tmp / "first" / hp.SAMPLE_NAME).read_text(encoding="utf-8"))
+                fake = FakeOpenRouter(lambda model, n, body: reply("B"))
+                run_trial(tmp / "first", hp.sample_rows(rows, first_info), fake, models=NO_REASONING[:1])
+                (tmp / "every").mkdir()
+                run_trial(tmp / "every", [r for r in rows if r["part"] == "validation"], fake, models=NO_REASONING[:1])
+                score = ["score", *common, "--samples", "50", "--ours", f"lora_4bit_seed1={tmp / 'ours.jsonl'}",
+                         "--other-calls", str(tmp / "every" / hp.CALLS_NAME)]
+                hp.main([*score, "--out", str(tmp / "second")])
+                hp.main([*score, "--out", str(tmp / "second"), "--join", str(tmp / "first")])
+                with self.assertRaises(SystemExit):  # a folder cannot join itself
+                    hp.main([*score, "--out", str(tmp / "second"), "--join", str(tmp / "second")])
+            alone = json.loads((tmp / "second" / hp.SCORES_NAME).read_text(encoding="utf-8"))
+            both = json.loads((tmp / "second" / hp.JOINED_SCORES_NAME).read_text(encoding="utf-8"))
+        self.assertEqual(alone["decisions"], 22)
+        self.assertEqual(both["decisions"], 33)
+        self.assertEqual(alone["hosted models"][OPUS]["scores"]["all"]["exact match"], 0)  # A is never the solver's move
+        self.assertAlmostEqual(both["hosted models"][OPUS]["scores"]["all"]["exact match"], 10 / 33)
+        self.assertAlmostEqual(both["hosted models"][OPUS]["cost and time"]["cost_usd"], 0.033)
+        sets = both["exact match, this folder minus the joined folder"]
+        self.assertAlmostEqual(sets[OPUS]["difference"], -10 / 11)
+        self.assertAlmostEqual(sets[f"{OPUS}, start rule alone"]["difference"], -10 / 11)
+        self.assertEqual(sets["lora_4bit_mean"]["difference"], 0)
+        self.assertEqual(both["hosted models"][NO_REASONING[0]]["decisions answered"], 33)
+        self.assertEqual(sets[NO_REASONING[0]]["decisions"], {"this folder": 22, "the joined folder": 11})
+        self.assertIn(f"{OPUS} minus lora_4bit_seed1", both["paired differences"][OPUS])
 
     def test_heuristic_rules_on_the_drawn_decisions(self):
         rows = made_up_rows()
