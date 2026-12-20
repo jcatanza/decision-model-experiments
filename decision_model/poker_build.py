@@ -424,10 +424,10 @@ WARMUP_CALLS = 5  # untimed calls before each one-at-a-time scoring
 # is 10^9 bytes, as in the plan; the L4 holds 24.15 GB.
 MEMORY_LIMIT_BYTES = 21e9
 # The batch's cap in compute units: 40 in request 219, raised to 45 by Joseph on 15 December 2026
-# (request 300), because every forecast of the full run from the trial passed 40. A run checks it
-# before every phase and every forward pass, and stops at the first check that finds the batch at
-# the cap.
-COMPUTE_UNIT_CAP = 45.0
+# (request 300), because every forecast of the full run from the trial passed 40, and raised to 48
+# by Joseph on 20 December 2026 (request 373), so that part 3 can finish. A run checks it before
+# every phase and every forward pass, and stops at the first check that finds the batch at the cap.
+COMPUTE_UNIT_CAP = 48.0
 
 
 def run_name(method, seed):
