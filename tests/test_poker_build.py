@@ -155,23 +155,24 @@ class RunTests(unittest.TestCase):
 
 
 class CapTests(unittest.TestCase):
-    def test_the_cap_is_45_and_counts_the_units_spent_before(self):
-        # 40 in request 219; Joseph raised it to 45 on 15 December 2026 (request 300).
-        self.assertEqual(pb.COMPUTE_UNIT_CAP, 45.0)
+    def test_the_cap_is_48_and_counts_the_units_spent_before(self):
+        # 40 in request 219; Joseph raised it to 45 on 15 December 2026 (request 300), and to 48
+        # on 20 December 2026 (request 373).
+        self.assertEqual(pb.COMPUTE_UNIT_CAP, 48.0)
         clock = lambda: 3600.0  # noqa: E731  one hour after the start
         self.assertAlmostEqual(pb.check_cap(0.0, 2.73, spent_before=30.0, clock=clock), 32.73)
-        self.assertAlmostEqual(pb.check_cap(0.0, 2.73, spent_before=40.0, clock=clock), 42.73)  # past the old cap
-        with self.assertRaisesRegex(RuntimeError, "cap of 45"):
-            pb.check_cap(0.0, 2.73, spent_before=42.5, clock=clock)
-        with self.assertRaisesRegex(RuntimeError, "cap of 45"):
-            pb.check_cap(0.0, 45.0, clock=clock)  # reaching the cap exactly stops too
+        self.assertAlmostEqual(pb.check_cap(0.0, 2.73, spent_before=43.0, clock=clock), 45.73)  # past the old cap of 45
+        with self.assertRaisesRegex(RuntimeError, "cap of 48"):
+            pb.check_cap(0.0, 2.73, spent_before=45.5, clock=clock)
+        with self.assertRaisesRegex(RuntimeError, "cap of 48"):
+            pb.check_cap(0.0, 48.0, clock=clock)  # reaching the cap exactly stops too
 
     def test_the_units_spent_before_must_be_under_the_cap(self):
         self.assertEqual(pb.check_spent_before(0), 0.0)
         self.assertEqual(pb.check_spent_before("12.5"), 12.5)
         self.assertEqual(pb.check_spent_before(0.74), 0.74)  # the trial's billed units
-        self.assertEqual(pb.check_spent_before(40), 40.0)
-        for bad in (-0.1, 45, 46):
+        self.assertEqual(pb.check_spent_before(45), 45.0)  # the old cap refused it
+        for bad in (-0.1, 48, 49):
             with self.assertRaises(ValueError):
                 pb.check_spent_before(bad)
 
@@ -355,11 +356,11 @@ class TrainingTests(unittest.TestCase):
         def stop_at_the_fifth():
             seen.append(1)
             if len(seen) == 5:
-                raise RuntimeError("made-up: the batch reaches its cap of 45")
+                raise RuntimeError("made-up: the batch reaches its cap of 48")
 
         seen.clear()
         record = {"log": [], "seconds": {}, "calls": []}
-        with self.assertRaisesRegex(RuntimeError, "cap of 45"):
+        with self.assertRaisesRegex(RuntimeError, "cap of 48"):
             self.train(guard=stop_at_the_fifth, record=record)
         self.assertEqual(len(record["calls"]), 4)  # what ran before the stop is kept
         self.assertEqual(len(record["log"]), 1)
@@ -497,7 +498,7 @@ class ForecastTests(unittest.TestCase):
         self.assertAlmostEqual(found["compute units by part"][2], part2 / 3600 * 2.73)
         total = sum(found["compute units by part"].values())
         self.assertAlmostEqual(found["compute units, trial and full run"], total + 1.5)
-        self.assertEqual(found["within the cap"], total + 1.5 < 45)
+        self.assertEqual(found["within the cap"], total + 1.5 < 48)
         self.assertEqual(set(found["seconds per training row, how found"].values()), {"measured in groups of 8"})
 
     def test_the_reading_checks_the_saved_numbers_and_the_first_step_count_too(self):

@@ -89,7 +89,7 @@ class BuiltNotebookTests(unittest.TestCase):
             for old in ("batch1", "batch2", "batch3", "batch4", "Unsloth trains", "LORA_R"):
                 self.assertNotIn(old, settings)
             for setting, value in (("GROUP_SIZE", 8), ("RECORD_BATCH", 8), ("WARMUP_CALLS", 5),
-                                   ("TRAIN_STEPS", 10 if mode == "trial" else 170), ("COMPUTE_UNIT_CAP", 45.0),
+                                   ("TRAIN_STEPS", 10 if mode == "trial" else 170), ("COMPUTE_UNIT_CAP", 48.0),
                                    ("COMPUTE_UNITS_SPENT_BEFORE", 0.0), ("MEMORY_LIMIT_BYTES", 21e9)):
                 self.assertRegex(settings, rf"(?m)^{setting} = {re.escape(repr(value))}\b")
             for placeholder in ("__MODE__", "__PART__", "__RUNS__", "__ROWS_SHA256__", "__TITLE__", "__WHAT__",
@@ -232,26 +232,27 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertIn("GROUP_SIZE = 4\n", settings)
         self.assertIn("GROUPS_PER_STEP = 32 // GROUP_SIZE", settings)
         self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 5.25\n", settings)
-        for bad in ({"group_size": 2}, {"group_size": 16}, {"spent_before": 45}, {"spent_before": -1}, {"part": 4}):
+        for bad in ({"group_size": 2}, {"group_size": 16}, {"spent_before": 48}, {"spent_before": -1}, {"part": 4}):
             with self.assertRaises(ValueError, msg=bad):
                 b5.build("full", ZA, **{"part": 1, **bad})
 
-    def test_the_full_run_checks_the_raised_cap_of_45_and_counts_the_trials_billed_units(self):
+    def test_the_full_run_checks_the_raised_cap_of_48_and_counts_the_trials_billed_units(self):
         # Joseph raised the cap from 40 to 45 on 15 December 2026 (request 300), because every
-        # forecast of the full run passed 40. Colab billed the trial 0.74 units (557.95 to 557.21).
+        # forecast of the full run passed 40, and to 48 on 20 December 2026 (request 373), so that
+        # part 3 can finish. Colab billed the trial 0.74 units (557.95 to 557.21).
         nb = b5.build("full", ZA, 1, group_size=8, spent_before=0.74)
         settings = cell(nb, "MODE = ")
-        self.assertIn("COMPUTE_UNIT_CAP = 45.0\n", settings)
+        self.assertIn("COMPUTE_UNIT_CAP = 48.0\n", settings)
         self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 0.74\n", settings)
         self.assertIn("pb.check_cap(START, CU_PER_HOUR, spent_before=COMPUTE_UNITS_SPENT_BEFORE, cap=COMPUTE_UNIT_CAP)",
                       cell(nb, "def within_cap"))
         intro = sources(nb, "markdown")[0]
-        self.assertIn("The batch's cap is 45 compute units.", intro)
-        self.assertIn("spent before this run (0.74). If the sum reaches 45, it stops", intro)
-        self.assertNotIn("cap is 40", intro)
-        b5.build("full", ZA, 1, spent_before=44.99)  # units the old cap of 40 refused are now allowed
+        self.assertIn("The batch's cap is 48 compute units.", intro)
+        self.assertIn("spent before this run (0.74). If the sum reaches 48, it stops", intro)
+        self.assertNotIn("cap is 45", intro)
+        b5.build("full", ZA, 1, spent_before=47.99)  # units the old cap of 45 refused are now allowed
         with self.assertRaises(ValueError):
-            b5.build("full", ZA, 1, spent_before=45.0)
+            b5.build("full", ZA, 1, spent_before=48.0)
 
     def test_only_runs_the_named_runs_of_the_part_into_their_own_folder(self):
         # Part 1 stopped during 4-bit LoRA's seed 3409 on 15 December 2026; seed 3409 runs again
@@ -261,7 +262,7 @@ class BuiltNotebookTests(unittest.TestCase):
         self.assertIn("RUNS = [['lora_4bit', 3409]]", settings)
         self.assertIn('OUT_DIR = f"{OUT_ROOT}/full_part1_lora_4bit_seed3409_{STARTED_UTC:%m-%d-%Y_%H%M%S}UTC"', settings)
         self.assertIn("COMPUTE_UNITS_SPENT_BEFORE = 13.45\n", settings)
-        self.assertIn("COMPUTE_UNIT_CAP = 45.0\n", settings)
+        self.assertIn("COMPUTE_UNIT_CAP = 48.0\n", settings)
         namespace = run_settings(inputs_and_settings("full", part=1, spent_before=13.45, only=["lora_4bit_seed3409"]),
                                  fake_nvidia_smi(L4))
         self.assertEqual(namespace["RUNS"], [["lora_4bit", 3409]])
@@ -373,10 +374,37 @@ class BuiltNotebookTests(unittest.TestCase):
                 run_settings(inputs_and_settings(rate=rate), fake_nvidia_smi(L4))
 
 
+# The committed notebooks whose runs are done, with each file's SHA-256. They are records, so a later
+# change to the modules or the cap leaves them as they are: they keep the cap of 45. Part 2's is the
+# file that ran on Colab. The other three were last rebuilt on 18 December 2026, after their runs.
+# Once part 3 has run, its notebook joins them.
+NOTEBOOKS_THAT_HAVE_RUN = {
+    b5.notebook_name("trial"): "951aad609d34a7167d42f46a5c539355fd5235c579fbbc1b660f59091f003d51",
+    b5.notebook_name("full", 1): "30f1babd9aad4f21abceeb15613a4a27cc0faf886ad9b77d4a6a22de81a5b9f2",
+    b5.notebook_name("full", 1, ["lora_4bit_seed3409"]): "0bab5ad09630f13be52a6bffd73bd096875e1c08275405046ad895927a9ade7e",
+    b5.notebook_name("full", 2): "43ab3431dbf850899196d2069d6c2f46f984dfa815789bca3a2927fbddb11c17",
+}
+
+
 class CommittedNotebookTests(unittest.TestCase):
-    def test_the_committed_notebooks_match_the_builder(self):
-        paths = sorted(b5.DEFAULT_OUT.glob("decision_model_batch5_*.ipynb"))
-        self.assertIn(b5.DEFAULT_OUT / b5.notebook_name("full", 1, ["lora_4bit_seed3409"]), paths)
+    def test_the_notebooks_that_have_run_stay_as_they_are(self):
+        for name, fingerprint in NOTEBOOKS_THAT_HAVE_RUN.items():
+            with self.subTest(notebook=name):
+                self.assertEqual(hashlib.sha256((b5.DEFAULT_OUT / name).read_bytes()).hexdigest(), fingerprint,
+                                 "this notebook is a record of a run; restore it, and build with --mode full")
+
+    def test_part_3_has_the_cap_of_48_and_counts_the_units_spent_before_it(self):
+        # 17.86 units before part 2 and part 2's 13.31, by the notebooks' clocks, are 31.17.
+        saved = json.loads((b5.DEFAULT_OUT / b5.notebook_name("full", 3)).read_text(encoding="utf-8"))
+        settings = cell(saved, "MODE = ")
+        for text in ("PART = 3 ", "RUNS = [['rslora_64', 3407], ['rslora_64', 3408], ['rslora_64', 3409]]", "GROUP_SIZE = 8\n",
+                     "TRAIN_STEPS = 170 ", "COMPUTE_UNIT_CAP = 48.0\n", "COMPUTE_UNITS_SPENT_BEFORE = 31.17\n"):
+            self.assertIn(text, settings)
+
+    def test_the_committed_notebooks_yet_to_run_match_the_builder(self):
+        paths = [path for path in sorted(b5.DEFAULT_OUT.glob("decision_model_batch5_*.ipynb"))
+                 if path.name not in NOTEBOOKS_THAT_HAVE_RUN]
+        self.assertEqual([path.name for path in paths], [b5.notebook_name("full", 3)])
         for path in paths:
             saved = path.read_text()
             mode = "trial" if path.name == b5.notebook_name("trial") else "full"
@@ -770,7 +798,7 @@ class FakeRunTests(unittest.TestCase):
         self.assertEqual(batch["group size advice"]["group size"], 8)
         forecast = batch["full run forecast"]
         self.assertEqual(set(forecast["compute units by part"]), {"1", "2", "3"})
-        self.assertEqual(forecast["cap"], 45.0)
+        self.assertEqual(forecast["cap"], 48.0)
         self.assertTrue(batch["float32 proof reading"]["ran"])
         self.assertEqual(set(batch["setup phases"]), {"download", "float32_proof"})
         self.assertEqual(batch["prompts"]["every row"]["rows"], len(namespace["ROWS"]))
@@ -800,7 +828,7 @@ class FakeRunTests(unittest.TestCase):
         expected = {"status": "finished", "mode": "full", "part": 2, "run": "lora_16bit_seed3409", "method": "lora_16bit",
                     "seed": 3409, "run number": 3, "runs in this notebook": 3, "phase": "metrics",
                     "phase, the notebook's name": "batch_metrics", "training steps done": None, "next note due, utc": None,
-                    "card memory in use, MiB": 6000.0, "cap, compute units": 45.0}
+                    "card memory in use, MiB": 6000.0, "cap, compute units": 48.0}
         self.assertEqual({key: note[key] for key in expected}, expected)
         self.assertIsInstance(note["last training loss"], float)
         self.assertNotIn("error", note)
@@ -934,12 +962,12 @@ class FakeRunTests(unittest.TestCase):
         phases += len(json.loads((out_dir / "batch_metrics.json").read_text())["setup phases"])
         calls = sum(len(self.lines(out_dir / r / "calls.jsonl")) for r in runs)
         self.assertEqual(len(seen), 1 + phases + calls)  # once as the rows are read, then every phase and call
-        self.assertTrue(all(k["spent_before"] == 0.0 and k["cap"] == 45.0 for k in seen))
+        self.assertTrue(all(k["spent_before"] == 0.0 and k["cap"] == 48.0 for k in seen))
 
     def test_a_batch_already_at_its_cap_stops_before_the_download(self):
-        # 300 seconds at 2.73 units an hour is 0.23 units; with 44.9 spent before, the batch is past 45.
-        out_dir, _, released, downloads, _, error = self.run_cells("trial", spent_before=44.9)
-        self.assertIn("cap of 45", str(error))
+        # 300 seconds at 2.73 units an hour is 0.23 units; with 47.9 spent before, the batch is past 48.
+        out_dir, _, released, downloads, _, error = self.run_cells("trial", spent_before=47.9)
+        self.assertIn("cap of 48", str(error))
         self.assertEqual(downloads, [])
         record = json.loads((out_dir / "finished.json").read_text())
         self.assertEqual((record["status"], record["step"]), ("failed", "4 read the rows and check the cap"))
@@ -947,11 +975,11 @@ class FakeRunTests(unittest.TestCase):
         note = self.note(out_dir)
         self.assertEqual((note["status"], note["stopped at step"], note["phase, the notebook's name"]),
                          ("stopped", "4 read the rows and check the cap", "read_rows"))
-        self.assertIn("cap of 45", note["error"])
+        self.assertIn("cap of 48", note["error"])
 
-    def test_the_full_run_passes_40_units_under_the_raised_cap_of_45(self):
-        # With 40.5 spent before, the first check finds 40.5 + 0.23 = 40.73 units: the old cap of 40
-        # stopped there, and the cap of 45 lets the run go on. A made-up stop at the second check
+    def test_the_full_run_passes_45_units_under_the_raised_cap_of_48(self):
+        # With 44.9 spent before, the first check finds 44.9 + 0.23 = 45.13 units: the old cap of 45
+        # stopped there, and the cap of 48 lets the run go on. A made-up stop at the second check
         # ends the test early.
         seen = []
         real = lr.check_cap
@@ -962,10 +990,10 @@ class FakeRunTests(unittest.TestCase):
                 raise RuntimeError("made-up: stop at the second check")
             return seen[-1][1]
 
-        out_dir, _, released, _, _, error = self.run_cells("full", part=1, spent_before=40.5, cap_check=check_then_stop)
+        out_dir, _, released, _, _, error = self.run_cells("full", part=1, spent_before=44.9, cap_check=check_then_stop)
         self.assertIn("made-up: stop at the second check", str(error))
-        self.assertEqual([(k["cap"], k["spent_before"]) for k, _ in seen], [(45.0, 40.5)] * 2)
-        self.assertTrue(40.5 < seen[0][1] < 41)
+        self.assertEqual([(k["cap"], k["spent_before"]) for k, _ in seen], [(48.0, 44.9)] * 2)
+        self.assertTrue(45 < seen[0][1] < 45.5)
         self.assertEqual(json.loads((out_dir / "finished.json").read_text())["status"], "failed")
         self.assertEqual(released, [True])
 
@@ -975,18 +1003,18 @@ class FakeRunTests(unittest.TestCase):
         def cap_at_the_hundredth_check(*args, **kwargs):
             seen.append(1)
             if len(seen) == 100:
-                raise RuntimeError("made-up: the batch reaches its cap of 45")
+                raise RuntimeError("made-up: the batch reaches its cap of 48")
             return 1.0
 
         out_dir, _, released, _, _, error = self.run_cells("trial", cap_check=cap_at_the_hundredth_check)
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         record = json.loads((out_dir / "finished.json").read_text())
         self.assertEqual(record["status"], "failed")
         self.assertTrue(record["step"].startswith("7 run "))
         self.assertEqual(released, [True])
         note = self.note(out_dir)
         self.assertEqual((note["status"], note["stopped at step"]), ("stopped", record["step"]))
-        self.assertIn("cap of 45", note["error"])
+        self.assertIn("cap of 48", note["error"])
 
     def stop_at(self, phase_name):
         """A cap check that stops the run as the named phase starts."""
@@ -994,7 +1022,7 @@ class FakeRunTests(unittest.TestCase):
             frame = sys._getframe(1)
             while frame is not None:
                 if frame.f_code.co_name == "phase" and frame.f_locals.get("name") == phase_name:
-                    raise RuntimeError("made-up: the batch reaches its cap of 45")
+                    raise RuntimeError("made-up: the batch reaches its cap of 48")
                 frame = frame.f_back
             return 1.0
         return check
@@ -1002,14 +1030,14 @@ class FakeRunTests(unittest.TestCase):
     def test_a_stop_before_saving_the_adapters_keeps_the_training_log_and_the_adapters(self):
         out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3,
                                                            cap_check=self.stop_at("save_adapters"))
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         run = out_dir / "lora_16bit_seed3407"
         calls = self.lines(run / "calls.jsonl")
         self.assertEqual({c["phase"] for c in calls}, {"training"})
         self.check_calls(calls)
         self.assertEqual(len((run / "train_log.csv").read_text().splitlines()), 1 + 3)
         stopped = json.loads((run / "stopped.json").read_text())
-        self.assertIn("cap of 45", stopped["error"])
+        self.assertIn("cap of 48", stopped["error"])
         self.assertNotIn("save_adapters", stopped["phases so far"])  # the check runs before a phase starts
         self.assertFalse((run / "finished.json").exists())
         # The trained adapters wait in out until saved, so the stop still saves them.
@@ -1031,11 +1059,11 @@ class FakeRunTests(unittest.TestCase):
             if frame is not None:
                 in_scoring.append(1)
                 if len(in_scoring) == 4:  # the fourth call of the scoring loop
-                    raise RuntimeError("made-up: the batch reaches its cap of 45")
+                    raise RuntimeError("made-up: the batch reaches its cap of 48")
             return 1.0
 
         out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, cap_check=stop_in_scoring)
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         run = out_dir / "lora_16bit_seed3407"
         self.assertTrue((run / "model" / "adapter_model.safetensors").exists())
         stopped = json.loads((run / "stopped.json").read_text())
@@ -1048,7 +1076,7 @@ class FakeRunTests(unittest.TestCase):
         import numpy as np
 
         out_dir, _, _, _, _, error = self.run_cells("full", part=1, cap_check=self.stop_at("save_numbers"))
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         index = json.loads((out_dir / "head_only" / "numbers" / "index.json").read_text())
         self.assertEqual(index["rows"], 40 + 20)
         self.assertEqual(np.load(out_dir / "head_only" / "numbers" / "layer16.npy").shape, (60, TINY_4B["hidden"]))
@@ -1077,7 +1105,7 @@ class FakeRunTests(unittest.TestCase):
         # stopped run's stopped.json, and only once: the guard releases, and the last cell's
         # finally block sees it has.
         out_dir, _, released, _, _, error = self.run_cells("full", part=2, train_steps=3, cap_check=self.stop_at("scoring"))
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         self.assertEqual(released, [True])
         self.assertEqual(self.at_release, [{"finished.json": "failed", "stopped.json": ["lora_16bit_seed3407"],
                                             "note": "stopped"}])
@@ -1110,7 +1138,7 @@ class FakeRunTests(unittest.TestCase):
 
     def test_a_stop_mid_training_keeps_the_calls_it_made(self):
         out_dir, _, _, _, _, error = self.run_cells("full", part=3, train_steps=3, cap_check=self.stop_at("scoring"))
-        self.assertIn("cap of 45", str(error))
+        self.assertIn("cap of 48", str(error))
         calls = self.lines(out_dir / "rslora_64_seed3407" / "calls.jsonl")
         self.assertEqual(len(calls), 9)  # 40 rows make steps of 4, 1 and 4 groups of 8
         self.assertFalse((out_dir / "rslora_64_seed3407" / "predictions.jsonl").exists())
@@ -1139,7 +1167,7 @@ class CommandLineTests(unittest.TestCase):
             full = (Path(name) / b5.notebook_name("full", 2)).read_text()
             for text in ("PART = 2", "GROUP_SIZE = 4", "COMPUTE_UNITS_SPENT_BEFORE = 3.5"):
                 self.assertIn(text, full)
-        for bad in (["--rows-sha256", "1234"], ["--part", "4"], ["--group-size", "16"], ["--units-spent-before", "45"],
+        for bad in (["--rows-sha256", "1234"], ["--part", "4"], ["--group-size", "16"], ["--units-spent-before", "48"],
                     ["--mode", "heldout_alone"]):
             with tempfile.TemporaryDirectory() as name:
                 args = {"--rows-sha256": "AB" * 32}

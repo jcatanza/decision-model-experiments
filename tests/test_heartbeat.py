@@ -50,7 +50,7 @@ class NoteCase(unittest.TestCase):
     def heartbeat(self, **changes):
         settings = dict(
             mode="full", part=2, runs=["lora_16bit_seed3407", "lora_16bit_seed3408", "lora_16bit_seed3409"],
-            start=START, cu_per_hour=2.70, spent_before=17.86, cap=45.0, memory=lambda: 17000.0,
+            start=START, cu_per_hour=2.70, spent_before=17.86, cap=48.0, memory=lambda: 17000.0,
             clock=self.clock, log=self.logged.append,
         )
         settings.update(changes)
@@ -78,7 +78,7 @@ class NoteTests(NoteCase):
             "mode": "full", "part": 2, "run": "lora_16bit_seed3408", "method": "lora_16bit", "seed": 3408,
             "run number": 2, "runs in this notebook": 3, "phase": "training",
             "phase, the notebook's name": "training, groups of 8", "training steps done": 57,
-            "training steps, total": 170, "cap, compute units": 45.0, "card memory in use, MiB": 17000.0,
+            "training steps, total": 170, "cap, compute units": 48.0, "card memory in use, MiB": 17000.0,
             "notes written": 1, "failed writes": 0,
         }
         self.assertEqual({key: note[key] for key in expected}, expected)
@@ -297,12 +297,12 @@ class ThreadTests(NoteCase):
         beat.watch_training([{"step": 1, "loss": 1.2}], 170)
         with self.assertRaises(RuntimeError), mock.patch("builtins.print"):
             with guard.step("7 run lora_16bit_seed3408"):
-                raise RuntimeError("made-up: the batch reaches its cap of 45")
+                raise RuntimeError("made-up: the batch reaches its cap of 48")
         self.assertEqual(order[-2:], ["note", "finished.json"])
         note = self.note()
         self.assertEqual((note["status"], note["stopped at step"], note["phase"], note["training steps done"]),
                          ("stopped", "7 run lora_16bit_seed3408", "training", 1))
-        self.assertEqual(note["error"], "RuntimeError: made-up: the batch reaches its cap of 45")
+        self.assertEqual(note["error"], "RuntimeError: made-up: the batch reaches its cap of 48")
         self.assertEqual(json.loads((self.folder / "finished.json").read_text())["status"], "failed")
         self.assertEqual(released, [True])
 
@@ -432,7 +432,7 @@ class GuardTests(NoteCase):
                 beat.begin_run("lora_16bit_seed3408", "lora_16bit", 3408)
                 beat.phase("training, groups of 8")
                 beat.watch_training([{"step": 1, "loss": 1.2}], 170)
-                raise RuntimeError("made-up: the batch reaches its cap of 45")
+                raise RuntimeError("made-up: the batch reaches its cap of 48")
             with guard.step("8 gather the batch's metrics and write them"):
                 raise AssertionError("step 8 must not start")
 
@@ -443,7 +443,7 @@ class GuardTests(NoteCase):
         note = self.note()
         self.assertEqual((note["status"], note["stopped at step"], note["phase"], note["training steps done"]),
                          ("stopped", "7 run lora_16bit_seed3408", "training", 1))
-        self.assertEqual(note["error"], "RuntimeError: made-up: the batch reaches its cap of 45")
+        self.assertEqual(note["error"], "RuntimeError: made-up: the batch reaches its cap of 48")
 
     def test_an_error_outside_the_steps_still_releases_after_the_note(self):
         guard, beat = self.guard()
