@@ -394,11 +394,12 @@ class CommittedNotebookTests(unittest.TestCase):
                                  "this notebook is a record of a run; restore it, and build with --mode full")
 
     def test_part_3_has_the_cap_of_48_and_counts_the_units_spent_before_it(self):
-        # 17.86 units before part 2 and part 2's 13.31, by the notebooks' clocks, are 31.17.
+        # By the billed balances: 31.06 units through part 2, and 2.36 for part 3's run of 20 December,
+        # which stopped before it saved a version, are 33.42.
         saved = json.loads((b5.DEFAULT_OUT / b5.notebook_name("full", 3)).read_text(encoding="utf-8"))
         settings = cell(saved, "MODE = ")
         for text in ("PART = 3 ", "RUNS = [['rslora_64', 3407], ['rslora_64', 3408], ['rslora_64', 3409]]", "GROUP_SIZE = 8\n",
-                     "TRAIN_STEPS = 170 ", "COMPUTE_UNIT_CAP = 48.0\n", "COMPUTE_UNITS_SPENT_BEFORE = 31.17\n"):
+                     "TRAIN_STEPS = 170 ", "COMPUTE_UNIT_CAP = 48.0\n", "COMPUTE_UNITS_SPENT_BEFORE = 33.42\n"):
             self.assertIn(text, settings)
 
     def test_the_committed_notebooks_yet_to_run_match_the_builder(self):
