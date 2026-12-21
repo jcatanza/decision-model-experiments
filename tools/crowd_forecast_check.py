@@ -100,6 +100,22 @@ CHOICES made where the design is silent, also before the download:
   l. The price before the first bet at or after the decision time is saved too.
      It checks the rebuilt forecast, which it should equal, and does nothing else.
 
+CHANGED AFTER THE DOWNLOAD, from the two files' field names, times and record
+counts, before any outcome or score was seen. Each change is to the reading:
+  b. The bets file flags no redemption and no opening stake. It flags 791
+     records as isLiquidityProvision: money added to a market's pool, which
+     leaves the price where it was. They do not count as bets. A scan found no
+     record with a redemption's shape (shares given up, price unchanged, no
+     fills) that is anyone's first bet on a question, so unflagged redemptions
+     add no bettor. 90 people's first bet is a sale of shares after they added
+     money to the pool; a sale is a trade, so they count.
+  c. Two records on these questions give a price outside 0 to 1. Such a record
+     carries no forecast, and is counted.
+  e. Manifold later turned its older markets into the standard type, and the
+     markets file labels them with the new type. The field cfmmConversionTime
+     says when. A question whose conversion came after its decision time was
+     still the older type then, so choice (e) leaves it out.
+
 HOW TO RUN. DATA is the folder ~/data/forecasting/manifold_dumps_2024-07 outside
 every repository. It holds the two zip files and a MANIFEST.txt with their
 sizes and SHA-256 fingerprints. OUT is a results folder under runs/. Run the
@@ -303,13 +319,14 @@ class Question:
     never read the question's close date, resolution or final counts.
     """
 
-    __slots__ = ("id", "creator", "created", "close", "resolved", "outcome",
+    __slots__ = ("id", "creator", "created", "close", "resolved", "outcome", "converted",
                  "times", "last", "after", "traders", "bets", "file_bettors")
 
     def __init__(self, id, creator, created, close=None, resolved=None, outcome="unresolved",
-                 file_bettors=None):
+                 converted=None, file_bettors=None):
         self.id, self.creator, self.created = id, creator, created
         self.close, self.resolved, self.outcome = close, resolved, outcome
+        self.converted = converted          # when an older market became the standard type
         self.times = [created + days * DAY_MS for days in LOOKS.values()]
         self.last = [None] * len(LOOKS)     # [time, [(price before, price after), ...]]
         self.after = [None] * len(LOOKS)    # the same for the first record from the decision time on
@@ -341,7 +358,8 @@ def read_market(m: dict) -> tuple[str, Question | None]:
     if outcome == "unresolved":
         resolved = None
     return "kept", Question(m["id"], m["creatorId"], created, as_ms(m.get("closeTime")),
-                            resolved, outcome, m.get("uniqueBettorCount"))
+                            resolved, outcome, as_ms(m.get("cfmmConversionTime")),
+                            m.get("uniqueBettorCount"))
 
 
 def fill_time(bet: dict) -> int | None:
@@ -350,7 +368,7 @@ def fill_time(bet: dict) -> int | None:
     A limit order's record is updated as later bets fill it, so its amount says
     nothing about the decision time. Each fill carries its own time.
     """
-    if bet.get("isRedemption") or bet.get("isAnte"):
+    if bet.get("isLiquidityProvision") or bet.get("isRedemption") or bet.get("isAnte"):
         return None
     placed, fills = as_ms(bet["createdTime"]), bet.get("fills")
     if fills:
@@ -362,13 +380,17 @@ def fill_time(bet: dict) -> int | None:
     return None
 
 
+def has_prices(bet: dict) -> bool:
+    """Whether a record's prices before and after it are both between 0 and 1."""
+    return all(p is not None and 0 <= p <= 1 for p in (bet.get("probBefore"), bet.get("probAfter")))
+
+
 def add_bet(q: Question, bet: dict, bettors: dict[str, int]) -> int:
     """Add one bet record to its question's state; returns the record's time."""
     t = as_ms(bet["createdTime"])
-    before, after = bet.get("probBefore"), bet.get("probAfter")
     q.bets += 1
-    if before is not None and after is not None:
-        pair = (float(before), float(after))
+    if has_prices(bet):
+        pair = (float(bet["probBefore"]), float(bet["probAfter"]))
         for i, decision in enumerate(q.times):
             if t < decision:
                 kept = q.last[i]
@@ -413,7 +435,7 @@ def question_row(q: Question) -> dict:
                        "bettors": sum(1 for first in q.traders.values() if first < t),
                        "check_next_price": chain_end(after[1], 0) if after else None}
     return {"id": q.id, "creator": q.creator, "created": q.created, "close": q.close,
-            "resolved": q.resolved, "outcome": q.outcome, "looks": looks}
+            "resolved": q.resolved, "outcome": q.outcome, "converted": q.converted, "looks": looks}
 
 
 def build_questions(markets, bets) -> tuple[list[dict], dict]:
@@ -429,7 +451,7 @@ def build_questions(markets, bets) -> tuple[list[dict], dict]:
             repeated += q.id in questions
             questions[q.id] = q       # a repeated id keeps its last record
     bettors: dict[str, int] = {}
-    n_bets = used = 0
+    n_bets = used = priceless = 0
     data_end = None
     for bet in bets:
         n_bets += 1
@@ -438,6 +460,7 @@ def build_questions(markets, bets) -> tuple[list[dict], dict]:
             t = as_ms(bet.get("createdTime"))
         else:
             used += 1
+            priceless += not has_prices(bet)
             t = add_bet(q, bet, bettors)
         if t is not None and (data_end is None or t > data_end):
             data_end = t
@@ -445,6 +468,7 @@ def build_questions(markets, bets) -> tuple[list[dict], dict]:
     summary = {"markets_in_file": n_markets, "markets_by_result": dict(left_out),
                "repeated_market_ids": repeated, "questions": len(questions),
                "bets_in_file": n_bets, "bets_on_these_questions": used,
+               "bets_with_a_price_missing_or_outside_0_to_1": priceless,
                "last_bet_ms": data_end, "last_bet_utc": iso(data_end),
                "questions_with_10_bettors_in_the_markets_file_but_no_bet_in_the_bets_file": silent}
     return [question_row(q) for q in questions.values()], summary
@@ -481,6 +505,8 @@ def left_out_at(row: dict, look: str, data_end: int, use_close: bool = True) -> 
     t = state["t"]
     if t > data_end:
         return "decision time after the bets file ends"
+    if row["converted"] is not None and row["converted"] > t:
+        return "still the older market type"
     if row["resolved"] is not None and row["resolved"] <= t:
         return "already resolved"
     if use_close and row["close"] is not None and row["close"] <= t:

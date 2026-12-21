@@ -131,6 +131,7 @@ class TestQuestionState(unittest.TestCase):
         self.assertEqual(cfc.fill_time(bet("m1", t, .5, .6)), t)
         self.assertIsNone(cfc.fill_time(bet("m1", t, .5, .5, isRedemption=True)))
         self.assertIsNone(cfc.fill_time(bet("m1", t, .5, .5, isAnte=True)))
+        self.assertIsNone(cfc.fill_time(bet("m1", t, .5, .5, isLiquidityProvision=True)))
         # An order that nothing has filled, whatever its amount says.
         self.assertIsNone(cfc.fill_time(bet("m1", t, .5, .5, limitProb=.4, fills=[], amount=10)))
         # An order filled later: the first fill counts, in any order of the list.
@@ -151,6 +152,12 @@ class TestQuestionState(unittest.TestCase):
             self.assertEqual(row["looks"]["day7"]["check_next_price"], .7)
             self.assertAlmostEqual(row["looks"]["day1"]["price"], .6)
             self.assertEqual(row["looks"]["day30"]["price"], .2)
+
+    def test_a_price_outside_0_to_1_carries_no_forecast(self):
+        bad = [bet("m1", T0 + DAY + k, .6, wrong) for k, wrong in enumerate((1.5, -.2, None, float("nan")))]
+        rows, summary = rows_of([market(1)], ten_bettors("m1") + bad)
+        self.assertAlmostEqual(rows[0]["looks"]["day7"]["price"], .6)
+        self.assertEqual(summary["bets_with_a_price_missing_or_outside_0_to_1"], 4)
 
     def test_bets_that_share_a_millisecond_are_chained(self):
         t = T0 + DAY
@@ -233,6 +240,11 @@ class TestNothingLaterCounts(unittest.TestCase):
         early = dict(self.market, resolutionTime=self.t7)
         self.assertEqual(self.state(early, self.bets)[0], "already resolved")
 
+    def test_an_older_market_counts_as_the_standard_type_only_once_converted(self):
+        for when, want in ((self.t7, None), (self.t7 + 1, "still the older market type")):
+            m = dict(self.market, cfmmConversionTime=when)
+            self.assertEqual(self.state(m, self.bets)[0], want)
+
     def test_a_decision_time_after_the_bets_file_ends(self):
         self.assertIsNone(cfc.left_out_at(self.base, "day7", self.t7))
         self.assertEqual(cfc.left_out_at(self.base, "day7", self.t7 - 1),
@@ -244,7 +256,7 @@ class TestSets(unittest.TestCase):
         looks = {k: {"t": created + d * DAY, "price": .5, "price_time": created, "bettors": bettors,
                      "check_next_price": .5} for k, d in cfc.LOOKS.items()}
         return {"id": f"m{i}", "creator": creator, "created": created, "close": close,
-                "resolved": resolved, "outcome": outcome, "looks": looks}
+                "resolved": resolved, "outcome": outcome, "converted": None, "looks": looks}
 
     def test_the_date_line_uses_both_times_for_the_fitting_set(self):
         d = SPLIT - 7 * DAY     # created then, decided exactly at the split
