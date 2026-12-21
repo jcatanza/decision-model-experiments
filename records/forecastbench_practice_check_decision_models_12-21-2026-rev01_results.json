@@ -1,0 +1,1572 @@
+{
+ "made": "2026-12-21 17:27 UTC",
+ "data": {
+  "source": "ForecastBench, Forecasting Research Institute, CC BY-SA 4.0",
+  "files matched to their SHA-256": 91,
+  "MANIFEST.txt sha256": "d109035da73fbdfa3569e705910c888cb48f38542addbbd8abf7a705f72d2725"
+ },
+ "counts": {
+  "different questions": 4630,
+  "practice": {
+   "entered": 1013,
+   "usable": 917,
+   "usable by source": {
+    "polymarket": 647,
+    "metaculus": 109,
+    "manifold": 131,
+    "infer": 30
+   },
+   "events among the usable": 682,
+   "questions in the largest event": 25,
+   "events of one question": 585,
+   "not usable": 96,
+   "not usable, by source": {
+    "polymarket": 39,
+    "metaculus": 19,
+    "manifold": 22,
+    "infer": 16
+   }
+  },
+  "test, answers unread": {
+   "entered so far": 2266,
+   "marked resolved so far": 1496,
+   "listed close by 19 December 2026": 1485,
+   "of them, marked resolved by that day": 1317
+  },
+  "in both sets as entered": 5,
+  "usable in practice and also entered in the test set": 0
+ },
+ "text": {
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "numbers sha256": "92019f8ceaf0c03d59bf7dd24f3b01d9a90913369b6be43c15f8c71fd4fd2988",
+  "texts longer than 256 word pieces": 227,
+  "word pieces, median": 180.0,
+  "questions without a background": 17
+ },
+ "early answers": {
+  "left out of the narrow set": 1,
+  "left out of the wide set": 94
+ },
+ "reading": "the text adds little beyond the price",
+ "smallest difference the check could find": 0.0004704011533671854,
+ "best simple rule by held-out mean gain": "price rule",
+ "main deal": {
+  "questions": 917,
+  "events": 682,
+  "answered yes": 136,
+  "mean price": 0.18905723831890672,
+  "brier": {
+   "crowd's price": {
+    "mean": 0.07068592731406684,
+    "low": 0.05972643742610921,
+    "high": 0.08231551562638688,
+    "se": 0.005780876920231294,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.0682584512629112,
+    "low": 0.056927909519792604,
+    "high": 0.08054324792022109,
+    "se": 0.006057693165275659,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.06845018185917265,
+    "low": 0.057064511437922606,
+    "high": 0.08080902523753757,
+    "se": 0.006073228419875535,
+    "samples_left_out": 0
+   }
+  },
+  "brier_differences": {
+   "text rule minus price rule": {
+    "mean": 0.0001917305962614434,
+    "low": -0.00011082968702194898,
+    "high": 0.0005436232033109395,
+    "se": 0.00016790535241474044,
+    "samples_left_out": 0
+   },
+   "price rule minus crowd's price": {
+    "mean": -0.002427476051155639,
+    "low": -0.005550692623877482,
+    "high": 0.0007660793217035503,
+    "se": 0.0016009611095516674,
+    "samples_left_out": 0
+   },
+   "text rule minus crowd's price": {
+    "mean": -0.0022357454548941956,
+    "low": -0.005373818105860022,
+    "high": 0.0009434638510157171,
+    "se": 0.0016033505173652554,
+    "samples_left_out": 0
+   }
+  },
+  "gain": {
+   "never betting": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "se": 0.0,
+    "samples_left_out": 0
+   },
+   "always betting no": {
+    "mean": 0.04074753275729276,
+    "low": 0.023921444419616033,
+    "high": 0.05757155481181758,
+    "se": 0.008550988694197646,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.04076934300811066,
+    "low": 0.023942400135105884,
+    "high": 0.05758695744707985,
+    "se": 0.008551148399745226,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.04076934300811066,
+    "low": 0.023942400135105884,
+    "high": 0.05758695744707985,
+    "se": 0.008551148399745226,
+    "samples_left_out": 0
+   }
+  },
+  "gain_minus_always_no": {
+   "never betting": {
+    "mean": -0.04074753275729276,
+    "low": -0.05757155481181759,
+    "high": -0.02392144441961604,
+    "se": 0.008550988694197646,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 2.1810250817884426e-05,
+    "low": 0.0,
+    "high": 6.896750128963139e-05,
+    "se": 2.1578055452750494e-05,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 2.1810250817884426e-05,
+    "low": 0.0,
+    "high": 6.896750128963139e-05,
+    "se": 2.1578055452750494e-05,
+    "samples_left_out": 0
+   }
+  },
+  "bets": {
+   "price rule": {
+    "yes": 1,
+    "no": 916,
+    "none": 0
+   },
+   "text rule": {
+    "yes": 1,
+    "no": 916,
+    "none": 0
+   }
+  }
+ },
+ "settings by outer fold": [
+  {
+   "fold": 1,
+   "questions held out": 186,
+   "questions fitted on": 731,
+   "penalty": "text weights exactly zero",
+   "price rule's margin": 0.0,
+   "text rule's margin": 0.0,
+   "a": 1.1105018582368564,
+   "b": -0.5643732536279001
+  },
+  {
+   "fold": 2,
+   "questions held out": 183,
+   "questions fitted on": 734,
+   "penalty": 3000.0,
+   "price rule's margin": 0.0,
+   "text rule's margin": 0.0,
+   "a": 1.0528800853899853,
+   "b": -0.40025679038867207
+  },
+  {
+   "fold": 3,
+   "questions held out": 182,
+   "questions fitted on": 735,
+   "penalty": "text weights exactly zero",
+   "price rule's margin": 0.0,
+   "text rule's margin": 0.0,
+   "a": 1.1231627421105723,
+   "b": -0.5026011562993851
+  },
+  {
+   "fold": 4,
+   "questions held out": 182,
+   "questions fitted on": 735,
+   "penalty": "text weights exactly zero",
+   "price rule's margin": 0.0,
+   "text rule's margin": 0.0,
+   "a": 1.1226217994913497,
+   "b": -0.4794122143768094
+  },
+  {
+   "fold": 5,
+   "questions held out": 184,
+   "questions fitted on": 733,
+   "penalty": "text weights exactly zero",
+   "price rule's margin": 0.0,
+   "text rule's margin": 0.0,
+   "a": 1.0096569241287128,
+   "b": -0.5409606597907587
+  }
+ ],
+ "other deals": {
+  "deals": [
+   {
+    "seed": 1,
+    "text rule's Brier score minus the price rule's": 0.00011813358270680046,
+    "price rule's Brier score minus the crowd's": -0.0024369372958740238,
+    "gain of the price rule": 0.04164172967012744,
+    "gain of the text rule": 0.04164172967012744,
+    "penalties chosen": [
+     "text weights exactly zero",
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 2,
+    "text rule's Brier score minus the price rule's": 0.0,
+    "price rule's Brier score minus the crowd's": -0.0023734417082653357,
+    "gain of the price rule": 0.04085113144867772,
+    "gain of the text rule": 0.04085113144867772,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 3,
+    "text rule's Brier score minus the price rule's": 0.0002683821809387471,
+    "price rule's Brier score minus the crowd's": -0.0019024481217723523,
+    "gain of the price rule": 0.04095473014006267,
+    "gain of the text rule": 0.04095473014006267,
+    "penalties chosen": [
+     3000.0,
+     "text weights exactly zero",
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 4,
+    "text rule's Brier score minus the price rule's": 0.0017144735983980256,
+    "price rule's Brier score minus the crowd's": -0.001981789816003709,
+    "gain of the price rule": 0.04090129502555885,
+    "gain of the text rule": 0.03477541853437939,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     10000.0,
+     300.0
+    ]
+   },
+   {
+    "seed": 5,
+    "text rule's Brier score minus the price rule's": 0.0006379898555984732,
+    "price rule's Brier score minus the crowd's": -0.0026552266421865215,
+    "gain of the price rule": 0.04085222196121861,
+    "gain of the text rule": 0.037358109426067425,
+    "penalties chosen": [
+     "text weights exactly zero",
+     10000.0,
+     "text weights exactly zero",
+     1000.0,
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 6,
+    "text rule's Brier score minus the price rule's": 0.0004950391206884104,
+    "price rule's Brier score minus the crowd's": -0.0015037194038181195,
+    "gain of the price rule": 0.040055661422534694,
+    "gain of the text rule": 0.04022796240399598,
+    "penalties chosen": [
+     100000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     1000.0,
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 7,
+    "text rule's Brier score minus the price rule's": 0.0003419363954638668,
+    "price rule's Brier score minus the crowd's": -0.0022675639349580387,
+    "gain of the price rule": 0.04077152403319244,
+    "gain of the text rule": 0.040915088989096446,
+    "penalties chosen": [
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     3000.0,
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 8,
+    "text rule's Brier score minus the price rule's": 0.0,
+    "price rule's Brier score minus the crowd's": -0.0026285304412267518,
+    "gain of the price rule": 0.040442921864307986,
+    "gain of the text rule": 0.040442921864307986,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 9,
+    "text rule's Brier score minus the price rule's": 0.0008524690208354045,
+    "price rule's Brier score minus the crowd's": -0.0026016588746781396,
+    "gain of the price rule": 0.038883501827938406,
+    "gain of the text rule": 0.037258638142006015,
+    "penalties chosen": [
+     1000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 10,
+    "text rule's Brier score minus the price rule's": 0.0002309186049129838,
+    "price rule's Brier score minus the crowd's": -0.0028272141752152674,
+    "gain of the price rule": 0.04074753275729276,
+    "gain of the text rule": 0.039618750454352904,
+    "penalties chosen": [
+     1000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 11,
+    "text rule's Brier score minus the price rule's": 0.0008505858593684016,
+    "price rule's Brier score minus the crowd's": -0.0022858022599876035,
+    "gain of the price rule": 0.04089802348793617,
+    "gain of the text rule": 0.04157593182349407,
+    "penalties chosen": [
+     "text weights exactly zero",
+     1000.0,
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 12,
+    "text rule's Brier score minus the price rule's": 8.326375536051997e-05,
+    "price rule's Brier score minus the crowd's": -0.002767867939520252,
+    "gain of the price rule": 0.040400408889432846,
+    "gain of the text rule": 0.040713194943958475,
+    "penalties chosen": [
+     "text weights exactly zero",
+     3000.0,
+     30000.0,
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 13,
+    "text rule's Brier score minus the price rule's": 0.00014406082528037144,
+    "price rule's Brier score minus the crowd's": -0.0022560890808130908,
+    "gain of the price rule": 0.04035455777769254,
+    "gain of the text rule": 0.04074753275729276,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     3000.0
+    ]
+   },
+   {
+    "seed": 14,
+    "text rule's Brier score minus the price rule's": 2.9433781923079512e-05,
+    "price rule's Brier score minus the crowd's": -0.0026198188585076585,
+    "gain of the price rule": 0.04088711836252723,
+    "gain of the text rule": 0.04088711836252723,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     10000.0,
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 15,
+    "text rule's Brier score minus the price rule's": -1.904138059623486e-05,
+    "price rule's Brier score minus the crowd's": -0.0025483804386899097,
+    "gain of the price rule": 0.040749713782374554,
+    "gain of the text rule": 0.040749713782374554,
+    "penalties chosen": [
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 16,
+    "text rule's Brier score minus the price rule's": 6.776235165079493e-05,
+    "price rule's Brier score minus the crowd's": -0.002354847963029693,
+    "gain of the price rule": 0.040749713782374554,
+    "gain of the text rule": 0.03957266805125566,
+    "penalties chosen": [
+     1000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 17,
+    "text rule's Brier score minus the price rule's": 0.0007610898812121116,
+    "price rule's Brier score minus the crowd's": -0.0024572202205466946,
+    "gain of the price rule": 0.040598820827615706,
+    "gain of the text rule": 0.03423022758879345,
+    "penalties chosen": [
+     1000.0,
+     30000.0,
+     10000.0,
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 18,
+    "text rule's Brier score minus the price rule's": 0.00023403753029610746,
+    "price rule's Brier score minus the crowd's": -0.002210218605183497,
+    "gain of the price rule": 0.041146530580856586,
+    "gain of the text rule": 0.04151839535730152,
+    "penalties chosen": [
+     "text weights exactly zero",
+     10000.0,
+     3000.0,
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 19,
+    "text rule's Brier score minus the price rule's": 0.00028048043591077086,
+    "price rule's Brier score minus the crowd's": -0.0025613280235107596,
+    "gain of the price rule": 0.039512956979269,
+    "gain of the text rule": 0.03850333573317852,
+    "penalties chosen": [
+     1000.0,
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero"
+    ]
+   },
+   {
+    "seed": 20,
+    "text rule's Brier score minus the price rule's": -1.3072155138729403e-05,
+    "price rule's Brier score minus the crowd's": -0.0024375213364632832,
+    "gain of the price rule": 0.041711342740760105,
+    "gain of the text rule": 0.041711342740760105,
+    "penalties chosen": [
+     "text weights exactly zero",
+     "text weights exactly zero",
+     "text weights exactly zero",
+     10000.0,
+     "text weights exactly zero"
+    ]
+   }
+  ],
+  "summary of the text rule's Brier score minus the price rule's": {
+   "lowest": -1.904138059623486e-05,
+   "median": 0.00023247806760454565,
+   "highest": 0.0017144735983980256,
+   "deals below zero": 2,
+   "deals": 20
+  }
+ },
+ "calibration of the crowd's price": [
+  {
+   "from": 0.0,
+   "to": 0.1,
+   "questions": 545,
+   "mean price": 0.026445412991234984,
+   "share answered yes": {
+    "mean": 0.012844036697247707,
+    "low": 0.004040200391006843,
+    "high": 0.0230330549543295,
+    "se": 0.004773416795392166,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.013601376293987274,
+    "low": -0.022226435561229378,
+    "high": -0.003746178122243862,
+    "se": 0.004702829846520026,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.1,
+   "to": 0.2,
+   "questions": 112,
+   "mean price": 0.1427991962230725,
+   "share answered yes": {
+    "mean": 0.08035714285714286,
+    "low": 0.03508771929824561,
+    "high": 0.13445378151260504,
+    "se": 0.025704763231732757,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.062442053365929624,
+    "low": -0.10716417434174445,
+    "high": -0.010416522681688873,
+    "se": 0.025110613464084306,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.2,
+   "to": 0.3,
+   "questions": 58,
+   "mean price": 0.24227730172351658,
+   "share answered yes": {
+    "mean": 0.15517241379310345,
+    "low": 0.06666666666666667,
+    "high": 0.2545454545454545,
+    "se": 0.048034293175336876,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.08710488793041311,
+    "low": -0.17532827625395792,
+    "high": 0.012554999124292456,
+    "se": 0.047960108967500976,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.3,
+   "to": 0.4,
+   "questions": 27,
+   "mean price": 0.34044010640641437,
+   "share answered yes": {
+    "mean": 0.2962962962962963,
+    "low": 0.13043478260869565,
+    "high": 0.4827586206896552,
+    "se": 0.09135470496457196,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.04414381011011809,
+    "low": -0.2104750591952791,
+    "high": 0.14528276971025555,
+    "se": 0.09193463488882837,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.4,
+   "to": 0.5,
+   "questions": 38,
+   "mean price": 0.4492610641578136,
+   "share answered yes": {
+    "mean": 0.3157894736842105,
+    "low": 0.1724137931034483,
+    "high": 0.47058823529411764,
+    "se": 0.07605271254328247,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.13347159047360307,
+    "low": -0.2760864142517717,
+    "high": 0.019711513017941842,
+    "se": 0.07569436118145809,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.5,
+   "to": 0.6,
+   "questions": 31,
+   "mean price": 0.5417878957830715,
+   "share answered yes": {
+    "mean": 0.41935483870967744,
+    "low": 0.24441441441441444,
+    "high": 0.6,
+    "se": 0.09008847873776242,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.12243305707339418,
+    "low": -0.29738285280343724,
+    "high": 0.05959787437823332,
+    "se": 0.09061012828764332,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.6,
+   "to": 0.7,
+   "questions": 19,
+   "mean price": 0.6430318960731662,
+   "share answered yes": {
+    "mean": 0.5263157894736842,
+    "low": 0.29411764705882354,
+    "high": 0.7619047619047619,
+    "se": 0.11799132158511401,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.11671610659948199,
+    "low": -0.35431636738767786,
+    "high": 0.11873785707801485,
+    "se": 0.11955186261267724,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.7,
+   "to": 0.8,
+   "questions": 31,
+   "mean price": 0.752989308781419,
+   "share answered yes": {
+    "mean": 0.6451612903225806,
+    "low": 0.46875,
+    "high": 0.8076923076923077,
+    "se": 0.08758411394569288,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.10782801845883833,
+    "low": -0.28198373097875146,
+    "high": 0.05270012284400387,
+    "se": 0.08699875560281858,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.8,
+   "to": 0.9,
+   "questions": 25,
+   "mean price": 0.8401798820738624,
+   "share answered yes": {
+    "mean": 0.72,
+    "low": 0.5263157894736842,
+    "high": 0.8888888888888888,
+    "se": 0.09158319714250934,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": -0.12017988207386232,
+    "low": -0.3162383386284694,
+    "high": 0.05134606102973598,
+    "se": 0.09305687129315873,
+    "samples_left_out": 0
+   }
+  },
+  {
+   "from": 0.9,
+   "to": 1.0,
+   "questions": 31,
+   "mean price": 0.9446175565019451,
+   "share answered yes": {
+    "mean": 0.967741935483871,
+    "low": 0.8918918918918919,
+    "high": 1.0,
+    "se": 0.03221977485029497,
+    "samples_left_out": 0
+   },
+   "share minus price": {
+    "mean": 0.023124378981925837,
+    "low": -0.05291595949416834,
+    "high": 0.06343495130774915,
+    "se": 0.03237055031143044,
+    "samples_left_out": 0
+   }
+  }
+ ],
+ "by source site": {
+  "infer": {
+   "questions": 30,
+   "events": 30,
+   "answered yes": 4,
+   "mean price": 0.26943,
+   "brier": {
+    "crowd's price": {
+     "mean": 0.12551031366666668,
+     "low": 0.053817528808333334,
+     "high": 0.21075426696666666,
+     "se": 0.04037600690984518,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.10456692336717789,
+     "low": 0.03981842208068646,
+     "high": 0.18707462200674263,
+     "se": 0.03772718354223024,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.10356771668120644,
+     "low": 0.03919888334806847,
+     "high": 0.18615806921509143,
+     "se": 0.0376989038912924,
+     "samples_left_out": 0
+    }
+   },
+   "brier_differences": {
+    "text rule minus price rule": {
+     "mean": -0.000999206685971432,
+     "low": -0.003640018052314701,
+     "high": 0.0011501827701887882,
+     "se": 0.0012696207177158808,
+     "samples_left_out": 0
+    },
+    "price rule minus crowd's price": {
+     "mean": -0.020943390299488794,
+     "low": -0.039345571092699115,
+     "high": -0.003187786101280543,
+     "se": 0.00915455152188357,
+     "samples_left_out": 0
+    },
+    "text rule minus crowd's price": {
+     "mean": -0.02194259698546023,
+     "low": -0.04120060581786821,
+     "high": -0.0037097830411691466,
+     "se": 0.009558745440843269,
+     "samples_left_out": 0
+    }
+   },
+   "gain": {
+    "never betting": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "always betting no": {
+     "mean": 0.13609666666666667,
+     "low": 0.018354166666666682,
+     "high": 0.25324574999999994,
+     "se": 0.05946995065999637,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.13609666666666667,
+     "low": 0.018354166666666682,
+     "high": 0.25324574999999994,
+     "se": 0.05946995065999637,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.13609666666666667,
+     "low": 0.018354166666666682,
+     "high": 0.25324574999999994,
+     "se": 0.05946995065999637,
+     "samples_left_out": 0
+    }
+   },
+   "gain_minus_always_no": {
+    "never betting": {
+     "mean": -0.13609666666666667,
+     "low": -0.25324575,
+     "high": -0.018354166666666717,
+     "se": 0.05946995065999637,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    }
+   },
+   "bets": {
+    "price rule": {
+     "yes": 0,
+     "no": 30,
+     "none": 0
+    },
+    "text rule": {
+     "yes": 0,
+     "no": 30,
+     "none": 0
+    }
+   }
+  },
+  "manifold": {
+   "questions": 131,
+   "events": 129,
+   "answered yes": 28,
+   "mean price": 0.30930219494990435,
+   "brier": {
+    "crowd's price": {
+     "mean": 0.11506819417556709,
+     "low": 0.085794408178227,
+     "high": 0.14689313086525108,
+     "se": 0.015653822487902154,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.10696019531831787,
+     "low": 0.07593252550171631,
+     "high": 0.1414852188524172,
+     "se": 0.016809987122275945,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.10649728107130498,
+     "low": 0.07541855457906507,
+     "high": 0.14102154664573954,
+     "se": 0.016781547940863,
+     "samples_left_out": 0
+    }
+   },
+   "brier_differences": {
+    "text rule minus price rule": {
+     "mean": -0.0004629142470128855,
+     "low": -0.0010881570106271877,
+     "high": 2.5946318740310752e-05,
+     "se": 0.0002851634112874774,
+     "samples_left_out": 0
+    },
+    "price rule minus crowd's price": {
+     "mean": -0.008107998857249233,
+     "low": -0.019066259400912992,
+     "high": 0.003509402135571375,
+     "se": 0.005824669302361808,
+     "samples_left_out": 0
+    },
+    "text rule minus crowd's price": {
+     "mean": -0.00857091310426212,
+     "low": -0.01963165027613584,
+     "high": 0.0032016240299987293,
+     "se": 0.005892005039082905,
+     "samples_left_out": 0
+    }
+   },
+   "gain": {
+    "never betting": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "always betting no": {
+     "mean": 0.09556173693463715,
+     "low": 0.03915879192120108,
+     "high": 0.14987034132054694,
+     "se": 0.028344142507022368,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.09556173693463715,
+     "low": 0.03915879192120108,
+     "high": 0.14987034132054694,
+     "se": 0.028344142507022368,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.09556173693463715,
+     "low": 0.03915879192120108,
+     "high": 0.14987034132054694,
+     "se": 0.028344142507022368,
+     "samples_left_out": 0
+    }
+   },
+   "gain_minus_always_no": {
+    "never betting": {
+     "mean": -0.09556173693463715,
+     "low": -0.14987034132054697,
+     "high": -0.039158791921201086,
+     "se": 0.028344142507022368,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    }
+   },
+   "bets": {
+    "price rule": {
+     "yes": 0,
+     "no": 131,
+     "none": 0
+    },
+    "text rule": {
+     "yes": 0,
+     "no": 131,
+     "none": 0
+    }
+   }
+  },
+  "metaculus": {
+   "questions": 109,
+   "events": 108,
+   "answered yes": 27,
+   "mean price": 0.2988807339449542,
+   "brier": {
+    "crowd's price": {
+     "mean": 0.13410071559633027,
+     "low": 0.09559233977188199,
+     "high": 0.17907154560185184,
+     "se": 0.02122316808607049,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.1308671633684108,
+     "low": 0.0900669970488937,
+     "high": 0.1771493732069971,
+     "se": 0.022200073203889992,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.13073953798892932,
+     "low": 0.09014911452182488,
+     "high": 0.17731146926568464,
+     "se": 0.02226649088283625,
+     "samples_left_out": 0
+    }
+   },
+   "brier_differences": {
+    "text rule minus price rule": {
+     "mean": -0.0001276253794814806,
+     "low": -0.0010391972860173927,
+     "high": 0.0008853629678435157,
+     "se": 0.000489065462348425,
+     "samples_left_out": 0
+    },
+    "price rule minus crowd's price": {
+     "mean": -0.0032335522279194743,
+     "low": -0.01533124577301907,
+     "high": 0.009174746370902112,
+     "se": 0.006297755518900758,
+     "samples_left_out": 0
+    },
+    "text rule minus crowd's price": {
+     "mean": -0.0033611776074009554,
+     "low": -0.015395924575214636,
+     "high": 0.009018363096823565,
+     "se": 0.006318384641637148,
+     "samples_left_out": 0
+    }
+   },
+   "gain": {
+    "never betting": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "always betting no": {
+     "mean": 0.051174311926605515,
+     "low": -0.016844463557594277,
+     "high": 0.11772178690575472,
+     "se": 0.03490237012362867,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.051174311926605515,
+     "low": -0.016844463557594277,
+     "high": 0.11772178690575472,
+     "se": 0.03490237012362867,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.051174311926605515,
+     "low": -0.016844463557594277,
+     "high": 0.11772178690575472,
+     "se": 0.03490237012362867,
+     "samples_left_out": 0
+    }
+   },
+   "gain_minus_always_no": {
+    "never betting": {
+     "mean": -0.051174311926605515,
+     "low": -0.11772178690575477,
+     "high": 0.016844463557594273,
+     "se": 0.03490237012362867,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    }
+   },
+   "bets": {
+    "price rule": {
+     "yes": 0,
+     "no": 109,
+     "none": 0
+    },
+    "text rule": {
+     "yes": 0,
+     "no": 109,
+     "none": 0
+    }
+   }
+  },
+  "polymarket": {
+   "questions": 647,
+   "events": 415,
+   "answered yes": 77,
+   "mean price": 0.1424822256568779,
+   "brier": {
+    "crowd's price": {
+     "mean": 0.04847414914992272,
+     "low": 0.03759802349364886,
+     "high": 0.06019497438264405,
+     "se": 0.00577205662925757,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.048191168026611775,
+     "low": 0.03656527327544985,
+     "high": 0.06079903449832309,
+     "se": 0.006228295601653904,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.04862446955686378,
+     "low": 0.03695147245975795,
+     "high": 0.06130026570528937,
+     "se": 0.006259394343426613,
+     "samples_left_out": 0
+    }
+   },
+   "brier_differences": {
+    "text rule minus price rule": {
+     "mean": 0.00043330153025201843,
+     "low": 8.745220701755586e-05,
+     "high": 0.0008850752773142929,
+     "se": 0.00020455824934390764,
+     "samples_left_out": 0
+    },
+    "price rule minus crowd's price": {
+     "mean": -0.0002829811233109503,
+     "low": -0.0031651846286012866,
+     "high": 0.002615947008030721,
+     "se": 0.0014844464089896349,
+     "samples_left_out": 0
+    },
+    "text rule minus crowd's price": {
+     "mean": 0.0001503204069410682,
+     "low": -0.0027073747606820133,
+     "high": 0.003026610231393535,
+     "se": 0.0014743547075463828,
+     "samples_left_out": 0
+    }
+   },
+   "gain": {
+    "never betting": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "se": 0.0,
+     "samples_left_out": 0
+    },
+    "always betting no": {
+     "mean": 0.023471406491499227,
+     "low": 0.007523754539771373,
+     "high": 0.038902676242543476,
+     "se": 0.007986991220644233,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 0.023502318392581142,
+     "low": 0.007556665579347851,
+     "high": 0.03893568044502919,
+     "se": 0.007986934668449127,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 0.023502318392581142,
+     "low": 0.007556665579347851,
+     "high": 0.03893568044502919,
+     "se": 0.007986934668449127,
+     "samples_left_out": 0
+    }
+   },
+   "gain_minus_always_no": {
+    "never betting": {
+     "mean": -0.023471406491499227,
+     "low": -0.038902676242543476,
+     "high": -0.007523754539771376,
+     "se": 0.007986991220644233,
+     "samples_left_out": 0
+    },
+    "price rule": {
+     "mean": 3.0911901081916564e-05,
+     "low": 0.0,
+     "high": 9.90099009900991e-05,
+     "se": 3.063064435626199e-05,
+     "samples_left_out": 0
+    },
+    "text rule": {
+     "mean": 3.0911901081916564e-05,
+     "low": 0.0,
+     "high": 9.90099009900991e-05,
+     "se": 3.063064435626199e-05,
+     "samples_left_out": 0
+    }
+   },
+   "bets": {
+    "price rule": {
+     "yes": 1,
+     "no": 646,
+     "none": 0
+    },
+    "text rule": {
+     "yes": 1,
+     "no": 646,
+     "none": 0
+    }
+   }
+  }
+ },
+ "without the narrow set of early answers": {
+  "questions": 916,
+  "events": 681,
+  "answered yes": 136,
+  "mean price": 0.189252715653316,
+  "brier": {
+   "crowd's price": {
+    "mean": 0.07076298618668043,
+    "low": 0.05996548288162852,
+    "high": 0.08258755669738015,
+    "se": 0.0057615991344895185,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.0683329561702382,
+    "low": 0.05686937600607198,
+    "high": 0.08069260213745533,
+    "se": 0.006047189578004583,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.06852489607937766,
+    "low": 0.05704738304125794,
+    "high": 0.08099941154017702,
+    "se": 0.006064175338500235,
+    "samples_left_out": 0
+   }
+  },
+  "brier_differences": {
+   "text rule minus price rule": {
+    "mean": 0.00019193990913945807,
+    "low": -0.00011091866053401951,
+    "high": 0.0005469048549887095,
+    "se": 0.00016838544770594183,
+    "samples_left_out": 0
+   },
+   "price rule minus crowd's price": {
+    "mean": -0.002430030016442247,
+    "low": -0.0055369545300984905,
+    "high": 0.0006766146280376309,
+    "se": 0.0015745629521367135,
+    "samples_left_out": 0
+   },
+   "text rule minus crowd's price": {
+    "mean": -0.002238090107302788,
+    "low": -0.00539601569494903,
+    "high": 0.0008538285548592685,
+    "se": 0.0015818653427215963,
+    "samples_left_out": 0
+   }
+  },
+  "gain": {
+   "never betting": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "se": 0.0,
+    "samples_left_out": 0
+   },
+   "always betting no": {
+    "mean": 0.04078109993279199,
+    "low": 0.024335944504566713,
+    "high": 0.05778718843120381,
+    "se": 0.00848078861404782,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.04080293399392737,
+    "low": 0.0243739632196418,
+    "high": 0.05780823333412803,
+    "se": 0.00848058473459029,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.04080293399392737,
+    "low": 0.0243739632196418,
+    "high": 0.05780823333412803,
+    "se": 0.00848058473459029,
+    "samples_left_out": 0
+   }
+  },
+  "gain_minus_always_no": {
+   "never betting": {
+    "mean": -0.04078109993279199,
+    "low": -0.05778718843120381,
+    "high": -0.024335944504566713,
+    "se": 0.00848078861404782,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 2.1834061135371198e-05,
+    "low": 0.0,
+    "high": 6.920615005953479e-05,
+    "se": 2.1523148230855278e-05,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 2.1834061135371198e-05,
+    "low": 0.0,
+    "high": 6.920615005953479e-05,
+    "se": 2.1523148230855278e-05,
+    "samples_left_out": 0
+   }
+  },
+  "bets": {
+   "price rule": {
+    "yes": 1,
+    "no": 915,
+    "none": 0
+   },
+   "text rule": {
+    "yes": 1,
+    "no": 915,
+    "none": 0
+   }
+  }
+ },
+ "without the wide set of early answers": {
+  "questions": 823,
+  "events": 593,
+  "answered yes": 125,
+  "mean price": 0.17867529081281247,
+  "brier": {
+   "crowd's price": {
+    "mean": 0.06475684210086878,
+    "low": 0.053692426278450785,
+    "high": 0.07674685723752647,
+    "se": 0.005900972656549989,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.0644467369176875,
+    "low": 0.052500934018526145,
+    "high": 0.07725808906391483,
+    "se": 0.006356688031328292,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.06466742502915095,
+    "low": 0.052691248655928065,
+    "high": 0.07751800294214935,
+    "se": 0.006368516242125512,
+    "samples_left_out": 0
+   }
+  },
+  "brier_differences": {
+   "text rule minus price rule": {
+    "mean": 0.00022068811146344408,
+    "low": -3.4756779191063404e-06,
+    "high": 0.00047827155951058115,
+    "se": 0.00012227822347119757,
+    "samples_left_out": 0
+   },
+   "price rule minus crowd's price": {
+    "mean": -0.0003101051831812782,
+    "low": -0.003434081899991187,
+    "high": 0.00280912133177958,
+    "se": 0.0015773594925492548,
+    "samples_left_out": 0
+   },
+   "text rule minus crowd's price": {
+    "mean": -8.941707171783482e-05,
+    "low": -0.003219854612153302,
+    "high": 0.0030379771596151127,
+    "se": 0.0015836708343100942,
+    "samples_left_out": 0
+   }
+  },
+  "gain": {
+   "never betting": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "se": 0.0,
+    "samples_left_out": 0
+   },
+   "always betting no": {
+    "mean": 0.026791937228365325,
+    "low": 0.010481680147444127,
+    "high": 0.04342484937673793,
+    "se": 0.008378484898192935,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.026816238564938834,
+    "low": 0.010505767435238964,
+    "high": 0.043428870390490794,
+    "se": 0.008378370763346302,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.026816238564938834,
+    "low": 0.010505767435238964,
+    "high": 0.043428870390490794,
+    "se": 0.008378370763346302,
+    "samples_left_out": 0
+   }
+  },
+  "gain_minus_always_no": {
+   "never betting": {
+    "mean": -0.026791937228365325,
+    "low": -0.04342484937673793,
+    "high": -0.010481680147444128,
+    "se": 0.008378484898192935,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 2.4301336573511564e-05,
+    "low": 0.0,
+    "high": 7.751937984496131e-05,
+    "se": 2.434155955841315e-05,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 2.4301336573511564e-05,
+    "low": 0.0,
+    "high": 7.751937984496131e-05,
+    "se": 2.434155955841315e-05,
+    "samples_left_out": 0
+   }
+  },
+  "bets": {
+   "price rule": {
+    "yes": 1,
+    "no": 822,
+    "none": 0
+   },
+   "text rule": {
+    "yes": 1,
+    "no": 822,
+    "none": 0
+   }
+  }
+ },
+ "with wider events": {
+  "questions": 917,
+  "events": 488,
+  "answered yes": 136,
+  "mean price": 0.18905723831890672,
+  "brier": {
+   "crowd's price": {
+    "mean": 0.07068592731406684,
+    "low": 0.05774186339599933,
+    "high": 0.08652374813575621,
+    "se": 0.007308019788148399,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.0681186970745083,
+    "low": 0.0549744245467686,
+    "high": 0.08430346823644423,
+    "se": 0.007522098127139631,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.06888942934881433,
+    "low": 0.05571478156321535,
+    "high": 0.08514216203611548,
+    "se": 0.007559550762056713,
+    "samples_left_out": 0
+   }
+  },
+  "brier_differences": {
+   "text rule minus price rule": {
+    "mean": 0.0007707322743060203,
+    "low": 2.8922908067501867e-05,
+    "high": 0.0016322901213336974,
+    "se": 0.0004087673342549306,
+    "samples_left_out": 0
+   },
+   "price rule minus crowd's price": {
+    "mean": -0.002567230239558542,
+    "low": -0.0060881347493126825,
+    "high": 0.0006471837252390276,
+    "se": 0.0017092593506936647,
+    "samples_left_out": 0
+   },
+   "text rule minus crowd's price": {
+    "mean": -0.0017964979652525224,
+    "low": -0.005383234816804803,
+    "high": 0.0014796438053679127,
+    "se": 0.0017475725383681061,
+    "samples_left_out": 0
+   }
+  },
+  "gain": {
+   "never betting": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "se": 0.0,
+    "samples_left_out": 0
+   },
+   "always betting no": {
+    "mean": 0.04074753275729276,
+    "low": 0.022889720809804316,
+    "high": 0.06025243477096761,
+    "se": 0.009523217518943887,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.041383629658230184,
+    "low": 0.02348266685285485,
+    "high": 0.06090940603693349,
+    "se": 0.009474558574807756,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": 0.03610554896030216,
+    "low": 0.018355023782515117,
+    "high": 0.0551128451915116,
+    "se": 0.009226472462802154,
+    "samples_left_out": 0
+   }
+  },
+  "gain_minus_always_no": {
+   "never betting": {
+    "mean": -0.04074753275729276,
+    "low": -0.06025243477096762,
+    "high": -0.02288972080980432,
+    "se": 0.009523217518943887,
+    "samples_left_out": 0
+   },
+   "price rule": {
+    "mean": 0.0006360969009374151,
+    "low": -0.0007690655448798634,
+    "high": 0.0032474152937180035,
+    "se": 0.0011230234859446013,
+    "samples_left_out": 0
+   },
+   "text rule": {
+    "mean": -0.004641983796990612,
+    "low": -0.01190458541498544,
+    "high": 0.0009569271810441408,
+    "se": 0.0032867950585894817,
+    "samples_left_out": 0
+   }
+  },
+  "bets": {
+   "price rule": {
+    "yes": 0,
+    "no": 847,
+    "none": 70
+   },
+   "text rule": {
+    "yes": 3,
+    "no": 844,
+    "none": 70
+   }
+  }
+ },
+ "added after the results": {
+  "text rule's Brier score by penalty, one cross-check": {
+   "1.0": 0.12288767677506125,
+   "3.0": 0.11299624426589049,
+   "10.0": 0.09784385413325403,
+   "30.0": 0.08622230963296072,
+   "100.0": 0.07714572987547565,
+   "300.0": 0.0718848210523317,
+   "1000.0": 0.06923754106930019,
+   "3000.0": 0.06851985447082788,
+   "10000.0": 0.06832450592705759,
+   "30000.0": 0.06827899885211072,
+   "100000.0": 0.06826444980175818,
+   "300000.0": 0.068260434607251,
+   "1000000.0": 0.06825904455613355,
+   "text weights exactly zero": 0.0682584512629112
+  },
+  "loss per unusable question that cancels always betting no": 0.3892238285253902
+ },
+ "fitted rules": {
+  "sha256": "9effe84602fba1884ec74c56e29790bca8b780b82e3c90e2498f6b244711301e",
+  "bytes": 522,
+  "price rule": {
+   "a": 1.081004988,
+   "b": -0.4971472363,
+   "margin": 0.0
+  },
+  "text rule": {
+   "margin": 0.0,
+   "penalty": "text weights exactly zero",
+   "a": 1.081004988,
+   "b": -0.4971472363
+  }
+ },
+ "seconds": 279
+}

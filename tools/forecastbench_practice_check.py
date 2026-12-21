@@ -81,6 +81,14 @@ this data was compared with an answer:
      the main deal, among never betting, always betting no, the price rule and the text
      rule. A tie goes to the one named first.
 
+ADDED AFTER THE RESULTS were seen, on 21 December 2026. These figures sit under
+"added after the results" in results.json. They are outside the choices above, and they do
+not decide the reading:
+  - the text rule's mean Brier score at every penalty, from the one cross-check of choice 15;
+  - the mean loss per question, on the practice questions that entered and are not usable,
+    that would cancel the gain of always betting no.
+The charts' labels were also moved. No other figure changed.
+
 HOW TO RUN. DATA is the folder of tools/forecastbench_count.py. MODEL holds the text
 model's files. EMB is a folder outside every repository for the text model's numbers. OUT
 is a results folder under runs/. Run the script from the repository, never from DATA.
@@ -471,9 +479,8 @@ def rounded(values) -> list[float]:
     return [float(f"{v:.10g}") for v in values]
 
 
-def fit_final(x, p, y, fold, np) -> dict:
-    """Both rules fitted on every usable practice question (choice 15)."""
-    chosen = choose_settings(x, p, y, fold, np)
+def fit_final(x, p, y, chosen, np) -> dict:
+    """Both rules fitted on every usable practice question, with the settings of choice 15."""
     _, fits, (mean, sd) = text_path(x, p, y, {chosen["penalty"], float("inf")}, np)
     a, b = fits[float("inf")][-2:]
     w = fits[chosen["penalty"]]
@@ -540,7 +547,10 @@ def analyse(x, p, y, events, sources, narrow, wide, np, n_boot=N_BOOT,
         "without the wide set of early answers": score(p, y, events, main, np, n_boot, ~wide),
         "with wider events": score(p, y, wider, nested(x, p, y, wider, SEED, np), np, n_boot),
     }
-    return results, fit_final(x, p, y, main["fold"], np), main
+    chosen = choose_settings(x, p, y, main["fold"], np)
+    results["added after the results"] = {"text rule's Brier score by penalty, one cross-check": {
+        str(label(penalty)): brier for penalty, brier in chosen["brier_by_penalty"].items()}}
+    return results, fit_final(x, p, y, chosen, np), main
 
 
 INK, MUTED, GRID, BLUE = "#191919", "#666666", "#e3e3e3", "#257de0"
@@ -561,7 +571,6 @@ def draw_calibration(results: dict, path: Path) -> None:
     rows = [r for r in results["calibration of the crowd's price"] if r["questions"]]
     fig, ax = plt.subplots(figsize=(6.2, 6.2))
     ax.plot([0, 1], [0, 1], color=MUTED, lw=1, zorder=1)
-    ax.text(0.60, 0.635, "price equals share", color=MUTED, fontsize=9, rotation=45, ha="center", va="center")
     for r in rows:
         share = r["share answered yes"]
         ax.plot([r["mean price"]] * 2, [share["low"], share["high"]], color=BLUE, lw=2, zorder=2)
@@ -574,9 +583,10 @@ def draw_calibration(results: dict, path: Path) -> None:
     ax.set_title(f"{results['main deal']['questions']} practice questions, by the crowd's price",
                  color=INK, fontsize=11, loc="left")
     _bare_axes(ax)
-    fig.text(0.02, 0.012, "Each number counts the questions at that dot. Each bar is the 95% range.",
+    fig.text(0.02, 0.012, "Each number counts the questions at that dot. Each bar is the 95% range.\n"
+             "On the line, price and share are equal.",
              fontsize=8.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.tight_layout(rect=(0, 0.055, 1, 1))
     fig.savefig(path, dpi=150, facecolor="white")
     plt.close(fig)
 
@@ -598,7 +608,7 @@ def draw_scores(results: dict, path: Path) -> None:
             ax.plot([v["low"], v["high"]], [-i, -i], color=BLUE, lw=2, zorder=2)
             ax.scatter([v["mean"]], [-i], s=64, color=BLUE, edgecolor="white", linewidth=1.5, zorder=3)
             ax.annotate(f"{v['mean']:+.4f}" if v["mean"] else "0", (v["mean"], -i), textcoords="offset points",
-                        xytext=(0, 9), ha="center", fontsize=9, color=INK)
+                        xytext=(0, 9) if v["mean"] else (8, 6), ha="center", fontsize=9, color=INK)
         ax.set_yticks([-i for i in range(len(rows))], [name for name, _ in rows])
         ax.set_ylim(-len(rows) + 0.5, 0.75)
         ax.margins(x=0.12)
@@ -632,6 +642,10 @@ def check(data: Path, emb_dir: Path, out_dir: Path) -> dict:
     signs = [known_early(r, r["answered"]) for r in records]
     narrow, wide = (np.array([s[i] for s in signs]) for i in (0, 1))
     results, rules, main = analyse(x, p, y, events, sources, narrow, wide, np)
+    counts = fb.count(data)
+    if counts["practice"]["not usable"]:
+        results["added after the results"]["loss per unusable question that cancels always betting no"] = (
+            results["main deal"]["gain"]["always betting no"]["mean"] * len(records) / counts["practice"]["not usable"])
 
     out_dir.mkdir(parents=True, exist_ok=True)
     rules_text = json.dumps(rules, indent=1) + "\n"
@@ -642,7 +656,7 @@ def check(data: Path, emb_dir: Path, out_dir: Path) -> dict:
         "data": {"source": "ForecastBench, Forecasting Research Institute, CC BY-SA 4.0",
                  "files matched to their SHA-256": len(fingerprints),
                  "MANIFEST.txt sha256": hashlib.sha256((data / "MANIFEST.txt").read_bytes()).hexdigest()},
-        "counts": fb.count(data),
+        "counts": counts,
         "text": {"model": MODEL_ID, "revision": MODEL_REVISION, "numbers sha256": meta["emb_sha256"],
                  "texts longer than 256 word pieces": int((pieces > MAX_PIECES).sum()),
                  "word pieces, median": float(np.median(pieces)),
