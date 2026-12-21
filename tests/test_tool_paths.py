@@ -22,6 +22,7 @@ TOOLS = ROOT / "tools"
 
 # The data folders each script's usage text names, relative to the home folder.
 EXPECTED = {
+    "crowd_forecast_check.py": ["data/forecasting/manifold_dumps_2024-07"],
     "pokerbench_data_check.py": ["data/pokerbench"],
     "pokerbench_fingerprint_check.py": ["data/pokerbench"],
     "sprout_knn_check.py": ["data/sprout", "data/models/all-MiniLM-L6-v2", "data/sprout_embeddings"],
