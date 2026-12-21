@@ -190,7 +190,8 @@ class TestFinalRules(unittest.TestCase):
         x, p, y, events = made_up(n=300, text_effect=2.0, tilt=-0.4)
         fold = pc.deal(events, 3407, np)
         with mock.patch.object(pc, "PENALTIES", FEW):
-            rules = json.loads(json.dumps(pc.fit_final(x, p, y, fold, np)))
+            chosen = pc.choose_settings(x, p, y, fold, np)
+        rules = json.loads(json.dumps(pc.fit_final(x, p, y, chosen, np)))
         self.assertIn("weights", rules["text rule"])
         forecast, _, _ = pc.text_path(x, p, y, [rules["text rule"]["penalty"]], np)
         used = pc.apply_final(rules, p, x, np)
@@ -202,7 +203,8 @@ class TestFinalRules(unittest.TestCase):
     def test_no_text_weights_are_saved_when_the_price_rule_wins(self):
         x, p, y, events = made_up(n=200)
         with mock.patch.object(pc, "PENALTIES", (float("inf"),)):
-            rules = pc.fit_final(x, p, y, pc.deal(events, 3407, np), np)
+            chosen = pc.choose_settings(x, p, y, pc.deal(events, 3407, np), np)
+        rules = pc.fit_final(x, p, y, chosen, np)
         self.assertNotIn("weights", rules["text rule"])
         used = pc.apply_final(rules, p, x, np)
         np.testing.assert_allclose(used["q_text"], used["q_price"], atol=1e-12)
@@ -265,6 +267,8 @@ class TestWholeCheck(unittest.TestCase):
             self.assertEqual(sum(s["questions"] for s in r["by source site"].values()), 120)
             self.assertEqual(r["text"]["texts longer than 256 word pieces"], 63)
             self.assertEqual(len(r["other deals"]["deals"]), 2)
+            added = r["added after the results"]["text rule's Brier score by penalty, one cross-check"]
+            self.assertEqual(set(added), {"1.0", "100.0", "text weights exactly zero"})
             saved = json.loads((out / "results.json").read_text(encoding="utf-8"))
             self.assertEqual(saved["fitted rules"]["sha256"],
                              hashlib.sha256((out / "fitted_rules.json").read_bytes()).hexdigest())
