@@ -116,9 +116,20 @@ counts, before any outcome or score was seen. Each change is to the reading:
      says when. A question whose conversion came after its decision time was
      still the older type then, so choice (e) leaves it out.
 
+ADDED AFTER THE RESULTS were seen, on 21 December 2026. These figures sit under
+"after_the_results" in results.json. They are outside the design and do not
+decide the reading:
+  - each rule's payoff minus the payoff of always betting no, on the same
+    questions;
+  - how much the bets on unresolved questions would have to lose, on average,
+    to cancel each rule's payoff on the resolved ones;
+  - how far prices moved from day 7 to day 30, on questions that later resolved
+    and on those still unresolved when the file was made;
+  - the 7-day look with the converted markets of change (e) kept.
+
 HOW TO RUN. DATA is the folder ~/data/forecasting/manifold_dumps_2024-07 outside
-every repository. It holds the two zip files and a MANIFEST.txt with their
-sizes and SHA-256 fingerprints. OUT is a results folder under runs/. Run the
+every repository. It holds the two zip files and a MANIFEST.txt with one row
+for each, "file name | bytes | SHA-256". OUT is a results folder under runs/. Run the
 script from the repository, never from inside DATA.
 
   List what each zip holds, before anything is read:
@@ -442,19 +453,23 @@ def build_questions(markets, bets) -> tuple[list[dict], dict]:
     """One row per yes-or-no question, and the counts, from two streams of records."""
     questions: dict[str, Question] = {}
     left_out, repeated = Counter(), 0
+    market_ids = set()
     n_markets = 0
     for m in markets:
         n_markets += 1
+        market_ids.add(m.get("id"))
         why, q = read_market(m)
         left_out[why] += 1
         if q is not None:
             repeated += q.id in questions
             questions[q.id] = q       # a repeated id keeps its last record
     bettors: dict[str, int] = {}
-    n_bets = used = priceless = 0
-    data_end = None
+    n_bets = used = priceless = liquidity = homeless = 0
+    data_start = data_end = None
     for bet in bets:
         n_bets += 1
+        liquidity += bool(bet.get("isLiquidityProvision"))
+        homeless += bet.get("contractId") not in market_ids
         q = questions.get(bet.get("contractId"))
         if q is None:
             t = as_ms(bet.get("createdTime"))
@@ -464,12 +479,19 @@ def build_questions(markets, bets) -> tuple[list[dict], dict]:
             t = add_bet(q, bet, bettors)
         if t is not None and (data_end is None or t > data_end):
             data_end = t
+        if t is not None and (data_start is None or t < data_start):
+            data_start = t
+    converted = [q.created for q in questions.values() if q.converted is not None]
     silent = sum(1 for q in questions.values() if not q.bets and (q.file_bettors or 0) >= MIN_BETTORS)
     summary = {"markets_in_file": n_markets, "markets_by_result": dict(left_out),
                "repeated_market_ids": repeated, "questions": len(questions),
                "bets_in_file": n_bets, "bets_on_these_questions": used,
                "bets_with_a_price_missing_or_outside_0_to_1": priceless,
-               "last_bet_ms": data_end, "last_bet_utc": iso(data_end),
+               "bets_on_markets_missing_from_the_markets_file": homeless,
+               "records_that_only_add_money_to_a_market": liquidity,
+               "first_bet_utc": iso(data_start), "last_bet_ms": data_end, "last_bet_utc": iso(data_end),
+               "questions_converted_from_the_older_type": len(converted),
+               "last_creation_of_a_converted_question_utc": iso(max(converted, default=None)),
                "questions_with_10_bettors_in_the_markets_file_but_no_bet_in_the_bets_file": silent}
     return [question_row(q) for q in questions.values()], summary
 
@@ -823,7 +845,7 @@ def analyse_look(rows, look, data_end, np, use_close=True, n_boot=N_BOOT) -> dic
     chosen = choose(rows, look, data_end, split, use_close)
     fitting, held_out = chosen["fitting"], chosen["held_out"]
     out = {"days_after_creation": LOOKS[look], "close_date_used": use_close, "counts": chosen["counts"],
-           "price_check": price_check(fitting + held_out, look)}
+           "price_check": {"fitting": price_check(fitting, look), "held_out": price_check(held_out, look)}}
     if len(fitting) < N_FOLDS or not held_out:
         return {**out, "skipped": "too few questions"}
     fitted = fit(fitting, look, np)
@@ -832,6 +854,85 @@ def analyse_look(rows, look, data_end, np, use_close=True, n_boot=N_BOOT) -> dic
     old = [r for r in held_out if r["created"] < older]
     if old:
         out["held_out_created_before_2024"] = score(old, look, fitted, np, n_boot)
+    return out
+
+
+# --------------------------------------------------------------------------
+# Added after the results were seen: outside the design
+# --------------------------------------------------------------------------
+
+def entered_held_out(rows, look, data_end) -> list[dict]:
+    """Every question that entered on the held-out side, unresolved ones included."""
+    split = utc_ms(SPLIT)
+    return [r for r in rows if left_out_at(r, look, data_end) is None
+            and side_of_split(r, look, split) == "held_out"]
+
+
+def against_always_no(rows, look, fitted, np, n_boot=N_BOOT) -> dict:
+    """Always betting no, and each rule's payoff minus it on the same questions."""
+    p, y = arrays(rows, look, np)
+    no = payoff(-1, p, y)
+    columns = [np.ones(len(rows)), no]
+    columns += [payoff(fitted["decide"][rule](p), p, y) - no for rule in RULES]
+    totals = resampled_totals(columns, np.array([r["creator"] for r in rows]), np, n_boot)
+
+    def per(i):
+        return ratio_summary(totals[:, i], totals[:, 0], float(columns[i].mean()), np)
+    return {"questions": len(rows), "always_bet_no": per(1),
+            "rule_minus_always_bet_no": {rule: per(i) for i, rule in enumerate(RULES, 2)}}
+
+
+def weight_of_unresolved(entered, look, fitted, np) -> dict:
+    """How much the bets on unresolved questions must lose, on average, to cancel
+    each rule's total payoff on the questions that resolved YES or NO."""
+    p, y = arrays(entered, look, np)
+    outcome = np.array([r["outcome"] for r in entered])
+    done, waiting = np.isin(outcome, ("YES", "NO")), outcome == "unresolved"
+    out = {"entered": len(entered), **{o: int((outcome == o).sum()) for o in OUTCOMES}, "rules": {}}
+    decisions = {"always_bet_no": -np.ones(len(p), dtype=int)}
+    decisions.update({rule: fitted["decide"][rule](p) for rule in RULES})
+    for name, d in decisions.items():
+        total, bets = float(payoff(d, p, y)[done].sum()), int((d[waiting] != 0).sum())
+        out["rules"][name] = {"total_payoff_on_resolved": total, "bets_on_unresolved": bets,
+                              "mean_loss_per_unresolved_bet_that_cancels_it": total / bets if bets else None}
+    return out
+
+
+def price_moves(entered, data_end, np, n_boot=N_BOOT) -> dict:
+    """The mean price move from day 7 to day 30, on questions unresolved at day 30."""
+    out = {}
+    for name, outcomes in (("later_resolved_yes_or_no", ("YES", "NO")), ("unresolved", ("unresolved",))):
+        part = [r for r in entered if r["outcome"] in outcomes and r["looks"]["day30"]["t"] <= data_end
+                and (r["resolved"] is None or r["resolved"] > r["looks"]["day30"]["t"])]
+        if not part:
+            continue
+        move = np.array([r["looks"]["day30"]["price"] - r["looks"]["day7"]["price"] for r in part])
+        totals = resampled_totals([move, np.ones(len(part))], np.array([r["creator"] for r in part]), np, n_boot)
+        out[name] = {"questions": len(part),
+                     "mean_move": ratio_summary(totals[:, 0], totals[:, 1], float(move.mean()), np)}
+    return out
+
+
+def after_the_results(rows, data_end, np, n_boot=N_BOOT) -> dict:
+    split, older, out = utc_ms(SPLIT), utc_ms(OLDER_BEFORE), {"looks": {}}
+    for look in LOOKS:
+        chosen = choose(rows, look, data_end, split)
+        if len(chosen["fitting"]) < N_FOLDS or not chosen["held_out"]:
+            continue
+        fitted = fit(chosen["fitting"], look, np)
+        p, y = arrays(chosen["fitting"], look, np)
+        entered = entered_held_out(rows, look, data_end)
+        r = out["looks"][look] = {"always_bet_no_on_the_fitting_set": float(payoff(-1, p, y).mean())}
+        for name, before in (("held_out", math.inf), ("held_out_created_before_2024", older)):
+            scored = [q for q in chosen["held_out"] if q["created"] < before]
+            if scored:
+                r[name] = {**against_always_no(scored, look, fitted, np, n_boot),
+                           "unresolved": weight_of_unresolved([q for q in entered if q["created"] < before],
+                                                              look, fitted, np)}
+    out["price_moves_from_day_7_to_day_30"] = price_moves(
+        entered_held_out(rows, MAIN_LOOK, data_end), data_end, np, n_boot)
+    out["converted_markets_kept"] = analyse_look([{**r, "converted": None} for r in rows], MAIN_LOOK,
+                                                 data_end, np, n_boot=n_boot)
     return out
 
 
@@ -854,7 +955,8 @@ def plot_calibration(results: dict, path: Path) -> bool:
         for b in bins:
             ax.annotate(str(b["questions"]), (b["mean_price"], b["yes_rate"]),
                         textcoords="offset points", xytext=(6, -11), fontsize=8)
-        ax.set_title(f"{LOOKS[look]} days after creation: {r['questions']} held-out questions,\n"
+        days = "1 day" if LOOKS[look] == 1 else f"{LOOKS[look]} days"
+        ax.set_title(f"{days} after creation: {r['questions']} held-out questions,\n"
                      f"Brier score {r['crowd_brier']['mean']:.3f}", fontsize=10)
         ax.set_xlabel("crowd's price (mean of each tenth)")
         ax.set_ylabel("share that resolved YES")
@@ -899,6 +1001,7 @@ def analyse(out_dir: Path, n_boot: int = N_BOOT) -> dict:
     results["close_date_ignored"] = analyse_look(rows, MAIN_LOOK, data_end, np, use_close=False, n_boot=n_boot)
     main = results["looks"][MAIN_LOOK]
     results["reading"] = reading(main["held_out"]) if "held_out" in main else {"reading": "too few questions"}
+    results["after_the_results"] = after_the_results(rows, data_end, np, n_boot)
     results["plot_written"] = plot_calibration(results, out_dir / "calibration.png")
     write_json(out_dir / "results.json", results)
     for name, r in [*results["looks"].items(), ("day7, close date ignored", results["close_date_ignored"])]:
