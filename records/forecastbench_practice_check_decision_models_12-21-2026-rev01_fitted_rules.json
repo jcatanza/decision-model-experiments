@@ -1,0 +1,24 @@
+{
+ "fitted on": 917,
+ "price is clipped to": [
+  0.0001,
+  0.9999
+ ],
+ "text model": {
+  "name": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "word pieces read": 256,
+  "text": "the question, a line break and its background; no line break without a background"
+ },
+ "price rule": {
+  "a": 1.081004988,
+  "b": -0.4971472363,
+  "margin": 0.0
+ },
+ "text rule": {
+  "margin": 0.0,
+  "penalty": "text weights exactly zero",
+  "a": 1.081004988,
+  "b": -0.4971472363
+ }
+}
