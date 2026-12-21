@@ -50,6 +50,6 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 ## Workflow, adopted on 13 December 2026
 
 - Hand any task longer than a few minutes to a background helper with its own files or worktree. Verify its claims before reporting them.
-- Once every check passes, commit, push to a branch and open a pull request without asking. Read the change, merge it into main, and report right after (standing yes from request 391).
+- Once every check passes, commit, push to a branch and open a pull request without asking. A background helper stops there and never merges. The main session reads the change itself. If main has moved since the branch was tested, it tests the combined code. Then it merges the pull request into main and reports right after (standing yes from request 391, for Claude's own pull requests in this repository only).
 - One yes from Joseph covers a whole task: the work, its report, its pull request and its merge. Still ask before a Colab run, spending beyond an agreed cap, a download, a deletion, an email, a change in another repository, or a change of direction.
 - Write Colab notebooks straight into Joseph's Drive folder. Each notebook saves its results and a finished-marker file there, and its last cell releases the runtime. State each run's expected cost before it starts.
