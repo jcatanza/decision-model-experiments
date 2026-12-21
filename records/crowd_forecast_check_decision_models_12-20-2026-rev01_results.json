@@ -1,0 +1,4895 @@
+{
+  "after_the_results": {
+    "converted_markets_kept": {
+      "close_date_used": true,
+      "counts": {
+        "closed_ones_with_a_bet_after_their_close_date": 7,
+        "entered": 20741,
+        "entered_by_side_and_outcome": {
+          "between": {
+            "NO": 1497,
+            "YES": 536,
+            "other": 107,
+            "unresolved": 1886
+          },
+          "fitting": {
+            "NO": 1978,
+            "YES": 1460,
+            "other": 244,
+            "unresolved": 0
+          },
+          "held_out": {
+            "NO": 3449,
+            "YES": 2149,
+            "other": 288,
+            "unresolved": 7147
+          }
+        },
+        "entered_by_side_creation_month_and_outcome": {
+          "between": {
+            "2021-12": {
+              "NO": 0,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 1
+            },
+            "2022-02": {
+              "NO": 1,
+              "YES": 1,
+              "other": 1,
+              "unresolved": 4
+            },
+            "2022-03": {
+              "NO": 6,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 18
+            },
+            "2022-04": {
+              "NO": 4,
+              "YES": 3,
+              "other": 1,
+              "unresolved": 11
+            },
+            "2022-05": {
+              "NO": 1,
+              "YES": 2,
+              "other": 0,
+              "unresolved": 8
+            },
+            "2022-06": {
+              "NO": 1,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 3
+            },
+            "2022-07": {
+              "NO": 7,
+              "YES": 2,
+              "other": 0,
+              "unresolved": 18
+            },
+            "2022-08": {
+              "NO": 20,
+              "YES": 5,
+              "other": 1,
+              "unresolved": 28
+            },
+            "2022-09": {
+              "NO": 27,
+              "YES": 7,
+              "other": 3,
+              "unresolved": 42
+            },
+            "2022-10": {
+              "NO": 48,
+              "YES": 17,
+              "other": 3,
+              "unresolved": 87
+            },
+            "2022-11": {
+              "NO": 121,
+              "YES": 36,
+              "other": 19,
+              "unresolved": 165
+            },
+            "2022-12": {
+              "NO": 249,
+              "YES": 80,
+              "other": 10,
+              "unresolved": 259
+            },
+            "2023-01": {
+              "NO": 200,
+              "YES": 81,
+              "other": 15,
+              "unresolved": 201
+            },
+            "2023-02": {
+              "NO": 136,
+              "YES": 34,
+              "other": 8,
+              "unresolved": 177
+            },
+            "2023-03": {
+              "NO": 197,
+              "YES": 55,
+              "other": 8,
+              "unresolved": 277
+            },
+            "2023-04": {
+              "NO": 172,
+              "YES": 73,
+              "other": 15,
+              "unresolved": 257
+            },
+            "2023-05": {
+              "NO": 150,
+              "YES": 61,
+              "other": 12,
+              "unresolved": 168
+            },
+            "2023-06": {
+              "NO": 157,
+              "YES": 78,
+              "other": 11,
+              "unresolved": 162
+            }
+          },
+          "fitting": {
+            "2021-12": {
+              "NO": 4,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 0
+            },
+            "2022-01": {
+              "NO": 16,
+              "YES": 6,
+              "other": 2,
+              "unresolved": 0
+            },
+            "2022-02": {
+              "NO": 89,
+              "YES": 47,
+              "other": 15,
+              "unresolved": 0
+            },
+            "2022-03": {
+              "NO": 64,
+              "YES": 24,
+              "other": 7,
+              "unresolved": 0
+            },
+            "2022-04": {
+              "NO": 19,
+              "YES": 16,
+              "other": 5,
+              "unresolved": 0
+            },
+            "2022-05": {
+              "NO": 49,
+              "YES": 28,
+              "other": 10,
+              "unresolved": 0
+            },
+            "2022-06": {
+              "NO": 42,
+              "YES": 30,
+              "other": 8,
+              "unresolved": 0
+            },
+            "2022-07": {
+              "NO": 59,
+              "YES": 35,
+              "other": 5,
+              "unresolved": 0
+            },
+            "2022-08": {
+              "NO": 65,
+              "YES": 28,
+              "other": 4,
+              "unresolved": 0
+            },
+            "2022-09": {
+              "NO": 119,
+              "YES": 64,
+              "other": 16,
+              "unresolved": 0
+            },
+            "2022-10": {
+              "NO": 104,
+              "YES": 60,
+              "other": 18,
+              "unresolved": 0
+            },
+            "2022-11": {
+              "NO": 298,
+              "YES": 179,
+              "other": 27,
+              "unresolved": 0
+            },
+            "2022-12": {
+              "NO": 234,
+              "YES": 176,
+              "other": 29,
+              "unresolved": 0
+            },
+            "2023-01": {
+              "NO": 174,
+              "YES": 219,
+              "other": 34,
+              "unresolved": 0
+            },
+            "2023-02": {
+              "NO": 163,
+              "YES": 128,
+              "other": 20,
+              "unresolved": 0
+            },
+            "2023-03": {
+              "NO": 209,
+              "YES": 145,
+              "other": 14,
+              "unresolved": 0
+            },
+            "2023-04": {
+              "NO": 137,
+              "YES": 163,
+              "other": 17,
+              "unresolved": 0
+            },
+            "2023-05": {
+              "NO": 98,
+              "YES": 77,
+              "other": 9,
+              "unresolved": 0
+            },
+            "2023-06": {
+              "NO": 35,
+              "YES": 34,
+              "other": 4,
+              "unresolved": 0
+            }
+          },
+          "held_out": {
+            "2023-06": {
+              "NO": 56,
+              "YES": 18,
+              "other": 2,
+              "unresolved": 62
+            },
+            "2023-07": {
+              "NO": 311,
+              "YES": 138,
+              "other": 19,
+              "unresolved": 270
+            },
+            "2023-08": {
+              "NO": 538,
+              "YES": 240,
+              "other": 34,
+              "unresolved": 565
+            },
+            "2023-09": {
+              "NO": 380,
+              "YES": 237,
+              "other": 32,
+              "unresolved": 486
+            },
+            "2023-10": {
+              "NO": 453,
+              "YES": 282,
+              "other": 67,
+              "unresolved": 358
+            },
+            "2023-11": {
+              "NO": 342,
+              "YES": 217,
+              "other": 36,
+              "unresolved": 382
+            },
+            "2023-12": {
+              "NO": 247,
+              "YES": 195,
+              "other": 21,
+              "unresolved": 818
+            },
+            "2024-01": {
+              "NO": 328,
+              "YES": 230,
+              "other": 30,
+              "unresolved": 1226
+            },
+            "2024-02": {
+              "NO": 219,
+              "YES": 205,
+              "other": 22,
+              "unresolved": 729
+            },
+            "2024-03": {
+              "NO": 245,
+              "YES": 181,
+              "other": 17,
+              "unresolved": 887
+            },
+            "2024-04": {
+              "NO": 191,
+              "YES": 114,
+              "other": 6,
+              "unresolved": 612
+            },
+            "2024-05": {
+              "NO": 106,
+              "YES": 69,
+              "other": 2,
+              "unresolved": 384
+            },
+            "2024-06": {
+              "NO": 33,
+              "YES": 23,
+              "other": 0,
+              "unresolved": 368
+            }
+          }
+        },
+        "left_out_at_the_decision_time": {
+          "already resolved": 26569,
+          "closed for betting": 965,
+          "decision time after the bets file ends": 486,
+          "fewer than 10 bettors": 51564
+        },
+        "questions": 100325
+      },
+      "days_after_creation": 7,
+      "fitting": {
+        "bin_questions": [
+          470,
+          408,
+          407,
+          307,
+          310,
+          284,
+          285,
+          320,
+          324,
+          323
+        ],
+        "bin_yes_rates": [
+          0.036170212765957444,
+          0.10294117647058823,
+          0.24078624078624078,
+          0.26384364820846906,
+          0.4064516129032258,
+          0.4894366197183099,
+          0.5508771929824562,
+          0.684375,
+          0.8271604938271605,
+          0.9690402476780186
+        ],
+        "creators": 881,
+        "cross_check_mean_payoff": {
+          "calibration": {
+            "0.0": 0.02175606569058332,
+            "0.01": 0.023401273415011366,
+            "0.02": 0.025457900968088764,
+            "0.03": 0.025088907294788878,
+            "0.05": 0.019987431036918836,
+            "0.075": 0.007022558870429926,
+            "0.1": 0.0035044499804018614,
+            "0.15": 0.0006579521539525639,
+            "0.2": 0.0,
+            "0.3": 0.0
+          },
+          "long_shot": {
+            "0.0": 0.0,
+            "0.02": 0.0004353708500958728,
+            "0.05": 0.0021873713632871634,
+            "0.1": 0.0038260507009671,
+            "0.15": 0.008294475337185,
+            "0.2": 0.00724075719582715,
+            "0.25": 0.0040976780622651865,
+            "0.3": 0.002432315179405265,
+            "0.4": 0.0015276983305868856,
+            "0.5": 0.0007469343102298941
+          },
+          "recalibration": {
+            "0.0": 0.03895722220315654,
+            "0.01": 0.03939370684451731,
+            "0.02": 0.040363494382387094,
+            "0.03": 0.033630830718295805,
+            "0.05": 0.009167860393703344,
+            "0.075": -0.0006098600056949614,
+            "0.1": 0.0,
+            "0.15": 0.0,
+            "0.2": 0.0,
+            "0.3": 0.0
+          }
+        },
+        "crowd_brier": 0.1555552382046683,
+        "questions": 3438,
+        "recalibration_a": 1.051808385178253,
+        "recalibration_b": -0.24769019925299093,
+        "settings": {
+          "calibration": 0.02,
+          "long_shot": 0.15,
+          "recalibration": 0.02
+        },
+        "yes_share": 0.4246655031995346
+      },
+      "held_out": {
+        "bet_yes_on_every_question": {
+          "high": -0.03553574502396632,
+          "low": -0.0602011252567664,
+          "mean": -0.04775249645676834,
+          "samples_left_out": 0,
+          "se": 0.006262194848431717
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.24086144261273829,
+          "low": 0.23548686273400413,
+          "mean": 0.23818067300328383,
+          "samples_left_out": 0,
+          "se": 0.0013659582133578815
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.05010931078865803,
+            "questions": 905,
+            "yes_rate": 0.023204419889502764,
+            "yes_rate_minus_price": {
+              "high": -0.01813729777369269,
+              "low": -0.035441506102970116,
+              "mean": -0.02690489089915528,
+              "samples_left_out": 0,
+              "se": 0.004423501299230459
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.14897859890732512,
+            "questions": 805,
+            "yes_rate": 0.09565217391304348,
+            "yes_rate_minus_price": {
+              "high": -0.03428955058257698,
+              "low": -0.07183661756299643,
+              "mean": -0.05332642499428166,
+              "samples_left_out": 0,
+              "se": 0.00956094678157302
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24717775594238592,
+            "questions": 615,
+            "yes_rate": 0.19349593495934958,
+            "yes_rate_minus_price": {
+              "high": -0.021837440087366287,
+              "low": -0.0855985122677385,
+              "mean": -0.05368182098303632,
+              "samples_left_out": 0,
+              "se": 0.016189959032442774
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34920957807049635,
+            "questions": 538,
+            "yes_rate": 0.29739776951672864,
+            "yes_rate_minus_price": {
+              "high": -0.013994544455692162,
+              "low": -0.08835333862971963,
+              "mean": -0.05181180855376777,
+              "samples_left_out": 0,
+              "se": 0.019233432989369317
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.4506622924093987,
+            "questions": 451,
+            "yes_rate": 0.3902439024390244,
+            "yes_rate_minus_price": {
+              "high": -0.014957129191562083,
+              "low": -0.10545725097033877,
+              "mean": -0.06041838997037437,
+              "samples_left_out": 0,
+              "se": 0.02308752517017297
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5468450187218165,
+            "questions": 468,
+            "yes_rate": 0.4807692307692308,
+            "yes_rate_minus_price": {
+              "high": -0.016572778690778136,
+              "low": -0.11444475363606323,
+              "mean": -0.06607578795258566,
+              "samples_left_out": 0,
+              "se": 0.02485005686731476
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.649390870993054,
+            "questions": 441,
+            "yes_rate": 0.5895691609977324,
+            "yes_rate_minus_price": {
+              "high": -0.01045967582649373,
+              "low": -0.10880106189543515,
+              "mean": -0.059821709995321604,
+              "samples_left_out": 0,
+              "se": 0.02525519141550796
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7474171968454444,
+            "questions": 453,
+            "yes_rate": 0.6688741721854304,
+            "yes_rate_minus_price": {
+              "high": -0.033796557144783,
+              "low": -0.12489368105509752,
+              "mean": -0.07854302466001396,
+              "samples_left_out": 0,
+              "se": 0.0233339697175285
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8484600870125598,
+            "questions": 483,
+            "yes_rate": 0.8115942028985508,
+            "yes_rate_minus_price": {
+              "high": -0.0008908865965001698,
+              "low": -0.07500178587022663,
+              "mean": -0.03686588411400919,
+              "samples_left_out": 0,
+              "se": 0.018801918790851656
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9503711957401457,
+            "questions": 439,
+            "yes_rate": 0.9476082004555809,
+            "yes_rate_minus_price": {
+              "high": 0.018683915544831984,
+              "low": -0.025607117829663736,
+              "mean": -0.002762995284564839,
+              "samples_left_out": 0,
+              "se": 0.011434903307688015
+            }
+          }
+        ],
+        "creators": 1647,
+        "crowd_brier": {
+          "high": 0.1552099988979172,
+          "low": 0.1438358779201691,
+          "mean": 0.14947677095226458,
+          "samples_left_out": 0,
+          "se": 0.0029038904212808853
+        },
+        "largest_creator_share": 0.029296177206145052,
+        "mean_gap_between_price_and_outcome": 0.30550008367653614,
+        "questions": 5598,
+        "recalibrated_brier": {
+          "high": 0.15268442494362872,
+          "low": 0.14127901923308028,
+          "mean": 0.14701043515640372,
+          "samples_left_out": 0,
+          "se": 0.0028907469061438293
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.0012314070396820512,
+          "low": -0.0037048752858936432,
+          "mean": -0.0024663357958608755,
+          "samples_left_out": 0,
+          "se": 0.0006225051716003494
+        },
+        "rules": {
+          "calibration": {
+            "bets": 4231,
+            "bets_no": 3694,
+            "bets_yes": 537,
+            "payoff_per_bet": {
+              "high": 0.06218967576607741,
+              "low": 0.0323063456216952,
+              "mean": 0.047167659436593526,
+              "samples_left_out": 0,
+              "se": 0.007587962854578046
+            },
+            "payoff_per_question": {
+              "high": 0.046909772200221744,
+              "low": 0.024371377987859738,
+              "mean": 0.03564958325763259,
+              "samples_left_out": 0,
+              "se": 0.00573177415032628
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.016058053733116126
+          },
+          "long_shot": {
+            "bets": 1998,
+            "bets_no": 1328,
+            "bets_yes": 670,
+            "payoff_per_bet": {
+              "high": 0.025516315031924974,
+              "low": 0.00618106249513877,
+              "mean": 0.01611734573826377,
+              "samples_left_out": 0,
+              "se": 0.004919576928242452
+            },
+            "payoff_per_question": {
+              "high": 0.009121953502053073,
+              "low": 0.002177326195374493,
+              "mean": 0.005752493173463918,
+              "samples_left_out": 0,
+              "se": 0.0017630761151058026
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.004939407982488455
+          },
+          "recalibration": {
+            "bets": 4362,
+            "bets_no": 4362,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.07234831359119909,
+              "low": 0.040921198727715546,
+              "mean": 0.056493751946742686,
+              "samples_left_out": 0,
+              "se": 0.007918875734921251
+            },
+            "payoff_per_question": {
+              "high": 0.05631042017722891,
+              "low": 0.03188040240291413,
+              "mean": 0.044020319041031014,
+              "samples_left_out": 0,
+              "se": 0.006162642410443972
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.017265167881615903
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.017544072520309477,
+        "yes_share": 0.38388710253662023
+      },
+      "held_out_created_before_2024": {
+        "bet_yes_on_every_question": {
+          "high": -0.04264459435260991,
+          "low": -0.06992839356467469,
+          "mean": -0.05618131044439827,
+          "samples_left_out": 0,
+          "se": 0.007005486885044168
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.23808067010990466,
+          "low": 0.23210373484738617,
+          "mean": 0.235058292209913,
+          "samples_left_out": 0,
+          "se": 0.0015252523804523302
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.05197723120669071,
+            "questions": 619,
+            "yes_rate": 0.024232633279483037,
+            "yes_rate_minus_price": {
+              "high": -0.016934169736378686,
+              "low": -0.03890174236029105,
+              "mean": -0.02774459792720768,
+              "samples_left_out": 0,
+              "se": 0.005651284389419995
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.149685933330596,
+            "questions": 545,
+            "yes_rate": 0.09541284403669725,
+            "yes_rate_minus_price": {
+              "high": -0.030703202857531284,
+              "low": -0.07643062483396147,
+              "mean": -0.054273089293898735,
+              "samples_left_out": 0,
+              "se": 0.01181529049463528
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24801272980590067,
+            "questions": 415,
+            "yes_rate": 0.18795180722891566,
+            "yes_rate_minus_price": {
+              "high": -0.023047531609025288,
+              "low": -0.0979909554034661,
+              "mean": -0.060060922576985025,
+              "samples_left_out": 0,
+              "se": 0.019182019575450793
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34956409308102926,
+            "questions": 356,
+            "yes_rate": 0.2696629213483146,
+            "yes_rate_minus_price": {
+              "high": -0.03462935901772996,
+              "low": -0.12469402233201046,
+              "mean": -0.07990117173271459,
+              "samples_left_out": 0,
+              "se": 0.022814263233274394
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.45016200548612845,
+            "questions": 290,
+            "yes_rate": 0.3689655172413793,
+            "yes_rate_minus_price": {
+              "high": -0.024405633404237372,
+              "low": -0.13640845117034034,
+              "mean": -0.08119648824474922,
+              "samples_left_out": 0,
+              "se": 0.028723685451140017
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5460371162800118,
+            "questions": 314,
+            "yes_rate": 0.49044585987261147,
+            "yes_rate_minus_price": {
+              "high": 0.005058476052824613,
+              "low": -0.11401832923851252,
+              "mean": -0.05559125640740034,
+              "samples_left_out": 0,
+              "se": 0.030139826975346447
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.6490226470673858,
+            "questions": 269,
+            "yes_rate": 0.587360594795539,
+            "yes_rate_minus_price": {
+              "high": -0.0027287767295640685,
+              "low": -0.11985329733667995,
+              "mean": -0.061662052271846776,
+              "samples_left_out": 0,
+              "se": 0.030010259574981116
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7472817592878902,
+            "questions": 287,
+            "yes_rate": 0.6236933797909407,
+            "yes_rate_minus_price": {
+              "high": -0.06588482012291567,
+              "low": -0.18459848667046871,
+              "mean": -0.12358837949694937,
+              "samples_left_out": 0,
+              "se": 0.03052066568849708
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.848357569456414,
+            "questions": 302,
+            "yes_rate": 0.8178807947019867,
+            "yes_rate_minus_price": {
+              "high": 0.008924030851642468,
+              "low": -0.07286287481395493,
+              "mean": -0.030476774754427317,
+              "samples_left_out": 0,
+              "se": 0.020821682019962377
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9490275856806635,
+            "questions": 257,
+            "yes_rate": 0.9377431906614786,
+            "yes_rate_minus_price": {
+              "high": 0.018213997770826783,
+              "low": -0.04436962676727857,
+              "mean": -0.0112843950191848,
+              "samples_left_out": 0,
+              "se": 0.015987259269140415
+            }
+          }
+        ],
+        "creators": 1208,
+        "crowd_brier": {
+          "high": 0.15628375452647822,
+          "low": 0.1422394986524329,
+          "mean": 0.14929599927587536,
+          "samples_left_out": 0,
+          "se": 0.003563699126634294
+        },
+        "largest_creator_share": 0.03503010399562124,
+        "mean_gap_between_price_and_outcome": 0.3057063294770456,
+        "questions": 3654,
+        "recalibrated_brier": {
+          "high": 0.15332020891837364,
+          "low": 0.13878272463853816,
+          "mean": 0.14603349183961353,
+          "samples_left_out": 0,
+          "se": 0.003653100233121974
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.001858485629901278,
+          "low": -0.004676956400631921,
+          "mean": -0.0032625074362618053,
+          "samples_left_out": 0,
+          "se": 0.0007217823939097655
+        },
+        "rules": {
+          "calibration": {
+            "bets": 2765,
+            "bets_no": 2438,
+            "bets_yes": 327,
+            "payoff_per_bet": {
+              "high": 0.0736653884160229,
+              "low": 0.04014486610059521,
+              "mean": 0.05719488580980936,
+              "samples_left_out": 0,
+              "se": 0.008544994266915167
+            },
+            "payoff_per_question": {
+              "high": 0.05580834553008517,
+              "low": 0.030324826477607484,
+              "mean": 0.043279654971024324,
+              "samples_left_out": 0,
+              "se": 0.00647426835068083
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.01813821450936404
+          },
+          "long_shot": {
+            "bets": 1295,
+            "bets_no": 896,
+            "bets_yes": 399,
+            "payoff_per_bet": {
+              "high": 0.02780602820527062,
+              "low": 0.0027795819406742526,
+              "mean": 0.015372832158750118,
+              "samples_left_out": 0,
+              "se": 0.006362126522294868
+            },
+            "payoff_per_question": {
+              "high": 0.009889599676295822,
+              "low": 0.0009715183288688551,
+              "mean": 0.0054482259566451564,
+              "samples_left_out": 0,
+              "se": 0.0022645911065449177
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.006344444969166332
+          },
+          "recalibration": {
+            "bets": 2874,
+            "bets_no": 2874,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.0832579779997187,
+              "low": 0.04839831716168399,
+              "mean": 0.0657771963526882,
+              "samples_left_out": 0,
+              "se": 0.008905769723214692
+            },
+            "payoff_per_question": {
+              "high": 0.06546482790817329,
+              "low": 0.03808062823935539,
+              "mean": 0.051736087114840144,
+              "samples_left_out": 0,
+              "se": 0.007004432589500146
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.01962351480401235
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.019626468502824006,
+        "yes_share": 0.36316365626710456
+      },
+      "price_check": {
+        "fitting": {
+          "largest_gap": 0.9987502983959863,
+          "questions": 3438,
+          "with_a_later_bet": 3332,
+          "within_0.001": 3330,
+          "within_0.01": 3330
+        },
+        "held_out": {
+          "largest_gap": 1.2212453270876722e-15,
+          "questions": 5598,
+          "with_a_later_bet": 5410,
+          "within_0.001": 5410,
+          "within_0.01": 5410
+        }
+      }
+    },
+    "looks": {
+      "day1": {
+        "always_bet_no_on_the_fitting_set": 0.04190729714104194,
+        "held_out": {
+          "always_bet_no": {
+            "high": 0.04713771651440092,
+            "low": 0.02079775958421536,
+            "mean": 0.03347941892271004,
+            "samples_left_out": 0,
+            "se": 0.006764919293727809
+          },
+          "questions": 4552,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": -0.007204599870250906,
+              "low": -0.02358891904610111,
+              "mean": -0.01536784019177275,
+              "samples_left_out": 0,
+              "se": 0.0041965630803148645
+            },
+            "long_shot": {
+              "high": -0.017590299841086676,
+              "low": -0.04575328890252395,
+              "mean": -0.03130456331513934,
+              "samples_left_out": 0,
+              "se": 0.007190896347001229
+            },
+            "recalibration": {
+              "high": -0.0027071033918162233,
+              "low": -0.007743091982352629,
+              "mean": -0.005198026514522722,
+              "samples_left_out": 0,
+              "se": 0.0012908426456552213
+            }
+          },
+          "unresolved": {
+            "NO": 2582,
+            "YES": 1970,
+            "entered": 9544,
+            "other": 197,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 4795,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.03178275598251848,
+                "total_payoff_on_resolved": 152.3983149361761
+              },
+              "calibration": {
+                "bets_on_unresolved": 3165,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.0260486276092343,
+                "total_payoff_on_resolved": 82.44390638322656
+              },
+              "long_shot": {
+                "bets_on_unresolved": 1374,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.007205198490292445,
+                "total_payoff_on_resolved": 9.89994272566182
+              },
+              "recalibration": {
+                "bets_on_unresolved": 3689,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.03489750562268058,
+                "total_payoff_on_resolved": 128.73689824206866
+              }
+            },
+            "unresolved": 4795
+          }
+        },
+        "held_out_created_before_2024": {
+          "always_bet_no": {
+            "high": 0.059298516733457034,
+            "low": 0.028614487534391275,
+            "mean": 0.04352618021213883,
+            "samples_left_out": 0,
+            "se": 0.007827936200955806
+          },
+          "questions": 2915,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": -0.012996328644653853,
+              "low": -0.03354535215738297,
+              "mean": -0.02317535512167803,
+              "samples_left_out": 0,
+              "se": 0.0052340663213245485
+            },
+            "long_shot": {
+              "high": -0.025065872340282437,
+              "low": -0.05835755054106678,
+              "mean": -0.041072135680682326,
+              "samples_left_out": 0,
+              "se": 0.008443919501684277
+            },
+            "recalibration": {
+              "high": -0.0027690344211217404,
+              "low": -0.00925516980131166,
+              "mean": -0.006006650987435666,
+              "samples_left_out": 0,
+              "se": 0.0016435134791459795
+            }
+          },
+          "unresolved": {
+            "NO": 1717,
+            "YES": 1198,
+            "entered": 4941,
+            "other": 140,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 1886,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.06727402721017216,
+                "total_payoff_on_resolved": 126.8788153183847
+              },
+              "calibration": {
+                "bets_on_unresolved": 1261,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.04704413571664808,
+                "total_payoff_on_resolved": 59.322655138693236
+              },
+              "long_shot": {
+                "bets_on_unresolved": 560,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.012774178230706612,
+                "total_payoff_on_resolved": 7.153539809195703
+              },
+              "recalibration": {
+                "bets_on_unresolved": 1434,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.07626877802650608,
+                "total_payoff_on_resolved": 109.36942769000972
+              }
+            },
+            "unresolved": 1886
+          }
+        }
+      },
+      "day30": {
+        "always_bet_no_on_the_fitting_set": 0.04113645123904783,
+        "held_out": {
+          "always_bet_no": {
+            "high": 0.05863569309424537,
+            "low": 0.03873346311237098,
+            "mean": 0.04847018731076807,
+            "samples_left_out": 0,
+            "se": 0.005052436000848124
+          },
+          "questions": 4784,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": 0.003932192531661778,
+              "low": -0.009358204111000412,
+              "mean": -0.00272533166606468,
+              "samples_left_out": 0,
+              "se": 0.003408271406756737
+            },
+            "long_shot": {
+              "high": -0.0028589634081647936,
+              "low": -0.032069217705351906,
+              "mean": -0.017588840324720686,
+              "samples_left_out": 0,
+              "se": 0.007441498147146108
+            },
+            "recalibration": {
+              "high": 0.0036148362380826866,
+              "low": -0.0027485450333050204,
+              "mean": 0.0004881709056972815,
+              "samples_left_out": 0,
+              "se": 0.00163648899316088
+            }
+          },
+          "unresolved": {
+            "NO": 3175,
+            "YES": 1609,
+            "entered": 13102,
+            "other": 240,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 8078,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.02870529538186611,
+                "total_payoff_on_resolved": 231.88137609471443
+              },
+              "calibration": {
+                "bets_on_unresolved": 7515,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.029120876833567667,
+                "total_payoff_on_resolved": 218.84338940426102
+              },
+              "long_shot": {
+                "bets_on_unresolved": 8075,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.018295524951238474,
+                "total_payoff_on_resolved": 147.7363639812507
+              },
+              "recalibration": {
+                "bets_on_unresolved": 7293,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.03211528667318939,
+                "total_payoff_on_resolved": 234.21678570757024
+              }
+            },
+            "unresolved": 8078
+          }
+        },
+        "held_out_created_before_2024": {
+          "always_bet_no": {
+            "high": 0.072965327639329,
+            "low": 0.050160365315167224,
+            "mean": 0.06140563866127069,
+            "samples_left_out": 0,
+            "se": 0.005880957522231966
+          },
+          "questions": 3466,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": 0.0035396699898727997,
+              "low": -0.012373669533697776,
+              "mean": -0.004355181411351692,
+              "samples_left_out": 0,
+              "se": 0.004064683362249212
+            },
+            "long_shot": {
+              "high": -0.010923636538503204,
+              "low": -0.044916331206240286,
+              "mean": -0.02818669615260118,
+              "samples_left_out": 0,
+              "se": 0.008627541661794153
+            },
+            "recalibration": {
+              "high": 0.003818079780735856,
+              "low": -0.0036753900927688297,
+              "mean": 0.00019053908154441617,
+              "samples_left_out": 0,
+              "se": 0.0019170542442005247
+            }
+          },
+          "unresolved": {
+            "NO": 2381,
+            "YES": 1085,
+            "entered": 7367,
+            "other": 177,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 3724,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.05715143490869071,
+                "total_payoff_on_resolved": 212.8319435999642
+              },
+              "calibration": {
+                "bets_on_unresolved": 3464,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.05708339631299631,
+                "total_payoff_on_resolved": 197.73688482821922
+              },
+              "long_shot": {
+                "bets_on_unresolved": 3723,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.0309258272186539,
+                "total_payoff_on_resolved": 115.13685473504847
+              },
+              "recalibration": {
+                "bets_on_unresolved": 3389,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.06299567779775661,
+                "total_payoff_on_resolved": 213.49235205659716
+              }
+            },
+            "unresolved": 3724
+          }
+        }
+      },
+      "day7": {
+        "always_bet_no_on_the_fitting_set": 0.031938928623265264,
+        "held_out": {
+          "always_bet_no": {
+            "high": 0.060201125256766394,
+            "low": 0.03553574502396632,
+            "mean": 0.04775249645676834,
+            "samples_left_out": 0,
+            "se": 0.006262194848431717
+          },
+          "questions": 5598,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": -0.012797507600360575,
+              "low": -0.027424228562043615,
+              "mean": -0.01991768728819289,
+              "samples_left_out": 0,
+              "se": 0.003699321807307156
+            },
+            "long_shot": {
+              "high": -0.02918734830740624,
+              "low": -0.05541684817444399,
+              "mean": -0.04200000328330442,
+              "samples_left_out": 0,
+              "se": 0.00670934991657335
+            },
+            "recalibration": {
+              "high": 0.0010917286295636598,
+              "low": -0.003696932754198147,
+              "mean": -0.0011884615402038235,
+              "samples_left_out": 0,
+              "se": 0.0012247425183761844
+            }
+          },
+          "unresolved": {
+            "NO": 3449,
+            "YES": 2149,
+            "entered": 13033,
+            "other": 288,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 7147,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.03740289284524823,
+                "total_payoff_on_resolved": 267.31847516498914
+              },
+              "calibration": {
+                "bets_on_unresolved": 4473,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.034835515699907296,
+                "total_payoff_on_resolved": 155.81926172568535
+              },
+              "long_shot": {
+                "bets_on_unresolved": 1999,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.016109283034042528,
+                "total_payoff_on_resolved": 32.20245678505101
+              },
+              "recalibration": {
+                "bets_on_unresolved": 6745,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.038645732759514925,
+                "total_payoff_on_resolved": 260.6654674629282
+              }
+            },
+            "unresolved": 7147
+          }
+        },
+        "held_out_created_before_2024": {
+          "always_bet_no": {
+            "high": 0.06992839356467469,
+            "low": 0.0426445943526099,
+            "mean": 0.05618131044439827,
+            "samples_left_out": 0,
+            "se": 0.007005486885044168
+          },
+          "questions": 3654,
+          "rule_minus_always_bet_no": {
+            "calibration": {
+              "high": -0.013222002710077957,
+              "low": -0.03095033624873959,
+              "mean": -0.021870023049621625,
+              "samples_left_out": 0,
+              "se": 0.004518770348727774
+            },
+            "long_shot": {
+              "high": -0.036507916792248185,
+              "low": -0.06525922203757492,
+              "mean": -0.05073308448775312,
+              "samples_left_out": 0,
+              "se": 0.007348266377205769
+            },
+            "recalibration": {
+              "high": 0.0007958301030997681,
+              "low": -0.005529105314639909,
+              "mean": -0.0023026556680696814,
+              "samples_left_out": 0,
+              "se": 0.0016116522018846582
+            }
+          },
+          "unresolved": {
+            "NO": 2327,
+            "YES": 1327,
+            "entered": 6806,
+            "other": 211,
+            "rules": {
+              "always_bet_no": {
+                "bets_on_unresolved": 2941,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.06980160093975903,
+                "total_payoff_on_resolved": 205.2865083638313
+              },
+              "calibration": {
+                "bets_on_unresolved": 1795,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.06984592988329465,
+                "total_payoff_on_resolved": 125.3734441405139
+              },
+              "long_shot": {
+                "bets_on_unresolved": 889,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.02239349566432104,
+                "total_payoff_on_resolved": 19.907817645581403
+              },
+              "recalibration": {
+                "bets_on_unresolved": 2779,
+                "mean_loss_per_unresolved_bet_that_cancels_it": 0.07084296673361092,
+                "total_payoff_on_resolved": 196.87260455270473
+              }
+            },
+            "unresolved": 2941
+          }
+        }
+      }
+    },
+    "price_moves_from_day_7_to_day_30": {
+      "later_resolved_yes_or_no": {
+        "mean_move": {
+          "high": -0.033588493380483225,
+          "low": -0.04805895160284617,
+          "mean": -0.0407623854029139,
+          "samples_left_out": 0,
+          "se": 0.0036661328009790013
+        },
+        "questions": 3065
+      },
+      "unresolved": {
+        "mean_move": {
+          "high": -0.002936387585108007,
+          "low": -0.006664030670262527,
+          "mean": -0.004771614115829924,
+          "samples_left_out": 0,
+          "se": 0.0009459608243959193
+        },
+        "questions": 6842
+      }
+    }
+  },
+  "bootstrap_samples": 10000,
+  "close_date_ignored": {
+    "close_date_used": false,
+    "counts": {
+      "closed_ones_with_a_bet_after_their_close_date": 0,
+      "entered": 20785,
+      "entered_by_side_and_outcome": {
+        "between": {
+          "NO": 1493,
+          "YES": 540,
+          "other": 107,
+          "unresolved": 1874
+        },
+        "fitting": {
+          "NO": 1885,
+          "YES": 1437,
+          "other": 237,
+          "unresolved": 0
+        },
+        "held_out": {
+          "NO": 3522,
+          "YES": 2233,
+          "other": 299,
+          "unresolved": 7158
+        }
+      },
+      "entered_by_side_creation_month_and_outcome": {
+        "between": {
+          "2022-03": {
+            "NO": 3,
+            "YES": 0,
+            "other": 0,
+            "unresolved": 11
+          },
+          "2022-04": {
+            "NO": 4,
+            "YES": 4,
+            "other": 1,
+            "unresolved": 11
+          },
+          "2022-05": {
+            "NO": 1,
+            "YES": 2,
+            "other": 0,
+            "unresolved": 8
+          },
+          "2022-06": {
+            "NO": 1,
+            "YES": 1,
+            "other": 0,
+            "unresolved": 3
+          },
+          "2022-07": {
+            "NO": 7,
+            "YES": 2,
+            "other": 0,
+            "unresolved": 18
+          },
+          "2022-08": {
+            "NO": 20,
+            "YES": 5,
+            "other": 1,
+            "unresolved": 28
+          },
+          "2022-09": {
+            "NO": 27,
+            "YES": 7,
+            "other": 3,
+            "unresolved": 42
+          },
+          "2022-10": {
+            "NO": 48,
+            "YES": 17,
+            "other": 3,
+            "unresolved": 87
+          },
+          "2022-11": {
+            "NO": 121,
+            "YES": 37,
+            "other": 19,
+            "unresolved": 165
+          },
+          "2022-12": {
+            "NO": 249,
+            "YES": 80,
+            "other": 10,
+            "unresolved": 259
+          },
+          "2023-01": {
+            "NO": 200,
+            "YES": 81,
+            "other": 15,
+            "unresolved": 201
+          },
+          "2023-02": {
+            "NO": 136,
+            "YES": 36,
+            "other": 8,
+            "unresolved": 177
+          },
+          "2023-03": {
+            "NO": 197,
+            "YES": 55,
+            "other": 8,
+            "unresolved": 277
+          },
+          "2023-04": {
+            "NO": 172,
+            "YES": 74,
+            "other": 15,
+            "unresolved": 257
+          },
+          "2023-05": {
+            "NO": 150,
+            "YES": 61,
+            "other": 13,
+            "unresolved": 168
+          },
+          "2023-06": {
+            "NO": 157,
+            "YES": 78,
+            "other": 11,
+            "unresolved": 162
+          }
+        },
+        "fitting": {
+          "2022-03": {
+            "NO": 20,
+            "YES": 7,
+            "other": 1,
+            "unresolved": 0
+          },
+          "2022-04": {
+            "NO": 19,
+            "YES": 18,
+            "other": 5,
+            "unresolved": 0
+          },
+          "2022-05": {
+            "NO": 50,
+            "YES": 29,
+            "other": 10,
+            "unresolved": 0
+          },
+          "2022-06": {
+            "NO": 42,
+            "YES": 30,
+            "other": 8,
+            "unresolved": 0
+          },
+          "2022-07": {
+            "NO": 61,
+            "YES": 35,
+            "other": 5,
+            "unresolved": 0
+          },
+          "2022-08": {
+            "NO": 66,
+            "YES": 28,
+            "other": 4,
+            "unresolved": 0
+          },
+          "2022-09": {
+            "NO": 121,
+            "YES": 66,
+            "other": 16,
+            "unresolved": 0
+          },
+          "2022-10": {
+            "NO": 109,
+            "YES": 61,
+            "other": 20,
+            "unresolved": 0
+          },
+          "2022-11": {
+            "NO": 306,
+            "YES": 181,
+            "other": 30,
+            "unresolved": 0
+          },
+          "2022-12": {
+            "NO": 239,
+            "YES": 180,
+            "other": 31,
+            "unresolved": 0
+          },
+          "2023-01": {
+            "NO": 184,
+            "YES": 225,
+            "other": 34,
+            "unresolved": 0
+          },
+          "2023-02": {
+            "NO": 173,
+            "YES": 133,
+            "other": 22,
+            "unresolved": 0
+          },
+          "2023-03": {
+            "NO": 214,
+            "YES": 153,
+            "other": 18,
+            "unresolved": 0
+          },
+          "2023-04": {
+            "NO": 143,
+            "YES": 168,
+            "other": 19,
+            "unresolved": 0
+          },
+          "2023-05": {
+            "NO": 101,
+            "YES": 86,
+            "other": 9,
+            "unresolved": 0
+          },
+          "2023-06": {
+            "NO": 37,
+            "YES": 37,
+            "other": 5,
+            "unresolved": 0
+          }
+        },
+        "held_out": {
+          "2023-06": {
+            "NO": 58,
+            "YES": 18,
+            "other": 2,
+            "unresolved": 62
+          },
+          "2023-07": {
+            "NO": 320,
+            "YES": 141,
+            "other": 20,
+            "unresolved": 270
+          },
+          "2023-08": {
+            "NO": 545,
+            "YES": 244,
+            "other": 34,
+            "unresolved": 566
+          },
+          "2023-09": {
+            "NO": 386,
+            "YES": 241,
+            "other": 34,
+            "unresolved": 486
+          },
+          "2023-10": {
+            "NO": 462,
+            "YES": 293,
+            "other": 68,
+            "unresolved": 358
+          },
+          "2023-11": {
+            "NO": 350,
+            "YES": 240,
+            "other": 37,
+            "unresolved": 382
+          },
+          "2023-12": {
+            "NO": 253,
+            "YES": 210,
+            "other": 22,
+            "unresolved": 818
+          },
+          "2024-01": {
+            "NO": 331,
+            "YES": 231,
+            "other": 30,
+            "unresolved": 1228
+          },
+          "2024-02": {
+            "NO": 227,
+            "YES": 215,
+            "other": 24,
+            "unresolved": 729
+          },
+          "2024-03": {
+            "NO": 250,
+            "YES": 183,
+            "other": 18,
+            "unresolved": 889
+          },
+          "2024-04": {
+            "NO": 196,
+            "YES": 122,
+            "other": 7,
+            "unresolved": 613
+          },
+          "2024-05": {
+            "NO": 110,
+            "YES": 71,
+            "other": 3,
+            "unresolved": 387
+          },
+          "2024-06": {
+            "NO": 34,
+            "YES": 24,
+            "other": 0,
+            "unresolved": 370
+          }
+        }
+      },
+      "left_out_at_the_decision_time": {
+        "already resolved": 26134,
+        "decision time after the bets file ends": 486,
+        "fewer than 10 bettors": 51240,
+        "still the older market type": 1680
+      },
+      "questions": 100325
+    },
+    "days_after_creation": 7,
+    "fitting": {
+      "bin_questions": [
+        464,
+        395,
+        390,
+        295,
+        289,
+        273,
+        270,
+        313,
+        300,
+        333
+      ],
+      "bin_yes_rates": [
+        0.036637931034482756,
+        0.10886075949367088,
+        0.24358974358974358,
+        0.2711864406779661,
+        0.42214532871972316,
+        0.4908424908424908,
+        0.562962962962963,
+        0.6996805111821086,
+        0.84,
+        0.96996996996997
+      ],
+      "creators": 829,
+      "cross_check_mean_payoff": {
+        "calibration": {
+          "0.0": 0.015109859975156101,
+          "0.01": 0.014593593338777128,
+          "0.02": 0.01673296187590895,
+          "0.03": 0.01427604297237672,
+          "0.05": 0.007371594207467896,
+          "0.075": 0.0028135053139975406,
+          "0.1": 0.0014127771781243918,
+          "0.15": -0.00022489603012382779,
+          "0.2": 0.0,
+          "0.3": 0.0
+        },
+        "long_shot": {
+          "0.0": 0.0,
+          "0.02": 0.00046430165153642445,
+          "0.05": 0.0023500328156698847,
+          "0.1": 0.0037144216130113364,
+          "0.15": 0.008315546193177212,
+          "0.2": 0.007655501030429779,
+          "0.25": 0.00492156210001771,
+          "0.3": 0.0038512396754574033,
+          "0.4": 0.003467893090858601,
+          "0.5": 0.0012124733932195046
+        },
+        "recalibration": {
+          "0.0": 0.03215766498529848,
+          "0.01": 0.03248096099245698,
+          "0.02": 0.02914454328458097,
+          "0.03": 0.016701245401372,
+          "0.05": 0.002551486384095852,
+          "0.075": 0.0,
+          "0.1": 0.0,
+          "0.15": 0.0,
+          "0.2": 0.0,
+          "0.3": 0.0
+        }
+      },
+      "crowd_brier": 0.15293992613698187,
+      "questions": 3322,
+      "recalibration_a": 1.0619002755951694,
+      "recalibration_b": -0.2024515224326171,
+      "settings": {
+        "calibration": 0.02,
+        "long_shot": 0.15,
+        "recalibration": 0.01
+      },
+      "yes_share": 0.4325707405177604
+    },
+    "held_out": {
+      "bet_yes_on_every_question": {
+        "high": -0.03441653573412038,
+        "low": -0.05869790105590934,
+        "mean": -0.04655283624793369,
+        "samples_left_out": 0,
+        "se": 0.006209837192147021
+      },
+      "brier_of_the_fitting_sets_yes_share": {
+        "high": 0.24194481509766416,
+        "low": 0.2369035212729319,
+        "mean": 0.23944395690702402,
+        "samples_left_out": 0,
+        "se": 0.0012775524679992112
+      },
+      "calibration_table": [
+        {
+          "bin": "0.0 to 0.1",
+          "mean_price": 0.04905334386767758,
+          "questions": 949,
+          "yes_rate": 0.023182297154899896,
+          "yes_rate_minus_price": {
+            "high": -0.01732639512570221,
+            "low": -0.03440625319544371,
+            "mean": -0.025871046712777686,
+            "samples_left_out": 0,
+            "se": 0.004334324894213213
+          }
+        },
+        {
+          "bin": "0.1 to 0.2",
+          "mean_price": 0.14878891599247113,
+          "questions": 816,
+          "yes_rate": 0.09558823529411764,
+          "yes_rate_minus_price": {
+            "high": -0.033978338856161645,
+            "low": -0.07160734399127432,
+            "mean": -0.05320068069835346,
+            "samples_left_out": 0,
+            "se": 0.009674583702169398
+          }
+        },
+        {
+          "bin": "0.2 to 0.3",
+          "mean_price": 0.2470505020266078,
+          "questions": 622,
+          "yes_rate": 0.1945337620578778,
+          "yes_rate_minus_price": {
+            "high": -0.020475262623023103,
+            "low": -0.08411620160139159,
+            "mean": -0.05251673996873002,
+            "samples_left_out": 0,
+            "se": 0.01620463434207016
+          }
+        },
+        {
+          "bin": "0.3 to 0.4",
+          "mean_price": 0.3490460349652399,
+          "questions": 543,
+          "yes_rate": 0.3001841620626151,
+          "yes_rate_minus_price": {
+            "high": -0.009766444812445358,
+            "low": -0.08648830107046879,
+            "mean": -0.04886187290262482,
+            "samples_left_out": 0,
+            "se": 0.019480784957482934
+          }
+        },
+        {
+          "bin": "0.4 to 0.5",
+          "mean_price": 0.45104661176973326,
+          "questions": 459,
+          "yes_rate": 0.3877995642701525,
+          "yes_rate_minus_price": {
+            "high": -0.018414707163471933,
+            "low": -0.10783748203146712,
+            "mean": -0.06324704749958081,
+            "samples_left_out": 0,
+            "se": 0.02276177971578762
+          }
+        },
+        {
+          "bin": "0.5 to 0.6",
+          "mean_price": 0.546905961927216,
+          "questions": 471,
+          "yes_rate": 0.47770700636942676,
+          "yes_rate_minus_price": {
+            "high": -0.020757740388365177,
+            "low": -0.1171546457164808,
+            "mean": -0.06919895555778927,
+            "samples_left_out": 0,
+            "se": 0.02459139330970082
+          }
+        },
+        {
+          "bin": "0.6 to 0.7",
+          "mean_price": 0.6496103300101673,
+          "questions": 447,
+          "yes_rate": 0.5883668903803132,
+          "yes_rate_minus_price": {
+            "high": -0.011318468688643012,
+            "low": -0.10995416836519654,
+            "mean": -0.06124343962985414,
+            "samples_left_out": 0,
+            "se": 0.025466721491217738
+          }
+        },
+        {
+          "bin": "0.7 to 0.8",
+          "mean_price": 0.747512411951632,
+          "questions": 458,
+          "yes_rate": 0.6724890829694323,
+          "yes_rate_minus_price": {
+            "high": -0.029832340225941303,
+            "low": -0.12129687804458983,
+            "mean": -0.07502332898219966,
+            "samples_left_out": 0,
+            "se": 0.023368058121991313
+          }
+        },
+        {
+          "bin": "0.8 to 0.9",
+          "mean_price": 0.848695662629167,
+          "questions": 490,
+          "yes_rate": 0.8142857142857143,
+          "yes_rate_minus_price": {
+            "high": 0.0012401519111870662,
+            "low": -0.07091603049621978,
+            "mean": -0.034409948343452706,
+            "samples_left_out": 0,
+            "se": 0.018287787962251348
+          }
+        },
+        {
+          "bin": "0.9 to 1.0",
+          "mean_price": 0.9530606096663805,
+          "questions": 500,
+          "yes_rate": 0.952,
+          "yes_rate_minus_price": {
+            "high": 0.017888399731454806,
+            "low": -0.022053846548582026,
+            "mean": -0.0010606096663803904,
+            "samples_left_out": 0,
+            "se": 0.010225350815983884
+          }
+        }
+      ],
+      "creators": 1671,
+      "crowd_brier": {
+        "high": 0.15325925316163524,
+        "low": 0.14133055532926053,
+        "mean": 0.14729250467446023,
+        "samples_left_out": 0,
+        "se": 0.0030247437171099733
+      },
+      "largest_creator_share": 0.028496959165942658,
+      "mean_gap_between_price_and_outcome": 0.3011723637846588,
+      "questions": 5755,
+      "recalibrated_brier": {
+        "high": 0.1509170124291964,
+        "low": 0.1391555881611714,
+        "mean": 0.14506296516540937,
+        "samples_left_out": 0,
+        "se": 0.0030006053652591068
+      },
+      "recalibrated_minus_crowd_brier": {
+        "high": -0.0012597608444978139,
+        "low": -0.0031970482745301344,
+        "mean": -0.002229539509050883,
+        "samples_left_out": 0,
+        "se": 0.0004973363778545687
+      },
+      "rules": {
+        "calibration": {
+          "bets": 4141,
+          "bets_no": 3454,
+          "bets_yes": 687,
+          "payoff_per_bet": {
+            "high": 0.05600335282685471,
+            "low": 0.028251646172948296,
+            "mean": 0.04225277526734675,
+            "samples_left_out": 0,
+            "se": 0.007160688344250059
+          },
+          "payoff_per_question": {
+            "high": 0.04040613694846386,
+            "low": 0.020277229282426607,
+            "mean": 0.03040290918889364,
+            "samples_left_out": 0,
+            "se": 0.005178729392639011
+          },
+          "setting": 0.02,
+          "smallest_detectable_mean_payoff": 0.014508651715024603
+        },
+        "long_shot": {
+          "bets": 2117,
+          "bets_no": 1381,
+          "bets_yes": 736,
+          "payoff_per_bet": {
+            "high": 0.02482966988767242,
+            "low": 0.006648575933013834,
+            "mean": 0.015978860810957802,
+            "samples_left_out": 0,
+            "se": 0.004672215259938992
+          },
+          "payoff_per_question": {
+            "high": 0.0091624158351434,
+            "low": 0.002434247923759979,
+            "mean": 0.0058778885033532,
+            "samples_left_out": 0,
+            "se": 0.001728337009999796
+          },
+          "setting": 0.15,
+          "smallest_detectable_mean_payoff": 0.0048420834191329944
+        },
+        "recalibration": {
+          "bets": 4816,
+          "bets_no": 4816,
+          "bets_yes": 0,
+          "payoff_per_bet": {
+            "high": 0.06868730760758321,
+            "low": 0.040520599509478096,
+            "mean": 0.05452339293868004,
+            "samples_left_out": 0,
+            "se": 0.007218468088976096
+          },
+          "payoff_per_question": {
+            "high": 0.05747482480525452,
+            "low": 0.0339087189710039,
+            "mean": 0.0456272216147147,
+            "samples_left_out": 0,
+            "se": 0.006044968179191198
+          },
+          "setting": 0.01,
+          "smallest_detectable_mean_payoff": 0.016935493494785327
+        }
+      },
+      "smallest_detectable_mean_payoff_betting_on_every_question": 0.017397388084407234,
+      "yes_share": 0.388010425716768
+    },
+    "held_out_created_before_2024": {
+      "bet_yes_on_every_question": {
+        "high": -0.04093237619682898,
+        "low": -0.06883624152176793,
+        "mean": -0.05482468015325108,
+        "samples_left_out": 0,
+        "se": 0.007041052220528521
+      },
+      "brier_of_the_fitting_sets_yes_share": {
+        "high": 0.2398359249381401,
+        "low": 0.23395932521171817,
+        "mean": 0.236851230663419,
+        "samples_left_out": 0,
+        "se": 0.0014977414514415089
+      },
+      "calibration_table": [
+        {
+          "bin": "0.0 to 0.1",
+          "mean_price": 0.05092148568884371,
+          "questions": 649,
+          "yes_rate": 0.023112480739599383,
+          "yes_rate_minus_price": {
+            "high": -0.01710906773804798,
+            "low": -0.03827125421439861,
+            "mean": -0.027809004949244313,
+            "samples_left_out": 0,
+            "se": 0.005436426975480666
+          }
+        },
+        {
+          "bin": "0.1 to 0.2",
+          "mean_price": 0.14945359970229297,
+          "questions": 551,
+          "yes_rate": 0.09437386569872959,
+          "yes_rate_minus_price": {
+            "high": -0.03197658616672695,
+            "low": -0.07687415844959833,
+            "mean": -0.055079734003563384,
+            "samples_left_out": 0,
+            "se": 0.011401502687566272
+          }
+        },
+        {
+          "bin": "0.2 to 0.3",
+          "mean_price": 0.24781813023749655,
+          "questions": 420,
+          "yes_rate": 0.19047619047619047,
+          "yes_rate_minus_price": {
+            "high": -0.01996118566328801,
+            "low": -0.09612667245081982,
+            "mean": -0.05734193976130604,
+            "samples_left_out": 0,
+            "se": 0.01936399930587124
+          }
+        },
+        {
+          "bin": "0.3 to 0.4",
+          "mean_price": 0.3494394217445358,
+          "questions": 360,
+          "yes_rate": 0.275,
+          "yes_rate_minus_price": {
+            "high": -0.02988214508400226,
+            "low": -0.1189151835786289,
+            "mean": -0.07443942174453574,
+            "samples_left_out": 0,
+            "se": 0.02285750402836562
+          }
+        },
+        {
+          "bin": "0.4 to 0.5",
+          "mean_price": 0.45062716946817427,
+          "questions": 293,
+          "yes_rate": 0.36860068259385664,
+          "yes_rate_minus_price": {
+            "high": -0.024742318913782053,
+            "low": -0.1381749972933641,
+            "mean": -0.08202648687431759,
+            "samples_left_out": 0,
+            "se": 0.02905109451023499
+          }
+        },
+        {
+          "bin": "0.5 to 0.6",
+          "mean_price": 0.5461811626614848,
+          "questions": 315,
+          "yes_rate": 0.4888888888888889,
+          "yes_rate_minus_price": {
+            "high": 0.0018997393798336941,
+            "low": -0.1166582705769484,
+            "mean": -0.05729227377259591,
+            "samples_left_out": 0,
+            "se": 0.030181708714105224
+          }
+        },
+        {
+          "bin": "0.6 to 0.7",
+          "mean_price": 0.649322801661301,
+          "questions": 272,
+          "yes_rate": 0.5808823529411765,
+          "yes_rate_minus_price": {
+            "high": -0.007898298235071152,
+            "low": -0.12683615808168733,
+            "mean": -0.0684404487201245,
+            "samples_left_out": 0,
+            "se": 0.029896673200319936
+          }
+        },
+        {
+          "bin": "0.7 to 0.8",
+          "mean_price": 0.7476000964988527,
+          "questions": 290,
+          "yes_rate": 0.6275862068965518,
+          "yes_rate_minus_price": {
+            "high": -0.06265794980044068,
+            "low": -0.18176407867698682,
+            "mean": -0.12001388960230104,
+            "samples_left_out": 0,
+            "se": 0.030282533006776143
+          }
+        },
+        {
+          "bin": "0.8 to 0.9",
+          "mean_price": 0.8487874842374674,
+          "questions": 306,
+          "yes_rate": 0.8202614379084967,
+          "yes_rate_minus_price": {
+            "high": 0.011440412092901028,
+            "low": -0.06973579543519895,
+            "mean": -0.028526046328970777,
+            "samples_left_out": 0,
+            "se": 0.020807095297675014
+          }
+        },
+        {
+          "bin": "0.9 to 1.0",
+          "mean_price": 0.9530728222125375,
+          "questions": 305,
+          "yes_rate": 0.9442622950819672,
+          "yes_rate_minus_price": {
+            "high": 0.016570741162179832,
+            "low": -0.0392560328251846,
+            "mean": -0.008810527130570303,
+            "samples_left_out": 0,
+            "se": 0.01428618300061814
+          }
+        }
+      ],
+      "creators": 1225,
+      "crowd_brier": {
+        "high": 0.15406377596466578,
+        "low": 0.13961896325852208,
+        "mean": 0.14677811727388101,
+        "samples_left_out": 0,
+        "se": 0.003645996836494505
+      },
+      "largest_creator_share": 0.03403350172826376,
+      "mean_gap_between_price_and_outcome": 0.3006026489094171,
+      "questions": 3761,
+      "recalibrated_brier": {
+        "high": 0.15129808362900385,
+        "low": 0.13664807757516767,
+        "mean": 0.14393396336494646,
+        "samples_left_out": 0,
+        "se": 0.0037111951118355586
+      },
+      "recalibrated_minus_crowd_brier": {
+        "high": -0.0016881005304037239,
+        "low": -0.00398698404573309,
+        "mean": -0.0028441539089345247,
+        "samples_left_out": 0,
+        "se": 0.0005882799019741922
+      },
+      "rules": {
+        "calibration": {
+          "bets": 2721,
+          "bets_no": 2298,
+          "bets_yes": 423,
+          "payoff_per_bet": {
+            "high": 0.06631301980825076,
+            "low": 0.0336411363599711,
+            "mean": 0.05024901990522544,
+            "samples_left_out": 0,
+            "se": 0.008330363795899487
+          },
+          "payoff_per_question": {
+            "high": 0.04808696021998329,
+            "low": 0.024323245147399763,
+            "mean": 0.036354050295697535,
+            "samples_left_out": 0,
+            "se": 0.006042272105044279
+          },
+          "setting": 0.02,
+          "smallest_detectable_mean_payoff": 0.01692794021330838
+        },
+        "long_shot": {
+          "bets": 1383,
+          "bets_no": 932,
+          "bets_yes": 451,
+          "payoff_per_bet": {
+            "high": 0.027684731570707718,
+            "low": 0.004334580416862436,
+            "mean": 0.01608094725651957,
+            "samples_left_out": 0,
+            "se": 0.005932101993341749
+          },
+          "payoff_per_question": {
+            "high": 0.010213942640512825,
+            "low": 0.0016020133263544166,
+            "mean": 0.005913307645776806,
+            "samples_left_out": 0,
+            "se": 0.0021872626713895344
+          },
+          "setting": 0.15,
+          "smallest_detectable_mean_payoff": 0.0061278027682952025
+        },
+        "recalibration": {
+          "bets": 3176,
+          "bets_no": 3176,
+          "bets_yes": 0,
+          "payoff_per_bet": {
+            "high": 0.07860248894887033,
+            "low": 0.04646721838774442,
+            "mean": 0.0625291223465673,
+            "samples_left_out": 0,
+            "se": 0.008152748740503124
+          },
+          "payoff_per_question": {
+            "high": 0.06652430512371031,
+            "low": 0.03913477992240379,
+            "mean": 0.052803108899946216,
+            "samples_left_out": 0,
+            "se": 0.00694579907126541
+          },
+          "setting": 0.01,
+          "smallest_detectable_mean_payoff": 0.01945924800603996
+        }
+      },
+      "smallest_detectable_mean_payoff_betting_on_every_question": 0.019726107820994196,
+      "yes_share": 0.36878489763360806
+    },
+    "price_check": {
+      "fitting": {
+        "largest_gap": 0.9987502983959863,
+        "questions": 3322,
+        "with_a_later_bet": 3116,
+        "within_0.001": 3114,
+        "within_0.01": 3114
+      },
+      "held_out": {
+        "largest_gap": 1.2212453270876722e-15,
+        "questions": 5755,
+        "with_a_later_bet": 5410,
+        "within_0.001": 5410,
+        "within_0.01": 5410
+      }
+    }
+  },
+  "extract": {
+    "bets_in_file": 9115727,
+    "bets_on_markets_missing_from_the_markets_file": 223719,
+    "bets_on_these_questions": 6098654,
+    "bets_with_a_price_missing_or_outside_0_to_1": 2,
+    "first_bet_utc": "2021-12-17T22:12:21+00:00",
+    "inputs_sha256": {
+      "manifold-contracts-20240706.json.zip": "63671168210deda1d96ba6c9e3d7fd1bb1bcd2a5a564c561f56ea12f5bceb8b7",
+      "manifold-dump-bets-04072024.json.zip": "521d8f4363edfd930bf9e47f66499e2731f51685555064835b204a25c0613da9"
+    },
+    "last_bet_ms": 1720131324157,
+    "last_bet_utc": "2024-07-04T22:15:24+00:00",
+    "last_creation_of_a_converted_question_utc": "2022-03-15T21:13:00+00:00",
+    "markets_by_result": {
+      "kept": 100325,
+      "not a yes-or-no question": 29766
+    },
+    "markets_in_file": 130091,
+    "questions": 100325,
+    "questions_converted_from_the_older_type": 1680,
+    "questions_sha256": "2b995f149065f27d64af031511baf96f7684972fc192c28499ece92922c93808",
+    "questions_with_10_bettors_in_the_markets_file_but_no_bet_in_the_bets_file": 24,
+    "records_that_only_add_money_to_a_market": 791,
+    "repeated_market_ids": 0
+  },
+  "looks": {
+    "day1": {
+      "close_date_used": true,
+      "counts": {
+        "closed_ones_with_a_bet_after_their_close_date": 14,
+        "entered": 14376,
+        "entered_by_side_and_outcome": {
+          "between": {
+            "NO": 823,
+            "YES": 301,
+            "other": 62,
+            "unresolved": 1124
+          },
+          "fitting": {
+            "NO": 1280,
+            "YES": 1091,
+            "other": 151,
+            "unresolved": 0
+          },
+          "held_out": {
+            "NO": 2582,
+            "YES": 1970,
+            "other": 197,
+            "unresolved": 4795
+          }
+        },
+        "entered_by_side_creation_month_and_outcome": {
+          "between": {
+            "2022-03": {
+              "NO": 0,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 6
+            },
+            "2022-04": {
+              "NO": 0,
+              "YES": 2,
+              "other": 0,
+              "unresolved": 6
+            },
+            "2022-05": {
+              "NO": 0,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 5
+            },
+            "2022-06": {
+              "NO": 0,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 1
+            },
+            "2022-07": {
+              "NO": 2,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 9
+            },
+            "2022-08": {
+              "NO": 12,
+              "YES": 1,
+              "other": 1,
+              "unresolved": 10
+            },
+            "2022-09": {
+              "NO": 17,
+              "YES": 4,
+              "other": 0,
+              "unresolved": 20
+            },
+            "2022-10": {
+              "NO": 23,
+              "YES": 9,
+              "other": 2,
+              "unresolved": 44
+            },
+            "2022-11": {
+              "NO": 56,
+              "YES": 15,
+              "other": 12,
+              "unresolved": 85
+            },
+            "2022-12": {
+              "NO": 118,
+              "YES": 49,
+              "other": 4,
+              "unresolved": 128
+            },
+            "2023-01": {
+              "NO": 91,
+              "YES": 37,
+              "other": 8,
+              "unresolved": 104
+            },
+            "2023-02": {
+              "NO": 76,
+              "YES": 16,
+              "other": 5,
+              "unresolved": 110
+            },
+            "2023-03": {
+              "NO": 137,
+              "YES": 37,
+              "other": 6,
+              "unresolved": 186
+            },
+            "2023-04": {
+              "NO": 102,
+              "YES": 38,
+              "other": 9,
+              "unresolved": 163
+            },
+            "2023-05": {
+              "NO": 81,
+              "YES": 35,
+              "other": 5,
+              "unresolved": 108
+            },
+            "2023-06": {
+              "NO": 108,
+              "YES": 57,
+              "other": 10,
+              "unresolved": 139
+            }
+          },
+          "fitting": {
+            "2022-03": {
+              "NO": 6,
+              "YES": 6,
+              "other": 0,
+              "unresolved": 0
+            },
+            "2022-04": {
+              "NO": 2,
+              "YES": 9,
+              "other": 0,
+              "unresolved": 0
+            },
+            "2022-05": {
+              "NO": 26,
+              "YES": 11,
+              "other": 5,
+              "unresolved": 0
+            },
+            "2022-06": {
+              "NO": 19,
+              "YES": 14,
+              "other": 3,
+              "unresolved": 0
+            },
+            "2022-07": {
+              "NO": 26,
+              "YES": 13,
+              "other": 4,
+              "unresolved": 0
+            },
+            "2022-08": {
+              "NO": 22,
+              "YES": 13,
+              "other": 0,
+              "unresolved": 0
+            },
+            "2022-09": {
+              "NO": 69,
+              "YES": 32,
+              "other": 6,
+              "unresolved": 0
+            },
+            "2022-10": {
+              "NO": 72,
+              "YES": 34,
+              "other": 10,
+              "unresolved": 0
+            },
+            "2022-11": {
+              "NO": 206,
+              "YES": 128,
+              "other": 27,
+              "unresolved": 0
+            },
+            "2022-12": {
+              "NO": 186,
+              "YES": 177,
+              "other": 22,
+              "unresolved": 0
+            },
+            "2023-01": {
+              "NO": 130,
+              "YES": 181,
+              "other": 22,
+              "unresolved": 0
+            },
+            "2023-02": {
+              "NO": 114,
+              "YES": 101,
+              "other": 20,
+              "unresolved": 0
+            },
+            "2023-03": {
+              "NO": 175,
+              "YES": 124,
+              "other": 13,
+              "unresolved": 0
+            },
+            "2023-04": {
+              "NO": 106,
+              "YES": 126,
+              "other": 8,
+              "unresolved": 0
+            },
+            "2023-05": {
+              "NO": 79,
+              "YES": 75,
+              "other": 7,
+              "unresolved": 0
+            },
+            "2023-06": {
+              "NO": 42,
+              "YES": 47,
+              "other": 4,
+              "unresolved": 0
+            }
+          },
+          "held_out": {
+            "2023-06": {
+              "NO": 8,
+              "YES": 3,
+              "other": 0,
+              "unresolved": 5
+            },
+            "2023-07": {
+              "NO": 233,
+              "YES": 136,
+              "other": 19,
+              "unresolved": 183
+            },
+            "2023-08": {
+              "NO": 433,
+              "YES": 245,
+              "other": 25,
+              "unresolved": 457
+            },
+            "2023-09": {
+              "NO": 280,
+              "YES": 219,
+              "other": 25,
+              "unresolved": 284
+            },
+            "2023-10": {
+              "NO": 334,
+              "YES": 250,
+              "other": 30,
+              "unresolved": 210
+            },
+            "2023-11": {
+              "NO": 232,
+              "YES": 167,
+              "other": 24,
+              "unresolved": 227
+            },
+            "2023-12": {
+              "NO": 197,
+              "YES": 178,
+              "other": 17,
+              "unresolved": 520
+            },
+            "2024-01": {
+              "NO": 225,
+              "YES": 191,
+              "other": 17,
+              "unresolved": 823
+            },
+            "2024-02": {
+              "NO": 177,
+              "YES": 171,
+              "other": 18,
+              "unresolved": 534
+            },
+            "2024-03": {
+              "NO": 163,
+              "YES": 151,
+              "other": 10,
+              "unresolved": 517
+            },
+            "2024-04": {
+              "NO": 119,
+              "YES": 103,
+              "other": 7,
+              "unresolved": 347
+            },
+            "2024-05": {
+              "NO": 116,
+              "YES": 96,
+              "other": 3,
+              "unresolved": 310
+            },
+            "2024-06": {
+              "NO": 60,
+              "YES": 57,
+              "other": 2,
+              "unresolved": 328
+            },
+            "2024-07": {
+              "NO": 5,
+              "YES": 3,
+              "other": 0,
+              "unresolved": 50
+            }
+          }
+        },
+        "left_out_at_the_decision_time": {
+          "already resolved": 10453,
+          "closed for betting": 1331,
+          "decision time after the bets file ends": 139,
+          "fewer than 10 bettors": 72346,
+          "still the older market type": 1680
+        },
+        "questions": 100325
+      },
+      "days_after_creation": 1,
+      "fitting": {
+        "bin_questions": [
+          220,
+          235,
+          257,
+          245,
+          232,
+          213,
+          234,
+          267,
+          231,
+          237
+        ],
+        "bin_yes_rates": [
+          0.05,
+          0.14042553191489363,
+          0.23346303501945526,
+          0.31020408163265306,
+          0.4396551724137931,
+          0.5070422535211268,
+          0.5085470085470085,
+          0.6404494382022472,
+          0.8095238095238095,
+          0.9451476793248945
+        ],
+        "creators": 649,
+        "cross_check_mean_payoff": {
+          "calibration": {
+            "0.0": 0.022013959110067115,
+            "0.01": 0.022901066174518876,
+            "0.02": 0.025528617874202852,
+            "0.03": 0.02460804522387433,
+            "0.05": 0.02263035294806242,
+            "0.075": 0.020267253429780356,
+            "0.1": 0.01923012252013055,
+            "0.15": 0.004081113380361643,
+            "0.2": -0.0008648464321151137,
+            "0.3": 0.0
+          },
+          "long_shot": {
+            "0.0": 0.0,
+            "0.02": -0.0004523916435819138,
+            "0.05": -0.0006544709358153852,
+            "0.1": -0.0002428306158623205,
+            "0.15": 0.0010145017204072565,
+            "0.2": -0.0030352845672404977,
+            "0.25": -0.005995271569204613,
+            "0.3": -0.01364716886213806,
+            "0.4": -0.023234761276403438,
+            "0.5": -0.025811471948207442
+          },
+          "recalibration": {
+            "0.0": 0.03737687965045646,
+            "0.01": 0.039405670162718794,
+            "0.02": 0.03766804324825989,
+            "0.03": 0.03495305499444038,
+            "0.05": 0.028618353387048944,
+            "0.075": 0.006074921846358095,
+            "0.1": 0.0,
+            "0.15": 0.0,
+            "0.2": 0.0,
+            "0.3": 0.0
+          }
+        },
+        "crowd_brier": 0.17784873984547106,
+        "questions": 2371,
+        "recalibration_a": 0.911158707220089,
+        "recalibration_b": -0.24053377022281833,
+        "settings": {
+          "calibration": 0.02,
+          "long_shot": 0.15,
+          "recalibration": 0.01
+        },
+        "yes_share": 0.46014339940953186
+      },
+      "held_out": {
+        "bet_yes_on_every_question": {
+          "high": -0.02079775958421536,
+          "low": -0.04713771651440093,
+          "mean": -0.03347941892271004,
+          "samples_left_out": 0,
+          "se": 0.006764919293727809
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.24808837389381808,
+          "low": 0.2442832075023435,
+          "mean": 0.24622997225707663,
+          "samples_left_out": 0,
+          "se": 0.0009685687154272489
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.049309948499492405,
+            "questions": 574,
+            "yes_rate": 0.024390243902439025,
+            "yes_rate_minus_price": {
+              "high": -0.011782611454239162,
+              "low": -0.03747815455691087,
+              "mean": -0.02491970459705338,
+              "samples_left_out": 0,
+              "se": 0.00653005804850573
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.15144414955543517,
+            "questions": 547,
+            "yes_rate": 0.12614259597806216,
+            "yes_rate_minus_price": {
+              "high": 0.0037683535723250887,
+              "low": -0.05238658524885344,
+              "mean": -0.02530155357737302,
+              "samples_left_out": 0,
+              "se": 0.014142232637930506
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24918301761774425,
+            "questions": 460,
+            "yes_rate": 0.2,
+            "yes_rate_minus_price": {
+              "high": -0.0074727742449325315,
+              "low": -0.08951318244284819,
+              "mean": -0.04918301761774427,
+              "samples_left_out": 0,
+              "se": 0.020758664032596255
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34872946417826395,
+            "questions": 404,
+            "yes_rate": 0.29207920792079206,
+            "yes_rate_minus_price": {
+              "high": -0.014814984257110513,
+              "low": -0.09977072535062186,
+              "mean": -0.05665025625747191,
+              "samples_left_out": 0,
+              "se": 0.02164909436764841
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.4596636354118445,
+            "questions": 481,
+            "yes_rate": 0.3887733887733888,
+            "yes_rate_minus_price": {
+              "high": -0.032606990104662135,
+              "low": -0.11226766295889835,
+              "mean": -0.0708902466384557,
+              "samples_left_out": 0,
+              "se": 0.020120260423703365
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5411259759533681,
+            "questions": 523,
+            "yes_rate": 0.5640535372848948,
+            "yes_rate_minus_price": {
+              "high": 0.059837665303478935,
+              "low": -0.022007656208668697,
+              "mean": 0.02292756133152679,
+              "samples_left_out": 0,
+              "se": 0.020918397653459486
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.6488196619274214,
+            "questions": 390,
+            "yes_rate": 0.6076923076923076,
+            "yes_rate_minus_price": {
+              "high": 0.0132629050145539,
+              "low": -0.09571262624327061,
+              "mean": -0.041127354235113635,
+              "samples_left_out": 0,
+              "se": 0.02780375126083863
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7506060473920314,
+            "questions": 401,
+            "yes_rate": 0.6882793017456359,
+            "yes_rate_minus_price": {
+              "high": -0.005870470099883998,
+              "low": -0.11961701188135501,
+              "mean": -0.06232674564639537,
+              "samples_left_out": 0,
+              "se": 0.02909541284163401
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8478410394076992,
+            "questions": 373,
+            "yes_rate": 0.8176943699731903,
+            "yes_rate_minus_price": {
+              "high": 0.007498031212759502,
+              "low": -0.06823203991514701,
+              "mean": -0.03014666943450886,
+              "samples_left_out": 0,
+              "se": 0.01932981792593007
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9557871382124914,
+            "questions": 399,
+            "yes_rate": 0.9448621553884712,
+            "yes_rate_minus_price": {
+              "high": 0.008019123994099304,
+              "low": -0.03426836582853496,
+              "mean": -0.010924982824020192,
+              "samples_left_out": 0,
+              "se": 0.010799834335509483
+            }
+          }
+        ],
+        "creators": 1360,
+        "crowd_brier": {
+          "high": 0.1706457063571387,
+          "low": 0.15200942508602477,
+          "mean": 0.1611355835505359,
+          "samples_left_out": 0,
+          "se": 0.004744453636094261
+        },
+        "largest_creator_share": 0.0351493848857645,
+        "mean_gap_between_price_and_outcome": 0.3257135740809004,
+        "questions": 4552,
+        "recalibrated_brier": {
+          "high": 0.17001423920830874,
+          "low": 0.15152592819397537,
+          "mean": 0.16051011227058082,
+          "samples_left_out": 0,
+          "se": 0.00471197853125409
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": 0.0008572497216150412,
+          "low": -0.0021789413997240024,
+          "mean": -0.0006254712799550729,
+          "samples_left_out": 0,
+          "se": 0.0007754464562704063
+        },
+        "rules": {
+          "calibration": {
+            "bets": 3176,
+            "bets_no": 2669,
+            "bets_yes": 507,
+            "payoff_per_bet": {
+              "high": 0.042143190251798766,
+              "low": 0.010473903792729037,
+              "mean": 0.0259584088108396,
+              "samples_left_out": 0,
+              "se": 0.00803452796738001
+            },
+            "payoff_per_question": {
+              "high": 0.029519110550462115,
+              "low": 0.0073050600980592165,
+              "mean": 0.018111578730937293,
+              "samples_left_out": 0,
+              "se": 0.005623054645548629
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.015753466775610497
+          },
+          "long_shot": {
+            "bets": 1410,
+            "bets_no": 837,
+            "bets_yes": 573,
+            "payoff_per_bet": {
+              "high": 0.019926236815674684,
+              "low": -0.005424740771151523,
+              "mean": 0.0070212359756466804,
+              "samples_left_out": 0,
+              "se": 0.006450836033156741
+            },
+            "payoff_per_question": {
+              "high": 0.006036671266424336,
+              "low": -0.0016760854670709534,
+              "mean": 0.0021748556075706985,
+              "samples_left_out": 0,
+              "se": 0.001979333187644917
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.005545270600226422
+          },
+          "recalibration": {
+            "bets": 3624,
+            "bets_no": 3624,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.052531681972974205,
+              "low": 0.019509823139837287,
+              "mean": 0.03552342666723749,
+              "samples_left_out": 0,
+              "se": 0.00849076366879424
+            },
+            "payoff_per_question": {
+              "high": 0.0417061075766903,
+              "low": 0.015580474675828777,
+              "mean": 0.028281392408187316,
+              "samples_left_out": 0,
+              "se": 0.006675902644511472
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.018703110166424616
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.01895249789503505,
+        "yes_share": 0.4327768014059754
+      },
+      "held_out_created_before_2024": {
+        "bet_yes_on_every_question": {
+          "high": -0.028614487534391282,
+          "low": -0.05929851673345704,
+          "mean": -0.04352618021213883,
+          "samples_left_out": 0,
+          "se": 0.007827936200955806
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.24661817400092786,
+          "low": 0.2422591957496666,
+          "mean": 0.24449229622419485,
+          "samples_left_out": 0,
+          "se": 0.001115826217995143
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.049542897358586975,
+            "questions": 395,
+            "yes_rate": 0.02278481012658228,
+            "yes_rate_minus_price": {
+              "high": -0.011867763061917684,
+              "low": -0.04074752443230511,
+              "mean": -0.02675808723200469,
+              "samples_left_out": 0,
+              "se": 0.007380837421009164
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.15196220242377723,
+            "questions": 369,
+            "yes_rate": 0.13821138211382114,
+            "yes_rate_minus_price": {
+              "high": 0.01914781606852518,
+              "low": -0.04667581077689608,
+              "mean": -0.013750820309956089,
+              "samples_left_out": 0,
+              "se": 0.01692150113791416
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.2494082638768324,
+            "questions": 316,
+            "yes_rate": 0.17721518987341772,
+            "yes_rate_minus_price": {
+              "high": -0.02227936654372883,
+              "low": -0.11920945234112819,
+              "mean": -0.07219307400341467,
+              "samples_left_out": 0,
+              "se": 0.02501911799827622
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34761693146759604,
+            "questions": 264,
+            "yes_rate": 0.2727272727272727,
+            "yes_rate_minus_price": {
+              "high": -0.020661512397451724,
+              "low": -0.1313001504218234,
+              "mean": -0.0748896587403233,
+              "samples_left_out": 0,
+              "se": 0.02804459501999546
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.4572250098645751,
+            "questions": 295,
+            "yes_rate": 0.38305084745762713,
+            "yes_rate_minus_price": {
+              "high": -0.022173467683714,
+              "low": -0.1285392348038971,
+              "mean": -0.07417416240694799,
+              "samples_left_out": 0,
+              "se": 0.027104018275105737
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5418985830614728,
+            "questions": 300,
+            "yes_rate": 0.5533333333333333,
+            "yes_rate_minus_price": {
+              "high": 0.06548745639546363,
+              "low": -0.04699017057071659,
+              "mean": 0.011434750271860578,
+              "samples_left_out": 0,
+              "se": 0.028145922545376314
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.6482443464553881,
+            "questions": 244,
+            "yes_rate": 0.5778688524590164,
+            "yes_rate_minus_price": {
+              "high": -0.006546329177585141,
+              "low": -0.13777216300680722,
+              "mean": -0.07037549399637172,
+              "samples_left_out": 0,
+              "se": 0.03358490439621869
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.749951851454497,
+            "questions": 241,
+            "yes_rate": 0.6846473029045643,
+            "yes_rate_minus_price": {
+              "high": -0.003414124020354461,
+              "low": -0.1280906360539607,
+              "mean": -0.06530454854993273,
+              "samples_left_out": 0,
+              "se": 0.03204039314613323
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8490437815491685,
+            "questions": 240,
+            "yes_rate": 0.8,
+            "yes_rate_minus_price": {
+              "high": -0.0008541714482588312,
+              "low": -0.09567059966872107,
+              "mean": -0.049043781549168414,
+              "samples_left_out": 0,
+              "se": 0.024374989862319545
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9502787240593796,
+            "questions": 251,
+            "yes_rate": 0.9282868525896414,
+            "yes_rate_minus_price": {
+              "high": 0.006198090241662176,
+              "low": -0.05825666749869324,
+              "mean": -0.02199187146973809,
+              "samples_left_out": 0,
+              "se": 0.016287975907348227
+            }
+          }
+        ],
+        "creators": 952,
+        "crowd_brier": {
+          "high": 0.1692663486543834,
+          "low": 0.1506263660133,
+          "mean": 0.15983034847323285,
+          "samples_left_out": 0,
+          "se": 0.004754852326928085
+        },
+        "largest_creator_share": 0.054202401372212695,
+        "mean_gap_between_price_and_outcome": 0.32234850028464995,
+        "questions": 2915,
+        "recalibrated_brier": {
+          "high": 0.16723942952152976,
+          "low": 0.1491069085809044,
+          "mean": 0.15809554327363695,
+          "samples_left_out": 0,
+          "se": 0.004638210681561641
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.00015198525522015877,
+          "low": -0.0034294162589484254,
+          "mean": -0.0017348051995958744,
+          "samples_left_out": 0,
+          "se": 0.0008384236165549186
+        },
+        "rules": {
+          "calibration": {
+            "bets": 2013,
+            "bets_no": 1673,
+            "bets_yes": 340,
+            "payoff_per_bet": {
+              "high": 0.04850435536415863,
+              "low": 0.011889324335641584,
+              "mean": 0.029469774038098976,
+              "samples_left_out": 0,
+              "se": 0.009403068264185747
+            },
+            "payoff_per_question": {
+              "high": 0.033488601678928594,
+              "low": 0.00819656285101656,
+              "mean": 0.0203508250904608,
+              "samples_left_out": 0,
+              "se": 0.006485889234303379
+            },
+            "setting": 0.02,
+            "smallest_detectable_mean_payoff": 0.018170771405142384
+          },
+          "long_shot": {
+            "bets": 932,
+            "bets_no": 567,
+            "bets_yes": 365,
+            "payoff_per_bet": {
+              "high": 0.023594237311597113,
+              "low": -0.007609748945648428,
+              "mean": 0.007675471898278651,
+              "samples_left_out": 0,
+              "se": 0.008008128454605487
+            },
+            "payoff_per_question": {
+              "high": 0.007343223915119549,
+              "low": -0.0024593619255336508,
+              "mean": 0.002454044531456502,
+              "samples_left_out": 0,
+              "se": 0.0025226819410356987
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.0070675084360061445
+          },
+          "recalibration": {
+            "bets": 2306,
+            "bets_no": 2306,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.06742860508179369,
+              "low": 0.028786375217324845,
+              "mean": 0.047428199345190686,
+              "samples_left_out": 0,
+              "se": 0.00982867374709349
+            },
+            "payoff_per_question": {
+              "high": 0.053153343756191344,
+              "low": 0.022773736732047054,
+              "mean": 0.03751952922470316,
+              "samples_left_out": 0,
+              "se": 0.007717047868489566
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.02161996723583056
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.021930630348929173,
+        "yes_share": 0.4109777015437393
+      },
+      "price_check": {
+        "fitting": {
+          "largest_gap": 0.00025283722520358376,
+          "questions": 2371,
+          "with_a_later_bet": 2321,
+          "within_0.001": 2321,
+          "within_0.01": 2321
+        },
+        "held_out": {
+          "largest_gap": 1.5543122344752192e-15,
+          "questions": 4552,
+          "with_a_later_bet": 4420,
+          "within_0.001": 4420,
+          "within_0.01": 4420
+        }
+      }
+    },
+    "day30": {
+      "close_date_used": true,
+      "counts": {
+        "closed_ones_with_a_bet_after_their_close_date": 4,
+        "entered": 20257,
+        "entered_by_side_and_outcome": {
+          "between": {
+            "NO": 1817,
+            "YES": 638,
+            "other": 127,
+            "unresolved": 2311
+          },
+          "fitting": {
+            "NO": 1316,
+            "YES": 808,
+            "other": 138,
+            "unresolved": 0
+          },
+          "held_out": {
+            "NO": 3175,
+            "YES": 1609,
+            "other": 240,
+            "unresolved": 8078
+          }
+        },
+        "entered_by_side_creation_month_and_outcome": {
+          "between": {
+            "2022-03": {
+              "NO": 3,
+              "YES": 0,
+              "other": 1,
+              "unresolved": 12
+            },
+            "2022-04": {
+              "NO": 4,
+              "YES": 2,
+              "other": 1,
+              "unresolved": 13
+            },
+            "2022-05": {
+              "NO": 2,
+              "YES": 3,
+              "other": 0,
+              "unresolved": 11
+            },
+            "2022-06": {
+              "NO": 2,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 10
+            },
+            "2022-07": {
+              "NO": 10,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 21
+            },
+            "2022-08": {
+              "NO": 32,
+              "YES": 8,
+              "other": 1,
+              "unresolved": 41
+            },
+            "2022-09": {
+              "NO": 37,
+              "YES": 6,
+              "other": 2,
+              "unresolved": 65
+            },
+            "2022-10": {
+              "NO": 51,
+              "YES": 22,
+              "other": 8,
+              "unresolved": 116
+            },
+            "2022-11": {
+              "NO": 149,
+              "YES": 49,
+              "other": 23,
+              "unresolved": 215
+            },
+            "2022-12": {
+              "NO": 332,
+              "YES": 106,
+              "other": 12,
+              "unresolved": 355
+            },
+            "2023-01": {
+              "NO": 256,
+              "YES": 112,
+              "other": 20,
+              "unresolved": 278
+            },
+            "2023-02": {
+              "NO": 193,
+              "YES": 45,
+              "other": 11,
+              "unresolved": 228
+            },
+            "2023-03": {
+              "NO": 273,
+              "YES": 80,
+              "other": 10,
+              "unresolved": 362
+            },
+            "2023-04": {
+              "NO": 246,
+              "YES": 103,
+              "other": 21,
+              "unresolved": 350
+            },
+            "2023-05": {
+              "NO": 227,
+              "YES": 100,
+              "other": 17,
+              "unresolved": 234
+            }
+          },
+          "fitting": {
+            "2022-03": {
+              "NO": 25,
+              "YES": 6,
+              "other": 2,
+              "unresolved": 0
+            },
+            "2022-04": {
+              "NO": 22,
+              "YES": 12,
+              "other": 3,
+              "unresolved": 0
+            },
+            "2022-05": {
+              "NO": 46,
+              "YES": 18,
+              "other": 6,
+              "unresolved": 0
+            },
+            "2022-06": {
+              "NO": 33,
+              "YES": 14,
+              "other": 6,
+              "unresolved": 0
+            },
+            "2022-07": {
+              "NO": 60,
+              "YES": 29,
+              "other": 4,
+              "unresolved": 0
+            },
+            "2022-08": {
+              "NO": 70,
+              "YES": 26,
+              "other": 6,
+              "unresolved": 0
+            },
+            "2022-09": {
+              "NO": 101,
+              "YES": 50,
+              "other": 9,
+              "unresolved": 0
+            },
+            "2022-10": {
+              "NO": 106,
+              "YES": 53,
+              "other": 17,
+              "unresolved": 0
+            },
+            "2022-11": {
+              "NO": 233,
+              "YES": 94,
+              "other": 18,
+              "unresolved": 0
+            },
+            "2022-12": {
+              "NO": 150,
+              "YES": 130,
+              "other": 19,
+              "unresolved": 0
+            },
+            "2023-01": {
+              "NO": 124,
+              "YES": 124,
+              "other": 26,
+              "unresolved": 0
+            },
+            "2023-02": {
+              "NO": 83,
+              "YES": 73,
+              "other": 10,
+              "unresolved": 0
+            },
+            "2023-03": {
+              "NO": 136,
+              "YES": 88,
+              "other": 7,
+              "unresolved": 0
+            },
+            "2023-04": {
+              "NO": 93,
+              "YES": 64,
+              "other": 3,
+              "unresolved": 0
+            },
+            "2023-05": {
+              "NO": 34,
+              "YES": 27,
+              "other": 2,
+              "unresolved": 0
+            }
+          },
+          "held_out": {
+            "2023-06": {
+              "NO": 230,
+              "YES": 121,
+              "other": 15,
+              "unresolved": 278
+            },
+            "2023-07": {
+              "NO": 334,
+              "YES": 121,
+              "other": 24,
+              "unresolved": 361
+            },
+            "2023-08": {
+              "NO": 546,
+              "YES": 205,
+              "other": 35,
+              "unresolved": 637
+            },
+            "2023-09": {
+              "NO": 339,
+              "YES": 178,
+              "other": 28,
+              "unresolved": 542
+            },
+            "2023-10": {
+              "NO": 440,
+              "YES": 188,
+              "other": 38,
+              "unresolved": 446
+            },
+            "2023-11": {
+              "NO": 318,
+              "YES": 135,
+              "other": 24,
+              "unresolved": 503
+            },
+            "2023-12": {
+              "NO": 174,
+              "YES": 137,
+              "other": 13,
+              "unresolved": 957
+            },
+            "2024-01": {
+              "NO": 266,
+              "YES": 203,
+              "other": 29,
+              "unresolved": 1354
+            },
+            "2024-02": {
+              "NO": 145,
+              "YES": 115,
+              "other": 12,
+              "unresolved": 827
+            },
+            "2024-03": {
+              "NO": 186,
+              "YES": 130,
+              "other": 17,
+              "unresolved": 987
+            },
+            "2024-04": {
+              "NO": 123,
+              "YES": 56,
+              "other": 4,
+              "unresolved": 686
+            },
+            "2024-05": {
+              "NO": 73,
+              "YES": 19,
+              "other": 1,
+              "unresolved": 432
+            },
+            "2024-06": {
+              "NO": 1,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 68
+            }
+          }
+        },
+        "left_out_at_the_decision_time": {
+          "already resolved": 39761,
+          "closed for betting": 1151,
+          "decision time after the bets file ends": 1872,
+          "fewer than 10 bettors": 35604,
+          "still the older market type": 1680
+        },
+        "questions": 100325
+      },
+      "days_after_creation": 30,
+      "fitting": {
+        "bin_questions": [
+          463,
+          286,
+          206,
+          171,
+          143,
+          151,
+          143,
+          163,
+          205,
+          193
+        ],
+        "bin_yes_rates": [
+          0.01511879049676026,
+          0.0979020979020979,
+          0.16019417475728157,
+          0.2807017543859649,
+          0.3916083916083916,
+          0.4966887417218543,
+          0.6363636363636364,
+          0.6687116564417178,
+          0.8731707317073171,
+          0.9430051813471503
+        ],
+        "creators": 655,
+        "cross_check_mean_payoff": {
+          "calibration": {
+            "0.0": 0.0279287839498936,
+            "0.01": 0.02867374377294162,
+            "0.02": 0.026532068202494714,
+            "0.03": 0.021904222021207346,
+            "0.05": 0.01363831452077087,
+            "0.075": 0.004954372488597328,
+            "0.1": -0.0017320773428426389,
+            "0.15": 0.0003884277863580297,
+            "0.2": 0.0,
+            "0.3": 0.0
+          },
+          "long_shot": {
+            "0.0": 0.0,
+            "0.02": 0.00012210926388629364,
+            "0.05": 0.0017664899933684877,
+            "0.1": 0.007448550651072249,
+            "0.15": 0.012680489608502668,
+            "0.2": 0.01646433412640341,
+            "0.25": 0.01563111746969349,
+            "0.3": 0.018197210069876884,
+            "0.4": 0.022636580407869266,
+            "0.5": 0.022686718977160496
+          },
+          "recalibration": {
+            "0.0": 0.03665090256716607,
+            "0.01": 0.03685708172308793,
+            "0.02": 0.03502639447446462,
+            "0.03": 0.0295546293337704,
+            "0.05": 0.008981430585121039,
+            "0.075": 0.008110705397457186,
+            "0.1": 0.0002961343084317559,
+            "0.15": 0.0,
+            "0.2": 0.0,
+            "0.3": 0.0
+          }
+        },
+        "crowd_brier": 0.12834669001918564,
+        "questions": 2124,
+        "recalibration_a": 1.167096546742143,
+        "recalibration_b": -0.28714883764140847,
+        "settings": {
+          "calibration": 0.01,
+          "long_shot": 0.5,
+          "recalibration": 0.01
+        },
+        "yes_share": 0.3804143126177024
+      },
+      "held_out": {
+        "bet_yes_on_every_question": {
+          "high": -0.03873346311237098,
+          "low": -0.05863569309424537,
+          "mean": -0.04847018731076807,
+          "samples_left_out": 0,
+          "se": 0.005052436000848124
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.22907056004215734,
+          "low": 0.22121009098511385,
+          "mean": 0.22515542173525052,
+          "samples_left_out": 0,
+          "se": 0.001992991427971843
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.046321036989016344,
+            "questions": 1224,
+            "yes_rate": 0.018790849673202614,
+            "yes_rate_minus_price": {
+              "high": -0.02033273570974376,
+              "low": -0.034177160514108545,
+              "mean": -0.02753018731581373,
+              "samples_left_out": 0,
+              "se": 0.0035432605457409385
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.14776596988474536,
+            "questions": 718,
+            "yes_rate": 0.08356545961002786,
+            "yes_rate_minus_price": {
+              "high": -0.04486622422587244,
+              "low": -0.08332437955368723,
+              "mean": -0.0642005102747175,
+              "samples_left_out": 0,
+              "se": 0.009814785048446552
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.2446338600852038,
+            "questions": 472,
+            "yes_rate": 0.1461864406779661,
+            "yes_rate_minus_price": {
+              "high": -0.0672694793001259,
+              "low": -0.12936389847971572,
+              "mean": -0.0984474194072377,
+              "samples_left_out": 0,
+              "se": 0.01566511859745551
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.348223133426722,
+            "questions": 375,
+            "yes_rate": 0.23733333333333334,
+            "yes_rate_minus_price": {
+              "high": -0.06742486310381689,
+              "low": -0.15469819829590944,
+              "mean": -0.11088980009338868,
+              "samples_left_out": 0,
+              "se": 0.022506248222998154
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.45065181027558315,
+            "questions": 330,
+            "yes_rate": 0.38181818181818183,
+            "yes_rate_minus_price": {
+              "high": -0.012839090603009634,
+              "low": -0.12436058712998024,
+              "mean": -0.06883362845740135,
+              "samples_left_out": 0,
+              "se": 0.028235211585479727
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5489511296633556,
+            "questions": 280,
+            "yes_rate": 0.5285714285714286,
+            "yes_rate_minus_price": {
+              "high": 0.04295785925711165,
+              "low": -0.084587128958268,
+              "mean": -0.020379701091926983,
+              "samples_left_out": 0,
+              "se": 0.032531775966171905
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.6525613448442207,
+            "questions": 286,
+            "yes_rate": 0.5664335664335665,
+            "yes_rate_minus_price": {
+              "high": -0.026989031737867382,
+              "low": -0.1440146283767973,
+              "mean": -0.08612777841065421,
+              "samples_left_out": 0,
+              "se": 0.029944264727151785
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7512862035426541,
+            "questions": 331,
+            "yes_rate": 0.7069486404833837,
+            "yes_rate_minus_price": {
+              "high": 0.0068758956715722205,
+              "low": -0.09722939066400647,
+              "mean": -0.044337563059270495,
+              "samples_left_out": 0,
+              "se": 0.026261823159898827
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8493995712304077,
+            "questions": 363,
+            "yes_rate": 0.8347107438016529,
+            "yes_rate_minus_price": {
+              "high": 0.023167058591966994,
+              "low": -0.05529129066399019,
+              "mean": -0.014688827428754788,
+              "samples_left_out": 0,
+              "se": 0.020222638127012027
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9530268330772562,
+            "questions": 405,
+            "yes_rate": 0.9753086419753086,
+            "yes_rate_minus_price": {
+              "high": 0.03651035046505683,
+              "low": 0.0056151193206881575,
+              "mean": 0.022281808898052573,
+              "samples_left_out": 0,
+              "se": 0.007942351406109759
+            }
+          }
+        ],
+        "creators": 1549,
+        "crowd_brier": {
+          "high": 0.12419851147070272,
+          "low": 0.1125165059126052,
+          "mean": 0.11839424506211316,
+          "samples_left_out": 0,
+          "se": 0.003019995551596704
+        },
+        "largest_creator_share": 0.035326086956521736,
+        "mean_gap_between_price_and_outcome": 0.2553378171965033,
+        "questions": 4784,
+        "recalibrated_brier": {
+          "high": 0.12117382626553219,
+          "low": 0.10882889575780795,
+          "mean": 0.11501893624386143,
+          "samples_left_out": 0,
+          "se": 0.0031716459307177852
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.0022856735017625063,
+          "low": -0.00452657545134882,
+          "mean": -0.003375308818251734,
+          "samples_left_out": 0,
+          "se": 0.0005762330117504723
+        },
+        "rules": {
+          "calibration": {
+            "bets": 4189,
+            "bets_no": 3722,
+            "bets_yes": 467,
+            "payoff_per_bet": {
+              "high": 0.06269119799284996,
+              "low": 0.042265551563713415,
+              "mean": 0.0522423942239821,
+              "samples_left_out": 0,
+              "se": 0.005253174199447675
+            },
+            "payoff_per_question": {
+              "high": 0.054943249850997494,
+              "low": 0.03699396109703393,
+              "mean": 0.04574485564470339,
+              "samples_left_out": 0,
+              "se": 0.0046227537036508245
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.012951038443125127
+          },
+          "long_shot": {
+            "bets": 4779,
+            "bets_no": 3119,
+            "bets_yes": 1660,
+            "payoff_per_bet": {
+              "high": 0.04139247713617145,
+              "low": 0.021000544063912722,
+              "mean": 0.03091365640955235,
+              "samples_left_out": 0,
+              "se": 0.005243290871599401
+            },
+            "payoff_per_question": {
+              "high": 0.04135005473044982,
+              "low": 0.020980611700881675,
+              "mean": 0.030881346986047387,
+              "samples_left_out": 0,
+              "se": 0.005237991134092223
+            },
+            "setting": 0.5,
+            "smallest_detectable_mean_payoff": 0.014674678533879553
+          },
+          "recalibration": {
+            "bets": 3800,
+            "bets_no": 3800,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.07323640351114963,
+              "low": 0.050342504161172384,
+              "mean": 0.06163599623883427,
+              "samples_left_out": 0,
+              "se": 0.005842233348597152
+            },
+            "payoff_per_question": {
+              "high": 0.058308822086752844,
+              "low": 0.03999293180249445,
+              "mean": 0.04895835821646535,
+              "samples_left_out": 0,
+              "se": 0.0046652827817049896
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.013070187279541649
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.014154830015437905,
+        "yes_share": 0.3363294314381271
+      },
+      "held_out_created_before_2024": {
+        "bet_yes_on_every_question": {
+          "high": -0.05016036531516723,
+          "low": -0.07296532763932899,
+          "mean": -0.06140563866127069,
+          "samples_left_out": 0,
+          "se": 0.005880957522231966
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.22400329277692108,
+          "low": 0.2152649413044559,
+          "mean": 0.21958548825755123,
+          "samples_left_out": 0,
+          "se": 0.0022377757880367075
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.047828709348233495,
+            "questions": 870,
+            "yes_rate": 0.01839080459770115,
+            "yes_rate_minus_price": {
+              "high": -0.020833216072676897,
+              "low": -0.03771576692120159,
+              "mean": -0.029437904750532352,
+              "samples_left_out": 0,
+              "se": 0.004352737075976217
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.14724071326368457,
+            "questions": 557,
+            "yes_rate": 0.07719928186714542,
+            "yes_rate_minus_price": {
+              "high": -0.05013281501132162,
+              "low": -0.08950595499076598,
+              "mean": -0.07004143139653915,
+              "samples_left_out": 0,
+              "se": 0.010009672202602111
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24436203264878817,
+            "questions": 364,
+            "yes_rate": 0.1401098901098901,
+            "yes_rate_minus_price": {
+              "high": -0.0704249388731126,
+              "low": -0.13833532477946156,
+              "mean": -0.10425214253889806,
+              "samples_left_out": 0,
+              "se": 0.017297663485051237
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.3489475164872917,
+            "questions": 280,
+            "yes_rate": 0.21428571428571427,
+            "yes_rate_minus_price": {
+              "high": -0.08478834111994044,
+              "low": -0.18225297004046834,
+              "mean": -0.13466180220157747,
+              "samples_left_out": 0,
+              "se": 0.024849020060774954
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.4494358112492897,
+            "questions": 253,
+            "yes_rate": 0.35177865612648224,
+            "yes_rate_minus_price": {
+              "high": -0.039447174772919445,
+              "low": -0.15659852729788762,
+              "mean": -0.0976571551228075,
+              "samples_left_out": 0,
+              "se": 0.02991049395882486
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5497348722057598,
+            "questions": 201,
+            "yes_rate": 0.4975124378109453,
+            "yes_rate_minus_price": {
+              "high": 0.022950090178133053,
+              "low": -0.12617345549549555,
+              "mean": -0.052222434394814575,
+              "samples_left_out": 0,
+              "se": 0.03770316456106211
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.654161788278957,
+            "questions": 205,
+            "yes_rate": 0.5414634146341464,
+            "yes_rate_minus_price": {
+              "high": -0.04469059566375267,
+              "low": -0.18172704469928636,
+              "mean": -0.11269837364481072,
+              "samples_left_out": 0,
+              "se": 0.035247281867980436
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.749734413052086,
+            "questions": 226,
+            "yes_rate": 0.6858407079646017,
+            "yes_rate_minus_price": {
+              "high": -0.0025275419290625126,
+              "low": -0.1255807713995647,
+              "mean": -0.06389370508748411,
+              "samples_left_out": 0,
+              "se": 0.031264699397517574
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8494947586589816,
+            "questions": 251,
+            "yes_rate": 0.8286852589641435,
+            "yes_rate_minus_price": {
+              "high": 0.025937707575207136,
+              "low": -0.06917780094377826,
+              "mean": -0.020809499694838085,
+              "samples_left_out": 0,
+              "se": 0.024295018460933814
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9520637326206106,
+            "questions": 259,
+            "yes_rate": 0.972972972972973,
+            "yes_rate_minus_price": {
+              "high": 0.03865659037490848,
+              "low": -5.749968881758866e-05,
+              "mean": 0.020909240352362368,
+              "samples_left_out": 0,
+              "se": 0.009965788675696134
+            }
+          }
+        ],
+        "creators": 1245,
+        "crowd_brier": {
+          "high": 0.12556615540215058,
+          "low": 0.11343036055879013,
+          "mean": 0.11940252142543473,
+          "samples_left_out": 0,
+          "se": 0.0030783725958174065
+        },
+        "largest_creator_share": 0.04414310444316215,
+        "mean_gap_between_price_and_outcome": 0.2586366626304398,
+        "questions": 3466,
+        "recalibrated_brier": {
+          "high": 0.12103182880537681,
+          "low": 0.10842742644583031,
+          "mean": 0.11462104789825937,
+          "samples_left_out": 0,
+          "se": 0.0032234863091334222
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.003489999280169783,
+          "low": -0.00610937503911963,
+          "mean": -0.0047814735271753525,
+          "samples_left_out": 0,
+          "se": 0.0006650031293266856
+        },
+        "rules": {
+          "calibration": {
+            "bets": 3063,
+            "bets_no": 2743,
+            "bets_yes": 320,
+            "payoff_per_bet": {
+              "high": 0.07696386040248754,
+              "low": 0.052543059003157214,
+              "mean": 0.06455660621228182,
+              "samples_left_out": 0,
+              "se": 0.006162328196223424
+            },
+            "payoff_per_question": {
+              "high": 0.0680437981329236,
+              "low": 0.046430912064480814,
+              "mean": 0.05705045724991899,
+              "samples_left_out": 0,
+              "se": 0.005466956892815054
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.015316145618971459
+          },
+          "long_shot": {
+            "bets": 3462,
+            "bets_no": 2324,
+            "bets_yes": 1138,
+            "payoff_per_bet": {
+              "high": 0.045168899329871406,
+              "low": 0.021870378491882527,
+              "mean": 0.03325732372473959,
+              "samples_left_out": 0,
+              "se": 0.005987708520039719
+            },
+            "payoff_per_question": {
+              "high": 0.04510392321702723,
+              "low": 0.021843078348612516,
+              "mean": 0.0332189425086695,
+              "samples_left_out": 0,
+              "se": 0.005981103850802177
+            },
+            "setting": 0.5,
+            "smallest_detectable_mean_payoff": 0.016756572136405933
+          },
+          "recalibration": {
+            "bets": 2826,
+            "bets_no": 2826,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.08832711855194487,
+              "low": 0.06282713930467825,
+              "mean": 0.07554577213609241,
+              "samples_left_out": 0,
+              "se": 0.006557891150765478
+            },
+            "payoff_per_question": {
+              "high": 0.07231733283292975,
+              "low": 0.051023930315154835,
+              "mean": 0.0615961777428151,
+              "samples_left_out": 0,
+              "se": 0.0054861911942429365
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.015370032153532543
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.016476003662635345,
+        "yes_share": 0.3130409694171956
+      },
+      "price_check": {
+        "fitting": {
+          "largest_gap": 0.002195317605430569,
+          "questions": 2124,
+          "with_a_later_bet": 2048,
+          "within_0.001": 2047,
+          "within_0.01": 2048
+        },
+        "held_out": {
+          "largest_gap": 1.1102230246251565e-15,
+          "questions": 4784,
+          "with_a_later_bet": 4576,
+          "within_0.001": 4576,
+          "within_0.01": 4576
+        }
+      }
+    },
+    "day7": {
+      "close_date_used": true,
+      "counts": {
+        "closed_ones_with_a_bet_after_their_close_date": 7,
+        "entered": 20475,
+        "entered_by_side_and_outcome": {
+          "between": {
+            "NO": 1493,
+            "YES": 535,
+            "other": 106,
+            "unresolved": 1874
+          },
+          "fitting": {
+            "NO": 1824,
+            "YES": 1389,
+            "other": 221,
+            "unresolved": 0
+          },
+          "held_out": {
+            "NO": 3449,
+            "YES": 2149,
+            "other": 288,
+            "unresolved": 7147
+          }
+        },
+        "entered_by_side_creation_month_and_outcome": {
+          "between": {
+            "2022-03": {
+              "NO": 3,
+              "YES": 0,
+              "other": 0,
+              "unresolved": 11
+            },
+            "2022-04": {
+              "NO": 4,
+              "YES": 3,
+              "other": 1,
+              "unresolved": 11
+            },
+            "2022-05": {
+              "NO": 1,
+              "YES": 2,
+              "other": 0,
+              "unresolved": 8
+            },
+            "2022-06": {
+              "NO": 1,
+              "YES": 1,
+              "other": 0,
+              "unresolved": 3
+            },
+            "2022-07": {
+              "NO": 7,
+              "YES": 2,
+              "other": 0,
+              "unresolved": 18
+            },
+            "2022-08": {
+              "NO": 20,
+              "YES": 5,
+              "other": 1,
+              "unresolved": 28
+            },
+            "2022-09": {
+              "NO": 27,
+              "YES": 7,
+              "other": 3,
+              "unresolved": 42
+            },
+            "2022-10": {
+              "NO": 48,
+              "YES": 17,
+              "other": 3,
+              "unresolved": 87
+            },
+            "2022-11": {
+              "NO": 121,
+              "YES": 36,
+              "other": 19,
+              "unresolved": 165
+            },
+            "2022-12": {
+              "NO": 249,
+              "YES": 80,
+              "other": 10,
+              "unresolved": 259
+            },
+            "2023-01": {
+              "NO": 200,
+              "YES": 81,
+              "other": 15,
+              "unresolved": 201
+            },
+            "2023-02": {
+              "NO": 136,
+              "YES": 34,
+              "other": 8,
+              "unresolved": 177
+            },
+            "2023-03": {
+              "NO": 197,
+              "YES": 55,
+              "other": 8,
+              "unresolved": 277
+            },
+            "2023-04": {
+              "NO": 172,
+              "YES": 73,
+              "other": 15,
+              "unresolved": 257
+            },
+            "2023-05": {
+              "NO": 150,
+              "YES": 61,
+              "other": 12,
+              "unresolved": 168
+            },
+            "2023-06": {
+              "NO": 157,
+              "YES": 78,
+              "other": 11,
+              "unresolved": 162
+            }
+          },
+          "fitting": {
+            "2022-03": {
+              "NO": 19,
+              "YES": 7,
+              "other": 1,
+              "unresolved": 0
+            },
+            "2022-04": {
+              "NO": 19,
+              "YES": 16,
+              "other": 5,
+              "unresolved": 0
+            },
+            "2022-05": {
+              "NO": 49,
+              "YES": 28,
+              "other": 10,
+              "unresolved": 0
+            },
+            "2022-06": {
+              "NO": 42,
+              "YES": 30,
+              "other": 8,
+              "unresolved": 0
+            },
+            "2022-07": {
+              "NO": 59,
+              "YES": 35,
+              "other": 5,
+              "unresolved": 0
+            },
+            "2022-08": {
+              "NO": 65,
+              "YES": 28,
+              "other": 4,
+              "unresolved": 0
+            },
+            "2022-09": {
+              "NO": 119,
+              "YES": 64,
+              "other": 16,
+              "unresolved": 0
+            },
+            "2022-10": {
+              "NO": 104,
+              "YES": 60,
+              "other": 18,
+              "unresolved": 0
+            },
+            "2022-11": {
+              "NO": 298,
+              "YES": 179,
+              "other": 27,
+              "unresolved": 0
+            },
+            "2022-12": {
+              "NO": 234,
+              "YES": 176,
+              "other": 29,
+              "unresolved": 0
+            },
+            "2023-01": {
+              "NO": 174,
+              "YES": 219,
+              "other": 34,
+              "unresolved": 0
+            },
+            "2023-02": {
+              "NO": 163,
+              "YES": 128,
+              "other": 20,
+              "unresolved": 0
+            },
+            "2023-03": {
+              "NO": 209,
+              "YES": 145,
+              "other": 14,
+              "unresolved": 0
+            },
+            "2023-04": {
+              "NO": 137,
+              "YES": 163,
+              "other": 17,
+              "unresolved": 0
+            },
+            "2023-05": {
+              "NO": 98,
+              "YES": 77,
+              "other": 9,
+              "unresolved": 0
+            },
+            "2023-06": {
+              "NO": 35,
+              "YES": 34,
+              "other": 4,
+              "unresolved": 0
+            }
+          },
+          "held_out": {
+            "2023-06": {
+              "NO": 56,
+              "YES": 18,
+              "other": 2,
+              "unresolved": 62
+            },
+            "2023-07": {
+              "NO": 311,
+              "YES": 138,
+              "other": 19,
+              "unresolved": 270
+            },
+            "2023-08": {
+              "NO": 538,
+              "YES": 240,
+              "other": 34,
+              "unresolved": 565
+            },
+            "2023-09": {
+              "NO": 380,
+              "YES": 237,
+              "other": 32,
+              "unresolved": 486
+            },
+            "2023-10": {
+              "NO": 453,
+              "YES": 282,
+              "other": 67,
+              "unresolved": 358
+            },
+            "2023-11": {
+              "NO": 342,
+              "YES": 217,
+              "other": 36,
+              "unresolved": 382
+            },
+            "2023-12": {
+              "NO": 247,
+              "YES": 195,
+              "other": 21,
+              "unresolved": 818
+            },
+            "2024-01": {
+              "NO": 328,
+              "YES": 230,
+              "other": 30,
+              "unresolved": 1226
+            },
+            "2024-02": {
+              "NO": 219,
+              "YES": 205,
+              "other": 22,
+              "unresolved": 729
+            },
+            "2024-03": {
+              "NO": 245,
+              "YES": 181,
+              "other": 17,
+              "unresolved": 887
+            },
+            "2024-04": {
+              "NO": 191,
+              "YES": 114,
+              "other": 6,
+              "unresolved": 612
+            },
+            "2024-05": {
+              "NO": 106,
+              "YES": 69,
+              "other": 2,
+              "unresolved": 384
+            },
+            "2024-06": {
+              "NO": 33,
+              "YES": 23,
+              "other": 0,
+              "unresolved": 368
+            }
+          }
+        },
+        "left_out_at_the_decision_time": {
+          "already resolved": 26134,
+          "closed for betting": 943,
+          "decision time after the bets file ends": 486,
+          "fewer than 10 bettors": 50607,
+          "still the older market type": 1680
+        },
+        "questions": 100325
+      },
+      "days_after_creation": 7,
+      "fitting": {
+        "bin_questions": [
+          432,
+          385,
+          382,
+          289,
+          285,
+          268,
+          266,
+          303,
+          296,
+          307
+        ],
+        "bin_yes_rates": [
+          0.03935185185185185,
+          0.10909090909090909,
+          0.24607329842931938,
+          0.2664359861591695,
+          0.42105263157894735,
+          0.48507462686567165,
+          0.5639097744360902,
+          0.693069306930693,
+          0.847972972972973,
+          0.9706840390879479
+        ],
+        "creators": 803,
+        "cross_check_mean_payoff": {
+          "calibration": {
+            "0.0": 0.014535453998720993,
+            "0.01": 0.014718057129794213,
+            "0.02": 0.015522868781246231,
+            "0.03": 0.015715313072267086,
+            "0.05": 0.011130532431799728,
+            "0.075": 0.004165360961680919,
+            "0.1": 0.0023819706881099555,
+            "0.15": 7.675362070214397e-05,
+            "0.2": 0.0,
+            "0.3": 0.0
+          },
+          "long_shot": {
+            "0.0": 0.0,
+            "0.02": 0.0004340481406245168,
+            "0.05": 0.0021516624573743363,
+            "0.1": 0.003507354080224764,
+            "0.15": 0.008285892905839141,
+            "0.2": 0.008195252431663276,
+            "0.25": 0.005041807108793015,
+            "0.3": 0.0034513054095369044,
+            "0.4": 0.0035215042057193365,
+            "0.5": 0.00097029467235685
+          },
+          "recalibration": {
+            "0.0": 0.03282922007115924,
+            "0.01": 0.035169449607189165,
+            "0.02": 0.02988540191521821,
+            "0.03": 0.009559362924932,
+            "0.05": 0.00459354729391578,
+            "0.075": 0.0,
+            "0.1": 0.0,
+            "0.15": 0.0,
+            "0.2": 0.0,
+            "0.3": 0.0
+          }
+        },
+        "crowd_brier": 0.15475259394235702,
+        "questions": 3213,
+        "recalibration_a": 1.0601685255993645,
+        "recalibration_b": -0.2022204250862802,
+        "settings": {
+          "calibration": 0.03,
+          "long_shot": 0.15,
+          "recalibration": 0.01
+        },
+        "yes_share": 0.4323062558356676
+      },
+      "held_out": {
+        "bet_yes_on_every_question": {
+          "high": -0.03553574502396632,
+          "low": -0.0602011252567664,
+          "mean": -0.04775249645676834,
+          "samples_left_out": 0,
+          "se": 0.006262194848431717
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.2412710837337204,
+          "low": 0.23644161714465656,
+          "mean": 0.23886220944885533,
+          "samples_left_out": 0,
+          "se": 0.0012274167846256091
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.05010931078865803,
+            "questions": 905,
+            "yes_rate": 0.023204419889502764,
+            "yes_rate_minus_price": {
+              "high": -0.01813729777369269,
+              "low": -0.035441506102970116,
+              "mean": -0.02690489089915528,
+              "samples_left_out": 0,
+              "se": 0.004423501299230459
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.14897859890732512,
+            "questions": 805,
+            "yes_rate": 0.09565217391304348,
+            "yes_rate_minus_price": {
+              "high": -0.03428955058257698,
+              "low": -0.07183661756299643,
+              "mean": -0.05332642499428166,
+              "samples_left_out": 0,
+              "se": 0.00956094678157302
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24717775594238592,
+            "questions": 615,
+            "yes_rate": 0.19349593495934958,
+            "yes_rate_minus_price": {
+              "high": -0.021837440087366287,
+              "low": -0.0855985122677385,
+              "mean": -0.05368182098303632,
+              "samples_left_out": 0,
+              "se": 0.016189959032442774
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34920957807049635,
+            "questions": 538,
+            "yes_rate": 0.29739776951672864,
+            "yes_rate_minus_price": {
+              "high": -0.013994544455692162,
+              "low": -0.08835333862971963,
+              "mean": -0.05181180855376777,
+              "samples_left_out": 0,
+              "se": 0.019233432989369317
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.4506622924093987,
+            "questions": 451,
+            "yes_rate": 0.3902439024390244,
+            "yes_rate_minus_price": {
+              "high": -0.014957129191562083,
+              "low": -0.10545725097033877,
+              "mean": -0.06041838997037437,
+              "samples_left_out": 0,
+              "se": 0.02308752517017297
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5468450187218165,
+            "questions": 468,
+            "yes_rate": 0.4807692307692308,
+            "yes_rate_minus_price": {
+              "high": -0.016572778690778136,
+              "low": -0.11444475363606323,
+              "mean": -0.06607578795258566,
+              "samples_left_out": 0,
+              "se": 0.02485005686731476
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.649390870993054,
+            "questions": 441,
+            "yes_rate": 0.5895691609977324,
+            "yes_rate_minus_price": {
+              "high": -0.01045967582649373,
+              "low": -0.10880106189543515,
+              "mean": -0.059821709995321604,
+              "samples_left_out": 0,
+              "se": 0.02525519141550796
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7474171968454444,
+            "questions": 453,
+            "yes_rate": 0.6688741721854304,
+            "yes_rate_minus_price": {
+              "high": -0.033796557144783,
+              "low": -0.12489368105509752,
+              "mean": -0.07854302466001396,
+              "samples_left_out": 0,
+              "se": 0.0233339697175285
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.8484600870125598,
+            "questions": 483,
+            "yes_rate": 0.8115942028985508,
+            "yes_rate_minus_price": {
+              "high": -0.0008908865965001698,
+              "low": -0.07500178587022663,
+              "mean": -0.03686588411400919,
+              "samples_left_out": 0,
+              "se": 0.018801918790851656
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9503711957401457,
+            "questions": 439,
+            "yes_rate": 0.9476082004555809,
+            "yes_rate_minus_price": {
+              "high": 0.018683915544831984,
+              "low": -0.025607117829663736,
+              "mean": -0.002762995284564839,
+              "samples_left_out": 0,
+              "se": 0.011434903307688015
+            }
+          }
+        ],
+        "creators": 1647,
+        "crowd_brier": {
+          "high": 0.1552099988979172,
+          "low": 0.1438358779201691,
+          "mean": 0.14947677095226458,
+          "samples_left_out": 0,
+          "se": 0.0029038904212808853
+        },
+        "largest_creator_share": 0.029296177206145052,
+        "mean_gap_between_price_and_outcome": 0.30550008367653614,
+        "questions": 5598,
+        "recalibrated_brier": {
+          "high": 0.1529003760957592,
+          "low": 0.14142267416046717,
+          "mean": 0.1472012624567396,
+          "samples_left_out": 0,
+          "se": 0.002905564879501694
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.0012680068114762938,
+          "low": -0.003283475411001623,
+          "mean": -0.002275508495524978,
+          "samples_left_out": 0,
+          "se": 0.0005044130643829518
+        },
+        "rules": {
+          "calibration": {
+            "bets": 3369,
+            "bets_no": 2908,
+            "bets_yes": 461,
+            "payoff_per_bet": {
+              "high": 0.0623356082763055,
+              "low": 0.030017456400158654,
+              "mean": 0.046250893952414766,
+              "samples_left_out": 0,
+              "se": 0.008170609590987667
+            },
+            "payoff_per_question": {
+              "high": 0.03761690689651313,
+              "low": 0.017999625153269652,
+              "mean": 0.027834809168575447,
+              "samples_left_out": 0,
+              "se": 0.004948931262553525
+            },
+            "setting": 0.03,
+            "smallest_detectable_mean_payoff": 0.013864852670627105
+          },
+          "long_shot": {
+            "bets": 1998,
+            "bets_no": 1328,
+            "bets_yes": 670,
+            "payoff_per_bet": {
+              "high": 0.025516315031924974,
+              "low": 0.00618106249513877,
+              "mean": 0.01611734573826377,
+              "samples_left_out": 0,
+              "se": 0.004919576928242452
+            },
+            "payoff_per_question": {
+              "high": 0.009121953502053073,
+              "low": 0.002177326195374493,
+              "mean": 0.005752493173463918,
+              "samples_left_out": 0,
+              "se": 0.0017630761151058026
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.004939407982488455
+          },
+          "recalibration": {
+            "bets": 4761,
+            "bets_no": 4761,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.06930557358591541,
+              "low": 0.04066258415366193,
+              "mean": 0.05475015069584713,
+              "samples_left_out": 0,
+              "se": 0.007199663063799751
+            },
+            "payoff_per_question": {
+              "high": 0.058811407067547665,
+              "low": 0.03462450342757616,
+              "mean": 0.046564034916564516,
+              "samples_left_out": 0,
+              "se": 0.006101491760280886
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.017093849124041004
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.017544072520309477,
+        "yes_share": 0.38388710253662023
+      },
+      "held_out_created_before_2024": {
+        "bet_yes_on_every_question": {
+          "high": -0.04264459435260991,
+          "low": -0.06992839356467469,
+          "mean": -0.05618131044439827,
+          "samples_left_out": 0,
+          "se": 0.007005486885044168
+        },
+        "brier_of_the_fitting_sets_yes_share": {
+          "high": 0.23877234928428745,
+          "low": 0.23340162081683197,
+          "mean": 0.2360565141089116,
+          "samples_left_out": 0,
+          "se": 0.0013705546438021973
+        },
+        "calibration_table": [
+          {
+            "bin": "0.0 to 0.1",
+            "mean_price": 0.05197723120669071,
+            "questions": 619,
+            "yes_rate": 0.024232633279483037,
+            "yes_rate_minus_price": {
+              "high": -0.016934169736378686,
+              "low": -0.03890174236029105,
+              "mean": -0.02774459792720768,
+              "samples_left_out": 0,
+              "se": 0.005651284389419995
+            }
+          },
+          {
+            "bin": "0.1 to 0.2",
+            "mean_price": 0.149685933330596,
+            "questions": 545,
+            "yes_rate": 0.09541284403669725,
+            "yes_rate_minus_price": {
+              "high": -0.030703202857531284,
+              "low": -0.07643062483396147,
+              "mean": -0.054273089293898735,
+              "samples_left_out": 0,
+              "se": 0.01181529049463528
+            }
+          },
+          {
+            "bin": "0.2 to 0.3",
+            "mean_price": 0.24801272980590067,
+            "questions": 415,
+            "yes_rate": 0.18795180722891566,
+            "yes_rate_minus_price": {
+              "high": -0.023047531609025288,
+              "low": -0.0979909554034661,
+              "mean": -0.060060922576985025,
+              "samples_left_out": 0,
+              "se": 0.019182019575450793
+            }
+          },
+          {
+            "bin": "0.3 to 0.4",
+            "mean_price": 0.34956409308102926,
+            "questions": 356,
+            "yes_rate": 0.2696629213483146,
+            "yes_rate_minus_price": {
+              "high": -0.03462935901772996,
+              "low": -0.12469402233201046,
+              "mean": -0.07990117173271459,
+              "samples_left_out": 0,
+              "se": 0.022814263233274394
+            }
+          },
+          {
+            "bin": "0.4 to 0.5",
+            "mean_price": 0.45016200548612845,
+            "questions": 290,
+            "yes_rate": 0.3689655172413793,
+            "yes_rate_minus_price": {
+              "high": -0.024405633404237372,
+              "low": -0.13640845117034034,
+              "mean": -0.08119648824474922,
+              "samples_left_out": 0,
+              "se": 0.028723685451140017
+            }
+          },
+          {
+            "bin": "0.5 to 0.6",
+            "mean_price": 0.5460371162800118,
+            "questions": 314,
+            "yes_rate": 0.49044585987261147,
+            "yes_rate_minus_price": {
+              "high": 0.005058476052824613,
+              "low": -0.11401832923851252,
+              "mean": -0.05559125640740034,
+              "samples_left_out": 0,
+              "se": 0.030139826975346447
+            }
+          },
+          {
+            "bin": "0.6 to 0.7",
+            "mean_price": 0.6490226470673858,
+            "questions": 269,
+            "yes_rate": 0.587360594795539,
+            "yes_rate_minus_price": {
+              "high": -0.0027287767295640685,
+              "low": -0.11985329733667995,
+              "mean": -0.061662052271846776,
+              "samples_left_out": 0,
+              "se": 0.030010259574981116
+            }
+          },
+          {
+            "bin": "0.7 to 0.8",
+            "mean_price": 0.7472817592878902,
+            "questions": 287,
+            "yes_rate": 0.6236933797909407,
+            "yes_rate_minus_price": {
+              "high": -0.06588482012291567,
+              "low": -0.18459848667046871,
+              "mean": -0.12358837949694937,
+              "samples_left_out": 0,
+              "se": 0.03052066568849708
+            }
+          },
+          {
+            "bin": "0.8 to 0.9",
+            "mean_price": 0.848357569456414,
+            "questions": 302,
+            "yes_rate": 0.8178807947019867,
+            "yes_rate_minus_price": {
+              "high": 0.008924030851642468,
+              "low": -0.07286287481395493,
+              "mean": -0.030476774754427317,
+              "samples_left_out": 0,
+              "se": 0.020821682019962377
+            }
+          },
+          {
+            "bin": "0.9 to 1.0",
+            "mean_price": 0.9490275856806635,
+            "questions": 257,
+            "yes_rate": 0.9377431906614786,
+            "yes_rate_minus_price": {
+              "high": 0.018213997770826783,
+              "low": -0.04436962676727857,
+              "mean": -0.0112843950191848,
+              "samples_left_out": 0,
+              "se": 0.015987259269140415
+            }
+          }
+        ],
+        "creators": 1208,
+        "crowd_brier": {
+          "high": 0.15628375452647822,
+          "low": 0.1422394986524329,
+          "mean": 0.14929599927587536,
+          "samples_left_out": 0,
+          "se": 0.003563699126634294
+        },
+        "largest_creator_share": 0.03503010399562124,
+        "mean_gap_between_price_and_outcome": 0.3057063294770456,
+        "questions": 3654,
+        "recalibrated_brier": {
+          "high": 0.15362999115233666,
+          "low": 0.13913997735955755,
+          "mean": 0.14636117221617248,
+          "samples_left_out": 0,
+          "se": 0.003652201190406956
+        },
+        "recalibrated_minus_crowd_brier": {
+          "high": -0.0017795237966216613,
+          "low": -0.004100598506000251,
+          "mean": -0.002934827059702851,
+          "samples_left_out": 0,
+          "se": 0.0005919735448846129
+        },
+        "rules": {
+          "calibration": {
+            "bets": 2210,
+            "bets_no": 1927,
+            "bets_yes": 283,
+            "payoff_per_bet": {
+              "high": 0.07581333666036176,
+              "low": 0.03735429894851328,
+              "mean": 0.05673006522195199,
+              "samples_left_out": 0,
+              "se": 0.0097545243364509
+            },
+            "payoff_per_question": {
+              "high": 0.04593208723511287,
+              "low": 0.02265768485390586,
+              "mean": 0.03431128739477665,
+              "samples_left_out": 0,
+              "se": 0.005914528268840135
+            },
+            "setting": 0.03,
+            "smallest_detectable_mean_payoff": 0.016570054970093805
+          },
+          "long_shot": {
+            "bets": 1295,
+            "bets_no": 896,
+            "bets_yes": 399,
+            "payoff_per_bet": {
+              "high": 0.02780602820527062,
+              "low": 0.0027795819406742526,
+              "mean": 0.015372832158750118,
+              "samples_left_out": 0,
+              "se": 0.006362126522294868
+            },
+            "payoff_per_question": {
+              "high": 0.009889599676295822,
+              "low": 0.0009715183288688551,
+              "mean": 0.0054482259566451564,
+              "samples_left_out": 0,
+              "se": 0.0022645911065449177
+            },
+            "setting": 0.15,
+            "smallest_detectable_mean_payoff": 0.006344444969166332
+          },
+          "recalibration": {
+            "bets": 3144,
+            "bets_no": 3144,
+            "bets_yes": 0,
+            "payoff_per_bet": {
+              "high": 0.07860732538251862,
+              "low": 0.04685958942108804,
+              "mean": 0.06261851289844297,
+              "samples_left_out": 0,
+              "se": 0.008111226553083863
+            },
+            "payoff_per_question": {
+              "high": 0.06775098677300051,
+              "low": 0.04033027406237402,
+              "mean": 0.053878654776328604,
+              "samples_left_out": 0,
+              "se": 0.006984197287551276
+            },
+            "setting": 0.01,
+            "smallest_detectable_mean_payoff": 0.019566823881188345
+          }
+        },
+        "smallest_detectable_mean_payoff_betting_on_every_question": 0.019626468502824006,
+        "yes_share": 0.36316365626710456
+      },
+      "price_check": {
+        "fitting": {
+          "largest_gap": 0.9987502983959863,
+          "questions": 3213,
+          "with_a_later_bet": 3116,
+          "within_0.001": 3114,
+          "within_0.01": 3114
+        },
+        "held_out": {
+          "largest_gap": 1.2212453270876722e-15,
+          "questions": 5598,
+          "with_a_later_bet": 5410,
+          "within_0.001": 5410,
+          "within_0.01": 5410
+        }
+      }
+    }
+  },
+  "plot_written": true,
+  "reading": {
+    "reading": "room found",
+    "rules_with_a_range_above_zero": [
+      "calibration",
+      "long_shot",
+      "recalibration"
+    ]
+  },
+  "seed": 20261215,
+  "split_utc": "2023-07-01"
+}
