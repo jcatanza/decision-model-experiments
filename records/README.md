@@ -16,4 +16,11 @@ Each batch of model runs has a report:
 | 4 | `batch4_report_decision_models_12-15-2026-rev01.md` | What does the frozen model know, at three sizes, eight layers and two conditions? |
 | 5 | `batch5_report_decision_models_12-21-2026-rev01.md` | Which of four training methods makes the best decision model for poker? |
 
+The next study asks whether a small trained model can bet better than simple rules on real events. Its data is ForecastBench, a public contest on forecasting:
+
+| File | What it is |
+|---|---|
+| `forecastbench_test_design_decision_models_12-21-2026-rev01.md` | The approved design, unchanged since the approval |
+| `forecastbench_practice_check_decision_models_12-21-2026-rev01.md` | The first step: does a question's text help a simple rule beat the crowd's price? |
+
 The Colab run records stay in Google Drive, one folder per batch, under `decision-model-experiments/batchN`.
