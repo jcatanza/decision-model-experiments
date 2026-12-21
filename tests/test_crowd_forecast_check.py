@@ -159,6 +159,19 @@ class TestQuestionState(unittest.TestCase):
         self.assertAlmostEqual(rows[0]["looks"]["day7"]["price"], .6)
         self.assertEqual(summary["bets_with_a_price_missing_or_outside_0_to_1"], 4)
 
+    def test_what_the_two_files_hold_is_counted(self):
+        markets = [market(1, cfmmConversionTime=T0 + 90 * DAY), market(2, created=T0 + DAY), market(3, outcomeType="POLL")]
+        bets = [bet("m1", T0 + 5, .5, .6), bet("m3", T0 + 1, .5, .5), bet("gone", T0 + 9, .5, .6),
+                bet("m2", T0 + 7, .5, .5, isLiquidityProvision=True)]
+        _, got = rows_of(markets, bets)
+        self.assertEqual((got["bets_in_file"], got["bets_on_these_questions"]), (4, 2))
+        self.assertEqual(got["bets_on_markets_missing_from_the_markets_file"], 1)
+        self.assertEqual(got["records_that_only_add_money_to_a_market"], 1)
+        self.assertEqual((got["first_bet_utc"], got["last_bet_ms"]), (cfc.iso(T0 + 1), T0 + 9))
+        self.assertEqual(got["questions_converted_from_the_older_type"], 1)
+        self.assertEqual(got["last_creation_of_a_converted_question_utc"], cfc.iso(T0))
+        self.assertIsNone(rows_of([market(2)], bets)[1]["last_creation_of_a_converted_question_utc"])
+
     def test_bets_that_share_a_millisecond_are_chained(self):
         t = T0 + DAY
         chain = [(.5, .55), (.55, .62), (.62, .62), (.62, .7)]
@@ -399,6 +412,43 @@ class TestScoring(unittest.TestCase):
                                2.8016 * every["se"], places=4)
         self.assertEqual(sum(b["questions"] for b in got["calibration_table"]), 4)
 
+    def test_against_always_no_by_hand(self):
+        def row(i, price, outcome):
+            return {"id": str(i), "creator": f"c{i}", "created": T0, "outcome": outcome,
+                    "looks": {"day7": {"price": price}}}
+        # Always betting no pays .2, .9, -.5 on the three resolved ones: .6 in all.
+        rows = [row(1, .2, "NO"), row(2, .9, "NO"), row(3, .5, "YES")]
+        fitted = {"decide": {"calibration": lambda p: -np.ones(len(p), dtype=int),
+                             "long_shot": lambda p: np.zeros(len(p), dtype=int),
+                             "recalibration": lambda p: np.where(p == .5, 1, -1)}}
+        got = cfc.against_always_no(rows, "day7", fitted, np, n_boot=300)
+        self.assertAlmostEqual(got["always_bet_no"]["mean"], .6 / 3)
+        minus = got["rule_minus_always_bet_no"]
+        self.assertEqual((minus["calibration"]["mean"], minus["calibration"]["low"]), (0, 0))
+        self.assertAlmostEqual(minus["long_shot"]["mean"], -.6 / 3)
+        self.assertAlmostEqual(minus["recalibration"]["mean"], 1 / 3)     # yes pays .5 where no pays -.5
+        # Two unresolved ones: the no bets on them would have to lose .3 each. The N/A one counts nowhere.
+        entered = rows + [row(4, .3, "unresolved"), row(5, .5, "unresolved"), row(6, .4, "other")]
+        got = cfc.weight_of_unresolved(entered, "day7", fitted, np)
+        self.assertEqual((got["entered"], got["unresolved"], got["other"]), (6, 2, 1))
+        no = got["rules"]["always_bet_no"]
+        self.assertEqual(no["bets_on_unresolved"], 2)
+        self.assertAlmostEqual(no["mean_loss_per_unresolved_bet_that_cancels_it"], .3)
+        self.assertIsNone(got["rules"]["long_shot"]["mean_loss_per_unresolved_bet_that_cancels_it"])
+
+    def test_price_moves_use_questions_still_unresolved_at_day_30(self):
+        def row(i, resolved_day, seven, thirty, outcome):
+            return {"creator": f"c{i}", "outcome": outcome,
+                    "resolved": None if resolved_day is None else T0 + resolved_day * DAY,
+                    "looks": {"day7": {"price": seven}, "day30": {"t": T0 + 30 * DAY, "price": thirty}}}
+        rows = [row(1, 40, .5, .3, "NO"), row(2, 50, .5, .4, "YES"), row(3, 20, .5, .9, "YES"),
+                row(4, 60, .5, .9, "other"), row(5, None, .5, .45, "unresolved")]
+        got = cfc.price_moves(rows, FAR, np, n_boot=100)
+        self.assertEqual({k: v["questions"] for k, v in got.items()},
+                         {"later_resolved_yes_or_no": 2, "unresolved": 1})
+        self.assertAlmostEqual(got["later_resolved_yes_or_no"]["mean_move"]["mean"], -.15)
+        self.assertEqual(cfc.price_moves(rows, T0, np, n_boot=100), {})
+
     def test_reading(self):
         def scored(*lows):
             return {"rules": {r: {"payoff_per_question": {"low": x}} for r, x in zip(cfc.RULES, lows)}}
@@ -458,6 +508,8 @@ class TestEndToEnd(unittest.TestCase):
         fitting = [m for m in self.markets[:600] if m["resolutionTime"] < SPLIT]
         self.assertEqual(r["held_out"]["questions"], len(held))
         self.assertEqual(r["fitting"]["questions"], len(fitting))
+        self.assertEqual({k: v["questions"] for k, v in r["price_check"].items()},
+                         {"fitting": len(fitting), "held_out": len(held)})
         self.assertEqual(r["counts"]["entered_by_side_and_outcome"]["held_out"]["unresolved"], 1)
         old = [m for m in held if m["createdTime"] < cfc.utc_ms(cfc.OLDER_BEFORE)]
         self.assertLess(len(old), len(held))
@@ -468,6 +520,21 @@ class TestEndToEnd(unittest.TestCase):
         self.assertTrue(long_shot["payoff_per_question"]["low"] <= long_shot["payoff_per_question"]["mean"]
                         <= long_shot["payoff_per_question"]["high"])
         self.assertIn(results["reading"]["reading"], ("room found", "no room found by simple rules"))
+        after = results["after_the_results"]
+        extra = after["looks"]["day7"]["held_out"]
+        self.assertEqual((extra["questions"], extra["unresolved"]["entered"]), (len(held), len(held) + 1))
+        for rule in cfc.RULES:
+            self.assertAlmostEqual(
+                extra["always_bet_no"]["mean"] + extra["rule_minus_always_bet_no"][rule]["mean"],
+                r["held_out"]["rules"][rule]["payoff_per_question"]["mean"])
+        # No market here was converted, so keeping converted ones changes nothing.
+        self.assertEqual(after["converted_markets_kept"], r)
+        # The file that a report commits names no question, creator or bettor.
+        saved = (self.out / "results.json").read_text()
+        for m in self.markets:
+            self.assertNotIn(f'"{m["id"]}"', saved)
+            self.assertNotIn(f'"{m["creatorId"]}"', saved)
+        self.assertNotIn("Secret", saved)
         self.assertTrue((self.out / "results.json").exists())
         self.assertTrue((self.out / "calibration.png").exists())
 
