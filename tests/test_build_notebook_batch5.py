@@ -375,14 +375,15 @@ class BuiltNotebookTests(unittest.TestCase):
 
 
 # The committed notebooks whose runs are done, with each file's SHA-256. They are records, so a later
-# change to the modules or the cap leaves them as they are: they keep the cap of 45. Part 2's is the
-# file that ran on Colab. The other three were last rebuilt on 18 December 2026, after their runs.
-# Once part 3 has run, its notebook joins them.
+# change to the modules or the cap leaves them as they are: part 3's keeps the cap of 48, the others
+# 45. Part 2's and part 3's are the files that ran on Colab. The other three were last rebuilt on 18
+# December 2026, after their runs. A notebook built from here on joins them once it has run.
 NOTEBOOKS_THAT_HAVE_RUN = {
     b5.notebook_name("trial"): "951aad609d34a7167d42f46a5c539355fd5235c579fbbc1b660f59091f003d51",
     b5.notebook_name("full", 1): "30f1babd9aad4f21abceeb15613a4a27cc0faf886ad9b77d4a6a22de81a5b9f2",
     b5.notebook_name("full", 1, ["lora_4bit_seed3409"]): "0bab5ad09630f13be52a6bffd73bd096875e1c08275405046ad895927a9ade7e",
     b5.notebook_name("full", 2): "43ab3431dbf850899196d2069d6c2f46f984dfa815789bca3a2927fbddb11c17",
+    b5.notebook_name("full", 3): "3be4b8e1619ce8351d57c69ba9d5ce9f3771be1ff006bbd57a3c1717e8ae9c47",
 }
 
 
@@ -403,9 +404,9 @@ class CommittedNotebookTests(unittest.TestCase):
             self.assertIn(text, settings)
 
     def test_the_committed_notebooks_yet_to_run_match_the_builder(self):
+        # None waits now that all three parts have run; the loop checks any notebook built later.
         paths = [path for path in sorted(b5.DEFAULT_OUT.glob("decision_model_batch5_*.ipynb"))
                  if path.name not in NOTEBOOKS_THAT_HAVE_RUN]
-        self.assertEqual([path.name for path in paths], [b5.notebook_name("full", 3)])
         for path in paths:
             saved = path.read_text()
             mode = "trial" if path.name == b5.notebook_name("trial") else "full"
