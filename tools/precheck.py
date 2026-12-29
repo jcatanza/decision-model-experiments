@@ -14,8 +14,9 @@ The five checks:
 
 1. tests (current pandas): the unit tests in tests/, run on a copy of the
    staged files (exported from the git index into a temporary folder, so
-   unstaged edits and untracked files cannot change the result), with the
-   newest pandas already in the uv cache:
+   unstaged edits and untracked files cannot change the result) or, with
+   --range A..B, on a copy of the files at B, whatever is checked out or
+   staged, with the newest pandas already in the uv cache:
        uvx --offline --with pandas --with numpy --with matplotlib --with torch \\
            python -I -m unittest discover -s tests
    torch runs batch 3's tests on a tiny made-up network; without it they skip.
@@ -183,11 +184,15 @@ def run(cmd: list[str], cwd: Path, timeout: float) -> tuple[int | None, str]:
     return proc.returncode, out.decode("utf-8", "replace")
 
 
-def git(repo: Path, *args: str) -> str:
-    """Run a git command and return its stdout; raise RuntimeError if it fails."""
+def git(repo: Path, *args: str, index: Path | None = None) -> str:
+    """Run a git command and return its stdout; raise RuntimeError if it fails.
+
+    With index, git uses that file in place of the repository's own index.
+    """
     proc = subprocess.run(
         ["git", "-c", "core.quotePath=false", *args],
         cwd=repo,
+        env={**os.environ, "GIT_INDEX_FILE": str(index)} if index else None,
         capture_output=True,
         timeout=GIT_TIMEOUT,
     )
@@ -351,8 +356,21 @@ def make_scrubber(names: list[str]) -> Callable[[str], str]:
 # ---------------------------------------------------------------- checks
 
 
-def check_tests(name: str, repo: Path, pandas_spec: str) -> Result:
-    """Checks 1 and 2: run the unit tests under one pandas version, on the staged files."""
+def export_files(repo: Path, rev_range: str | None, folder: Path) -> None:
+    """Copy the files to test into folder: the staged files or, with a range A..B, the files at B."""
+    if rev_range is None:
+        # Export the index: exactly what the next commit holds, nothing else.
+        git(repo, "checkout-index", "--all", "--force", f"--prefix={folder}/")
+        return
+    end = git(repo, "rev-parse", "--verify", "--end-of-options", rev_range.rsplit("..", 1)[1] + "^{commit}").strip()
+    with tempfile.TemporaryDirectory(prefix="precheck-index-") as tmp:
+        index = Path(tmp) / "index"  # a separate index, so the repository's own stays as it is
+        git(repo, "read-tree", end, index=index)
+        git(repo, "checkout-index", "--all", "--force", f"--prefix={folder}/", index=index)
+
+
+def check_tests(name: str, repo: Path, pandas_spec: str, rev_range: str | None) -> Result:
+    """Checks 1 and 2: run the unit tests under one pandas version, on the staged files or the range's end."""
     uvx = find_tool("uvx")
     if uvx is None:
         return Result(name, False, "uvx not found on PATH or in ~/.local/bin")
@@ -361,8 +379,7 @@ def check_tests(name: str, repo: Path, pandas_spec: str) -> Result:
         "--with", "matplotlib", "--with", "torch", "python", "-I", "-m", "unittest", "discover", "-s", "tests",
     ]
     with tempfile.TemporaryDirectory(prefix="precheck-") as tmp:
-        # Export the index: exactly what the next commit holds, nothing else.
-        git(repo, "checkout-index", "--all", "--force", f"--prefix={tmp}/")
+        export_files(repo, rev_range, Path(tmp))
         code, out = run(cmd, Path(tmp), TEST_TIMEOUT)
     if code is None:
         return Result(name, False, f"timed out after {TEST_TIMEOUT} s", out)
@@ -532,8 +549,8 @@ def main(argv: list[str] | None = None) -> int:
         changes = Changes(error=f"could not read the changes: {exc}")
 
     jobs: list[tuple[str, Callable[[], Result]]] = [
-        ("tests (current pandas)", lambda: check_tests("tests (current pandas)", repo, "pandas")),
-        ("tests (pandas<3)", lambda: check_tests("tests (pandas<3)", repo, "pandas<3")),
+        ("tests (current pandas)", lambda: check_tests("tests (current pandas)", repo, "pandas", args.rev_range)),
+        ("tests (pandas<3)", lambda: check_tests("tests (pandas<3)", repo, "pandas<3", args.rev_range)),
         ("gitleaks", lambda: check_gitleaks(repo, changes, args.rev_range)),
         ("confidential names", lambda: check_names(changes, names, names_error, scrub)),
         ("home paths", lambda: check_home_paths(changes)),

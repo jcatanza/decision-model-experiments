@@ -1,4 +1,4 @@
-"""Tests for the home-path check of tools/precheck.py. No git, no network.
+"""Tests for tools/precheck.py: the home-path check and which files its tests run on. No network.
 
     uvx --offline --with pandas --with numpy --with matplotlib python -I -m unittest discover -s tests
 
@@ -12,7 +12,9 @@ Every test path is built from pieces, so that this file does not match the
 check it tests; the last test makes sure of that.
 """
 
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -134,6 +136,60 @@ class TestCheckHomePaths(unittest.TestCase):
         result = precheck.check_home_paths(precheck.Changes(lines=[line], paths=["records/notes.md"]))
         self.assertTrue(result.passed, result.output)
         self.assertEqual(result.detail, "no home paths")
+
+
+class TestExportFiles(unittest.TestCase):
+    """The unit tests must run on the staged files or, with a range, on the files at the range's end."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repo = Path(folder.name) / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.commit("first")
+        self.git("switch", "-q", "-c", "change")
+        self.commit("second")
+        (self.repo / "new.txt").write_text("only on the branch")
+        self.git("add", "new.txt")
+        self.git_commit("third")
+        self.git("switch", "-q", "main")
+        self.out = Path(folder.name) / "out"
+        self.out.mkdir()
+
+    def git(self, *args):
+        command = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                   "-c", "core.hooksPath=/dev/null", *args]
+        return subprocess.run(command, cwd=self.repo, check=True, capture_output=True, text=True).stdout
+
+    def git_commit(self, message):
+        self.git("commit", "-q", "-m", message)
+
+    def commit(self, text):
+        (self.repo / "a.txt").write_text(text)
+        self.git("add", "a.txt")
+        self.git_commit(text)
+
+    def test_a_range_gives_the_files_at_its_end_and_leaves_the_index_alone(self):
+        (self.repo / "a.txt").write_text("staged")
+        self.git("add", "a.txt")
+        before = self.git("ls-files", "--stage")
+        precheck.export_files(self.repo, "main..change", self.out)
+        self.assertEqual((self.out / "a.txt").read_text(), "second")
+        self.assertTrue((self.out / "new.txt").is_file())
+        self.assertEqual(self.git("ls-files", "--stage"), before)
+
+    def test_no_range_gives_the_staged_files(self):
+        (self.repo / "a.txt").write_text("staged")
+        self.git("add", "a.txt")
+        (self.repo / "a.txt").write_text("not staged")
+        precheck.export_files(self.repo, None, self.out)
+        self.assertEqual((self.out / "a.txt").read_text(), "staged")
+        self.assertFalse((self.out / "new.txt").exists())
+
+    def test_a_range_whose_end_is_no_commit_fails(self):
+        with self.assertRaises(RuntimeError):
+            precheck.export_files(self.repo, "main..nothing", self.out)
 
 
 class TestTheseFilesPassTheirOwnCheck(unittest.TestCase):
