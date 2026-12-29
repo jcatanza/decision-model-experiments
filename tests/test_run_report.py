@@ -96,12 +96,14 @@ class WaysAndMissesTests(unittest.TestCase):
         self.assertEqual(sorted(out), ["all plays", "clear", "close"])  # no "between" play
 
     def test_a_repeated_order_or_a_disagreeing_row_stops_it(self):
-        rows = [{"play_key": k, "split": "heldout", "gold": p["gold"], "options": [{"name": a} for a in p["options"]]}
-                for k, p in self.plays.items()]
+        rows = [{"play_key": k, "split": "heldout", "trial": False, "gold": p["gold"],
+                 "options": [{"name": a} for a in p["options"]]} for k, p in self.plays.items()]
         preds = [self.by_play["k1"][0], self.by_play["k2"][0]]
         self.assertEqual(sorted(rr.held_out_predictions(rows, preds, self.plays)), ["k1", "k2"])
         with self.assertRaises(ValueError):
             rr.held_out_predictions(rows, preds + [self.by_play["k1"][0]], self.plays)
+        with self.assertRaisesRegex(ValueError, "cover 1 of the 2 held-out plays"):
+            rr.held_out_predictions(rows, preds[:1], self.plays)
         rows[0]["gold"] = PUNT
         with self.assertRaises(ValueError):
             rr.held_out_predictions(rows, preds, self.plays)

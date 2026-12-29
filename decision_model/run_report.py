@@ -70,6 +70,7 @@ def held_out_predictions(rows, predictions, plays):
             by_play[key].append(p)
     if not by_play:
         raise ValueError("the predictions file holds no held-out play")
+    sc.check_coverage(by_play, rows)
     return dict(by_play)
 
 

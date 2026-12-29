@@ -160,6 +160,14 @@ class GuardTests(unittest.TestCase):
     def test_runs_must_cover_the_same_plays_and_both_conditions(self):
         rows = made_up_rows()
         short = picks(TRY, FG, PUNT)[:2]
+        with self.assertRaisesRegex(ValueError, "cover 2 of the 3 held-out plays"):
+            cr.compare(made_up_table(), {"A": rows, "B": rows}, RUNS[:3] + [("condB_seed2", "B", 2, short)])
+        # Every run short of the same play: comparing the runs with each other cannot see it.
+        all_short = [(name, group, seed, preds[:2]) for name, group, seed, preds in RUNS]
+        with self.assertRaisesRegex(ValueError, "cover 2 of the 3 held-out plays"):
+            cr.compare(made_up_table(), {"A": rows, "B": rows}, all_short)
+        for row in rows[:2]:  # a trial run beside full ones
+            row["trial"] = True
         with self.assertRaisesRegex(ValueError, "same held-out plays"):
             cr.compare(made_up_table(), {"A": rows, "B": rows}, RUNS[:3] + [("condB_seed2", "B", 2, short)])
         with self.assertRaisesRegex(ValueError, "both conditions"):

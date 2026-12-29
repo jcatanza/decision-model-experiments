@@ -211,6 +211,16 @@ class FitterTests(unittest.TestCase):
             self.assertTrue((out / name).is_file())
         self.assertNotIn("batch 3 reproduction", comparison)
 
+    def test_untrained_predictions_short_of_a_play_stop_the_command_before_any_fit(self):
+        run = self.make_run(models=("0.8B",), layers=(SIGNAL_LAYER,))
+        path = run / lr.model_folder("0.8B") / "condB" / "predictions_untrained.jsonl"
+        held = next(r["play_key"] for r in self.rows["B"] if r["split"] == "heldout")
+        rm.write_jsonl(path, [p for p in sc.read_predictions(path) if p["play_key"] != held])
+        with mock.patch.object(ff, "fit_all") as fit, self.assertRaisesRegex(ValueError, held):
+            self.run_main(["--run", str(run), "--rows-a", self.rows_paths["A"], "--rows-b", self.rows_paths["B"],
+                           "--out", str(self.folder / "z")])
+        fit.assert_not_called()
+
     def test_the_command_refuses_rows_the_run_did_not_read(self):
         run = self.make_run(models=("0.8B",), layers=(SIGNAL_LAYER,))
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):

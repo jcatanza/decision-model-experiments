@@ -207,6 +207,18 @@ class TestBrokenInput(unittest.TestCase):
     def test_no_held_out_play_stops_the_run(self):
         self.broken(lambda p: p.__delitem__(slice(0, 5)))
 
+    def test_a_missing_held_out_play_stops_the_run(self):
+        with self.assertRaisesRegex(ValueError, "cover 2 of the 3 held-out plays.*G2:1"):
+            run([p for p in made_up_predictions() if p["play_key"] != "G2:1"])
+
+    def test_the_trial_s_plays_alone_are_enough(self):
+        rows = made_up_rows()
+        rows[0]["trial"] = rows[1]["trial"] = True
+        some = [p for p in made_up_predictions() if p["play_key"] in ("G1:1", "G1:2")]
+        self.assertEqual(run(some, rows=rows)["held-out plays scored"], 2)
+        with self.assertRaisesRegex(ValueError, "cover 1 of the 3"):
+            run(some[:2], rows=rows)
+
     def test_rows_that_disagree_with_the_plays_stop_the_run(self):
         rows = made_up_rows()
         rows[0]["gold"] = PUNT
