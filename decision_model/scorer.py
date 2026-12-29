@@ -149,6 +149,18 @@ def check_prediction(p, names):
         _check_probs(key, p["probs_calibrated"], names, "probs_calibrated")
 
 
+def check_coverage(keys, rows):
+    """Stop unless the predictions cover every held-out play, or exactly the trial's plays. A run
+    that lost some of its plays would otherwise get a score from the rest, which looks complete."""
+    held = {r["play_key"] for r in rows if r["split"] == "heldout"}
+    trial = {r["play_key"] for r in rows if r["trial"]}
+    keys = set(keys)
+    if keys not in (held, trial):
+        missing = sorted(held - keys)
+        raise ValueError(f"the predictions cover {len(keys)} of the {len(held)} held-out plays, and are not the "
+                         f"trial's {len(trial)}; {len(missing)} are missing, such as {', '.join(missing[:5])}")
+
+
 def play_records(table):
     """{play_key: what the scorer needs about the play} from dr.play_table's table."""
     out = {}
@@ -249,6 +261,7 @@ def score(table, rows, predictions):
         by_play[key].append(p)
     if not by_play:
         raise ValueError("the predictions file holds no held-out play")
+    check_coverage(by_play, rows)
     held = [p for preds in by_play.values() for p in preds]
     with_cal = sum(p["probs_calibrated"] is not None for p in held)
     if with_cal not in (0, len(held)):

@@ -578,6 +578,9 @@ def main(argv=None):
     published, components, pbp, _ = dr.load_inputs(args.data)
     table, _ = dr.play_table(published, components, pbp)
 
+    # Scored before the fits, so that an incomplete predictions file stops the script at once.
+    untrained = untrained_scores(args.run, rows_by_condition, table) if args.run else None
+    untrained_alone = untrained_scores(args.heldout_run, rows_by_condition, table) if args.heldout_run else None
     tracker, reason = start_codecarbon(out)
     wall, processor = time.perf_counter(), time.process_time()
     heads = fit_all(sources, rows_by_condition, table, out)
@@ -591,7 +594,7 @@ def main(argv=None):
     held_run = args.heldout_run or args.run  # the run whose held-out numbers the heads score on
     comparison = compare(
         heads, table, rows_sha256=rows_sha256, fitting=fitting_record(heads, wall, processor, codecarbon, reason),
-        untrained=untrained_scores(args.run, rows_by_condition, table) if args.run else None,
+        untrained=untrained,
         costs=run_costs(held_run) if held_run else None,
         reproduction=reproduction,
     )
@@ -600,8 +603,7 @@ def main(argv=None):
     if args.heldout_run:
         comparison["training numbers from"] = Path(args.run).name
         comparison["cost per decision from"] = Path(args.heldout_run).name
-        comparison["untrained letter design, points given up, held-out-alone run"] = untrained_scores(
-            args.heldout_run, rows_by_condition, table)
+        comparison["untrained letter design, points given up, held-out-alone run"] = untrained_alone
     rm.write_json(out / "comparison.json", comparison)
     plot_layers(comparison, out / "points_by_layer.png")
     if comparison.get("cost against quality"):
