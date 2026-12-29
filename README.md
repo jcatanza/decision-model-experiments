@@ -16,8 +16,8 @@ flowchart LR
 
 1. **Training a small model works.** On fourth downs, the trained 4B models that read nfl4th's two success estimates gave up less win probability than simple heuristic rules, and less than the coaches' own choices.
 2. **The cheapest method nearly matches the best.** One small layer fitted on the unchanged model did as well as LoRA (low-rank adaptation, which trains small added tables of weights) on fourth downs. On poker it trailed LoRA by 1.4 points.
-3. **A trained 4B model can beat much larger untrained ones.** On 3,300 poker decisions it led Gemma 4 26B A4B by 4.2 points and Qwen3.5 397B A17B by 12.5. On 500 of them, it could not be separated from Claude Opus 5.5.
-4. **The trained poker models score well overall but have not learned when to bet.** On the 1,100 decisions where checking is free, the solver bets on 28%. The 4-bit and 16-bit LoRA models bet on at most 6%, and match the solver about as often as a rule that always checks.
+3. **A trained 4B model can beat much larger models that we did not train.** On 3,300 poker decisions it led Gemma 4 26B A4B by 4.2 points and Qwen3.5 397B A17B by 12.5. On 500 of them, it could not be separated from Claude Opus 5.5.
+4. **The trained poker models score well overall but have barely learned when to bet.** On the 1,100 decisions where checking is free, the solver bets on 28%. The 4-bit and 16-bit LoRA models bet on at most 6%, and match the solver about as often as a rule that always checks.
 
 ### Fourth downs
 
@@ -54,8 +54,11 @@ The reference is the move of a solver, a program that computes strong poker play
 ## Limits
 
 - **nfl4th both trains and scores the fourth-down models.** The scores show agreement with nfl4th, not games won.
-- **The fourth-down plays come from the training season.** They are 2025 games held out from training. The 2026 plays stay unused, as the final held-out set.
-- **The heuristic rules had an advantage.** An earlier study wrote them from all the 2025 plays, including the 651 scored here.
+- **The fourth-down plays come from the training season.** They are 2025 games held out from training. This project has not used the 2026 plays, which are its final held-out set. The earlier study scored its own models on them.
+- **The rules and the models had different advantages.** An earlier study wrote the heuristic rules from all the 2025 plays, including the 651 scored here. Most of the models read nfl4th's two estimates, and the rules did not. Given the game state alone, Unsloth's model led the rules by 0.045 points, with a 95% range that includes zero. The frozen 4B and 9B models with a fitted layer led by about 0.12 on the same inputs, and those ranges exclude zero when plays are read one at a time.
+- **Gradient-boosted trees did better in the earlier study.** They gave up about 0.07 points per play, but on 449 different plays from 2026, so the [figures are not directly comparable](records/comparison_earlier_study_decision_models_12-14-2026-rev01.md).
+- **The large models answered under different settings.** Gemma and Qwen replied with one letter, with reasoning switched off. Claude Opus 5.5 reasoned at low effort. Our models choose by probability.
+- **The poker scores are not PokerBench's published kind.** The 3,300 decisions come from its training files, not its evaluation files, so do not set them beside published results.
 - **Poker scores measure agreement only.** PokerBench gives no value for each move, so a near miss and a blunder count the same.
 
 ## Reports
@@ -86,7 +89,7 @@ Three related checks trained no language model:
 | `tests/` | Unit tests |
 | `records/` | Plans, reports, data checks and results files; see its [README](records/README.md) |
 
-[CLAUDE.md](CLAUDE.md) holds the full command for every step, and the working rules for Claude Code.
+[CLAUDE.md](CLAUDE.md) holds the commands for most steps, and the working rules for Claude Code. For the other scripts, see the text at the top of each file. Leave out `--offline` the first time you run a command, so that uv can download the packages.
 
 ## Running the code
 
