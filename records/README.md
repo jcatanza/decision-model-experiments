@@ -2,7 +2,7 @@
 
 This folder holds the written records of the decision-model experiments: plans, reports and data checks, with their results files and plots. Each file keeps its original name, because other files refer to it by name.
 
-The project's working logs are private and are not in this repository. They are the request log, the state page, handoffs, session prompts and the workflow plan. Where a file here mentions a request by number, it means an entry in that private log.
+Start with [`decision_history.md`](decision_history.md): what was decided, why, and what changed. The project's own logs are in [`log/`](log/), with each removed passage marked. Where a file here mentions a request by number, it means an entry in those logs. Requests 1 to 113 belong to an earlier study and are not here.
 
 Each batch of model runs has a report:
 
@@ -23,4 +23,4 @@ The next study asks whether a small trained model can bet better than simple rul
 
 The Colab run records stay in Google Drive, one folder per batch, under `decision-model-experiments/batchN`.
 
-This repository was published again on a cleaned history, without the private working logs. Commit hashes written in the reports before that are old ones; `old_commits_to_new.txt` gives the new hash of each. Pull request numbers in the reports refer to the earlier repository, which is private.
+This repository was published again on a cleaned history. The working logs in `log/` were added back afterwards, with private passages removed. Commit hashes written in the reports before that are old ones; `old_commits_to_new.txt` gives the new hash of each. Pull request numbers in the reports refer to the earlier repository, which is private.

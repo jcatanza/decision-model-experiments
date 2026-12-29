@@ -36,7 +36,7 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 ## Records
 
 - `records/` holds the project's plans, reports, data checks and results files, flat, under their original file names. `records/README.md` says what is where.
-- **The working logs are private.** The request log, the state page, handoffs, session prompts and workflow plans live in the private notes repository, in the folder that the environment variable `DM_LOG_DIR` names. This repository is public: never commit such a file here. `.gitignore` refuses their names.
+- **The live working logs are private.** The request log, the state page, handoffs, session prompts and workflow plans live in the private notes repository, in the folder that the environment variable `DM_LOG_DIR` names. Never commit a live file here. `records/log/` holds published copies with private passages marked `[removed: reason]`; refresh them only after Joseph reviews the removals. `.gitignore` refuses the live files' names everywhere else.
 - **The live request log and state page** are `requests_decision_models_12-13-2026-rev01.md` and `state_decision_models_12-13-2026-rev01.md` in that folder. Edit them only there.
 - **The log command:** `python3 -I tools/log_request.py new -`, from this repository's root or any worktree, with the text on standard input. It writes to `DM_LOG_DIR` and stops if that variable is not set. On the laptop, `.claude/settings.local.json` (not committed) sets it. The environment variables `DM_REQUESTS` and `DM_STATE` override the two files' paths.
 

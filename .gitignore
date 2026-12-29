@@ -15,3 +15,7 @@ records/state_*
 records/handoff_*
 records/new_session_prompt_*
 records/workflow_plan_*
+
+# Published copies of the logs, with private passages marked as removed.
+!records/log/
+!records/log/**
