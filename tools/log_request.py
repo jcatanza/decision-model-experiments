@@ -15,7 +15,9 @@ Two commands:
 
 TEXT may be "-" to read it from standard input, which avoids shell quoting
 trouble with apostrophes. --dry-run prints the line and changes nothing.
-The environment variables DM_REQUESTS and DM_STATE override the two file
+The request list and the state page are private, so they live outside this
+repository, in the folder that the environment variable DM_LOG_DIR names. The
+command stops if it is not set. DM_REQUESTS and DM_STATE override the two file
 paths, for testing on copies.
 
 Run from the repository root: python3 -I tools/log_request.py new - <<'EOF' ... EOF
@@ -32,9 +34,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-RECORDS = Path(__file__).resolve().parent.parent / "records"
-REQUESTS = Path(os.environ.get("DM_REQUESTS", RECORDS / "requests_decision_models_12-13-2026-rev01.md"))
-STATE = Path(os.environ.get("DM_STATE", RECORDS / "state_decision_models_12-13-2026-rev01.md"))
+REQUESTS_NAME = "requests_decision_models_12-13-2026-rev01.md"
+STATE_NAME = "state_decision_models_12-13-2026-rev01.md"
+
+
+def log_path(override: str, name: str) -> Path:
+    """Return a log file's path from its override or DM_LOG_DIR, or stop.
+
+    There is no default, so the logs can never land in this public repository unasked.
+    """
+    if os.environ.get(override):
+        return Path(os.environ[override])
+    folder = os.environ.get("DM_LOG_DIR")
+    if not folder:
+        sys.exit(f"log_request: set DM_LOG_DIR to the private folder that holds {name}")
+    path = Path(folder) / name
+    if not path.is_file():
+        sys.exit(f"log_request: DM_LOG_DIR holds no {name}")
+    return path
+
+
 MARKER = "<!-- newest first: entries go below this line -->"
 NEXT_RE = re.compile(r"^\*\*Next request number:\*\* (\d+)$", re.M)
 LAST_RE = re.compile(r"^\*\*Last logged:\*\* .*$", re.M)
@@ -66,7 +85,7 @@ def read_text(arg: str) -> str:
 
 def add_entry(listing: str, line: str) -> str:
     if listing.count(MARKER) != 1:
-        sys.exit(f"log_request: {REQUESTS.name} must hold the marker line exactly once")
+        sys.exit(f"log_request: {REQUESTS_NAME} must hold the marker line exactly once")
     return listing.replace(MARKER, f"{MARKER}\n\n{line}", 1)
 
 
@@ -81,12 +100,14 @@ def main() -> None:
     note.add_argument("label")
     note.add_argument("text")
     args = parser.parse_args()
+    requests_path = log_path("DM_REQUESTS", REQUESTS_NAME)
+    state_path = log_path("DM_STATE", STATE_NAME)
 
-    state = STATE.read_text(encoding="utf-8")
-    listing = REQUESTS.read_text(encoding="utf-8")
+    state = state_path.read_text(encoding="utf-8")
+    listing = requests_path.read_text(encoding="utf-8")
     found = NEXT_RE.findall(state)
     if len(found) != 1 or len(LAST_RE.findall(state)) != 1:
-        sys.exit(f"log_request: {STATE.name} must hold one 'Next request number' and one 'Last logged' line")
+        sys.exit(f"log_request: {state_path.name} must hold one 'Next request number' and one 'Last logged' line")
     when = stamp()
 
     if args.cmd == "new":
@@ -101,8 +122,8 @@ def main() -> None:
     print(line)
     if args.dry_run:
         return
-    write_atomic(REQUESTS, add_entry(listing, line))
-    write_atomic(STATE, state)
+    write_atomic(requests_path, add_entry(listing, line))
+    write_atomic(state_path, state)
 
 
 if __name__ == "__main__":

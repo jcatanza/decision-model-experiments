@@ -1,6 +1,6 @@
 # Batch 1: the first run of Unsloth's decision model
 
-Claude wrote this on 13 December 2026 for Joseph Catanzarite (request 167). It holds private paths, so it stays in the notes folder.
+Claude wrote this on 13 December 2026 for Joseph Catanzarite (request 167).
 
 ## 1. The batch in brief
 

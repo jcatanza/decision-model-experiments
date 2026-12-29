@@ -84,7 +84,7 @@ Three related checks trained no language model:
 | `calibration/` | The check of nfl4th's numbers against real results |
 | `tools/` | Data checks, forecasting checks and the pre-commit check |
 | `tests/` | Unit tests |
-| `records/` | Plans, reports, results files and the request log; see its [README](records/README.md) |
+| `records/` | Plans, reports, data checks and results files; see its [README](records/README.md) |
 
 [CLAUDE.md](CLAUDE.md) holds the full command for every step, and the working rules for Claude Code.
 

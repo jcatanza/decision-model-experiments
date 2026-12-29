@@ -7,3 +7,11 @@ calibration_2014_2024/
 __pycache__/
 .ipynb_checkpoints/
 runs/
+
+# The working logs are private and live outside this repository; see CLAUDE.md, Records.
+.claude/settings.local.json
+records/requests_*
+records/state_*
+records/handoff_*
+records/new_session_prompt_*
+records/workflow_plan_*
