@@ -22,3 +22,5 @@ The next study asks whether a small trained model can bet better than simple rul
 | `forecastbench_practice_check_decision_models_12-21-2026-rev01.md` | The first step: does a question's text help a simple rule beat the crowd's price? |
 
 The Colab run records stay in Google Drive, one folder per batch, under `decision-model-experiments/batchN`.
+
+This repository was published again on a cleaned history, without the private working logs. Commit hashes written in the reports before that are old ones; `old_commits_to_new.txt` gives the new hash of each. Pull request numbers in the reports refer to the earlier repository, which is private.
