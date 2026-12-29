@@ -109,6 +109,6 @@ To repeat the experiments, you also need:
 
 The notebooks are generated. Change the modules and the `build_notebook*.py` scripts, not the notebooks.
 
-## Authors and licence
+## Authors and license
 
-Joseph Catanzarite, with Claude as research partner. This repository does not have a licence yet.
+Joseph Catanzarite, with Claude as research partner. This repository's own code and documents are under the [MIT License](LICENSE). That license does not cover the material from other sources listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
