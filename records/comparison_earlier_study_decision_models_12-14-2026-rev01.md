@@ -91,6 +91,6 @@ The earlier study's figures come from the paper's public repository at commit aa
 4. The heuristic rules by kind of play: `results/rules_2026_score.md`, Tables 1 and 3.
 5. Letter-reading decision models: `paper_emc2/OTHER_STUDIES.md`, section 2.
 6. Energy method: `results/energy_estimates_449.md`.
-7. The coaches on the 449 plays: `handoff_decision_models_12-12-2026-rev02.md`, section 7, from the plays' answer keys.
+7. The coaches on the 449 plays: a private working note of 12 December 2026, computed from the plays' answer keys.
 
 Our figures come from the batch 1 and batch 2 reports, `batch1_report_decision_models_12-13-2026-rev01.md` and `batch2_report_decision_models_12-14-2026-rev01.md`.

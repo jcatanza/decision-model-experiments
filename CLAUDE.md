@@ -8,7 +8,7 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 
 ## Start of a session
 
-1. The project's memory index loads by itself. Its first line names the live state file, `records/state_decision_models_12-13-2026-rev01.md` in the main checkout; read that file first.
+1. The project's memory index loads by itself. Its first line names the live state file, `state_decision_models_12-13-2026-rev01.md` in the private folder that `DM_LOG_DIR` names; read that file first.
 2. Log each of Joseph's requests in the same turn, with the log command under Records below.
 
 ## Commands, from the repository root
@@ -34,10 +34,10 @@ Experiments with trained decision models on NFL fourth downs. A decision model r
 
 ## Records
 
-- `records/` holds the project's plans, reports, handoffs, session prompts, data checks, request log and state page, flat, under their original file names. `records/README.md` says what is where.
-- **The live request log and state page** are `records/requests_decision_models_12-13-2026-rev01.md` and `records/state_decision_models_12-13-2026-rev01.md` in the main checkout, live there since 15 December 2026. They gather entries as uncommitted changes until a pull request commits copies of them, so main and every branch may hold older copies. Edit them only in the main checkout. To commit them, copy both into a worktree on a new branch from main, and open a pull request from there.
-- **Pulling main into the main checkout.** When the pulled commits change these two files, `git pull` stops and changes nothing. Never stash, reset or check out the two files without a copy. First copy both to a folder outside git. Then run `git checkout --` on the two files, then `git pull --ff-only`, and copy both files back. `git diff records/` should then show only what was logged since the last commit.
-- **The log command:** `python3 -I tools/log_request.py new -`, from the main checkout's root, with the text on standard input. The script writes the `records/` folder beside itself, so run in a worktree it would write that worktree's old copies. The environment variables `DM_REQUESTS` and `DM_STATE` override those two paths.
+- `records/` holds the project's plans, reports, data checks and results files, flat, under their original file names. `records/README.md` says what is where.
+- **The working logs are private.** The request log, the state page, handoffs, session prompts and workflow plans live in the private notes repository, in the folder that the environment variable `DM_LOG_DIR` names. This repository is public: never commit such a file here. `.gitignore` refuses their names.
+- **The live request log and state page** are `requests_decision_models_12-13-2026-rev01.md` and `state_decision_models_12-13-2026-rev01.md` in that folder. Edit them only there.
+- **The log command:** `python3 -I tools/log_request.py new -`, from this repository's root or any worktree, with the text on standard input. It writes to `DM_LOG_DIR` and stops if that variable is not set. On the laptop, `.claude/settings.local.json` (not committed) sets it. The environment variables `DM_REQUESTS` and `DM_STATE` override the two files' paths.
 
 ## Rules
 

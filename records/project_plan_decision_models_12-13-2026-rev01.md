@@ -1,6 +1,6 @@
 # Project plan: Jev-like decision models built from open weights
 
-Claude wrote this on 13 December 2026 for Joseph Catanzarite (request 172). It holds private paths, so it stays in the notes folder. It replaces the five-stage overview Claude gave in chat for request 170.
+Claude wrote this on 13 December 2026 for Joseph Catanzarite (request 172). It replaces the five-stage overview Claude gave in chat for request 170.
 
 ## 1. The aim
 
