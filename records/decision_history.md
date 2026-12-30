@@ -50,9 +50,11 @@ Can a small open-weights model, trained to choose among a few actions, decide as
 
 | Request | Decision | What came of it |
 |---|---|---|
-| 219, 223 | Run batch 5 with a cap of 40 units, and drop 202 rows whose prompts have conflicting answers | The cap rose to 45 (request 300) and 48 (request 373) |
-| 340, 350, 361, 365 | Score large untrained models on the same decisions | Trained 4B 69.2%, Gemma 4 26B 65.0%, Qwen3.5 397B 56.8% on 3,300 decisions. On 500 of them, Claude Opus 5.5 scored 68.4% and ours 71.2%, too close to separate |
+| 219, 223 | Run batch 5 with a cap of 40 units, and drop 202 rows whose prompts have conflicting answers (see below) | The cap rose to 45 (request 300) and 48 (request 373) |
+| 340, 350, 361, 365 | Score large untrained models on the same decisions | The trained 4B (4-bit LoRA, mean of three versions) scored 69.2%, Gemma 4 26B 65.0%, Qwen3.5 397B 56.8% on 3,300 decisions. On 500 of them, Claude Opus 5.5 scored 68.4% and the trained 4B 71.2%, too close to separate |
 | 399 | Finish and publish batch 5 | 4-bit LoRA 69.23%, 16-bit LoRA 68.52%, frozen model with a trained head 67.82%, rsLoRA 52.65% |
+
+**Why 202 poker rows were dropped (request 223):** in PokerBench's pre-flop training file, 101 prompts appear twice, each time with two different "correct" moves, a raise to 3 and a raise to 5. No model can match both. The rows were dropped from the source file of 63,200 pre-flop rows before any training or scoring decision was drawn, and before any model ran on poker. They were chosen by their conflicting answers alone. Every trained model, Gemma and Qwen3.5 397B were scored on the same 3,300 decisions, and Claude Opus 5.5 on 500 of them. The [batch 5 report](batch5_report_decision_models_12-21-2026-rev01.md) states the drop, and the [data check](pokerbench_data_check_12-14-2026-rev01.md) describes the rows.
 
 ### Crowd forecasts, 15 to 21 December
 
@@ -103,6 +105,8 @@ These decisions came after the last log entry, so no request number covers them.
 2. Private details came out of the files and the history. The Colab balances were removed at first. Joseph had them put back, because a reader needs them to reconstruct the runs.
 3. Joseph chose the MIT license and kept his author credit.
 4. Joseph then chose to publish the logs themselves, with each removal marked.
+
+[`limits.md`](limits.md) gathers the limits, and [`results_trace.md`](results_trace.md) traces each main result.
 
 ## Where everything is kept
 

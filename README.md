@@ -51,7 +51,11 @@ The reference is the move of a solver, a program that computes strong poker play
 | Always the first listed move | 51.5% |
 | Qwen3.5-4B, untrained | 31.1% |
 
+[`records/results_trace.md`](records/results_trace.md) traces each figure in both tables to its script, inputs and run.
+
 ## Limits
+
+The main limits are below. [`records/limits.md`](records/limits.md) has the full list, with what was removed before publication and what went differently from the plans.
 
 - **nfl4th both trains and scores the fourth-down models.** The scores show agreement with nfl4th, not games won.
 - **The fourth-down plays come from the training season.** They are 2025 games held out from training. This project has not used the 2026 plays, which are its final held-out set. The earlier study scored its own models on them.

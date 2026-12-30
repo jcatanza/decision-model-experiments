@@ -4,6 +4,8 @@ This folder holds the written records of the decision-model experiments: plans, 
 
 Start with [`decision_history.md`](decision_history.md): what was decided, why, and what changed. The project's own logs are in [`log/`](log/), with each removed passage marked. Where a file here mentions a request by number, it means an entry in those logs. Requests 1 to 113 belong to an earlier study and are not here.
 
+Two pages help a reader check the work: [`results_trace.md`](results_trace.md) traces each main result to its script, inputs and run, and [`limits.md`](limits.md) says what the project cannot show.
+
 Each batch of model runs has a report:
 
 | Batch | Report | What it asks |
