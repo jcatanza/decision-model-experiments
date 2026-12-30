@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+title: Decision-model experiments
+type: software
+authors:
+  - family-names: Catanzarite
+    given-names: Joseph
+repository-code: https://github.com/jcatanza/decision-model-experiments
+license: MIT
+version: 1.0.0
+date-released: 2026-12-30
+references:
+  - type: data
+    title: Raw results of the decision-model experiments, December 2026
+    authors:
+      - family-names: Catanzarite
+        given-names: Joseph
+    doi: 10.5281/zenodo.25788985
+    license: CC-BY-4.0

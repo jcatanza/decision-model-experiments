@@ -4,7 +4,7 @@ This page traces every figure in the README's tables, and the main figure of eac
 
 **"Rebuilt"** means that Claude ran the script again on 29 December 2026 from a fresh copy of this repository and the raw results, and compared every number with the published one. No language model ran and no graphics card was used. [How to rebuild](#how-to-rebuild) gives the commands.
 
-**Raw results** are the run records, predictions, trained models and hosted models' replies. They are too large for this repository. RAW below stands for their folder. They are not public yet; a public archive is planned. [`raw_results_sha256.csv`](raw_results_sha256.csv) lists every file with its size and SHA-256 fingerprint, so that anyone can check a copy.
+**Raw results** are the run records, predictions, trained models and hosted models' replies. They are too large for this repository. RAW below stands for their folder. They are in a public archive on Zenodo, at [10.5281/zenodo.25788985](https://doi.org/10.5281/zenodo.25788985). Its `START_HERE.md` explains how to unpack and check them. [`raw_results_sha256.csv`](raw_results_sha256.csv) lists every file with its size and SHA-256 fingerprint, so that anyone can check a copy.
 
 ## Fourth downs
 

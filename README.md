@@ -95,6 +95,10 @@ Three related checks trained no language model:
 
 [CLAUDE.md](CLAUDE.md) holds the commands for most steps, and the working rules for Claude Code. For the other scripts, see the text at the top of each file. Leave out `--offline` the first time you run a command, so that uv can download the packages.
 
+## Raw results
+
+The run records, predictions, trained models and hosted models' replies are too large for this repository. They are archived on Zenodo at [10.5281/zenodo.25788985](https://doi.org/10.5281/zenodo.25788985), about 4.9 GB in all. Start with `START_HERE.md` there, which explains how to unpack and check the files and which license covers what.
+
 ## Running the code
 
 The unit tests need [uv](https://docs.astral.sh/uv/) and no data. From the repository root:
@@ -112,6 +116,10 @@ To repeat the experiments, you also need:
 - **A Colab graphics card.** The training runs used an L4.
 
 The notebooks are generated. Change the modules and the `build_notebook*.py` scripts, not the notebooks.
+
+## How to cite
+
+To cite the code and reports, use [CITATION.cff](CITATION.cff), or the "Cite this repository" button on GitHub. To cite the raw results, use their DOI, [10.5281/zenodo.25788985](https://doi.org/10.5281/zenodo.25788985).
 
 ## Authors and license
 

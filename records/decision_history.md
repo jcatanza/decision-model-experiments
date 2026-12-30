@@ -116,7 +116,7 @@ These decisions came after the last log entry, so no request number covers them.
 | Request log, state page, handoffs, workflow plan | [`log/`](log/), with removals marked | With this repository |
 | The unedited logs | Joseph's private notes | No |
 | Pull request discussions 1 to 30, and the original commit history | A private archive of the first repository | No |
-| Run records, predictions and trained models | Joseph's Google Drive and laptop | Planned: a public archive |
-| Raw replies from the hosted models | Joseph's laptop, with a copy in his Google Drive | Planned: a public archive |
+| Run records, predictions and trained models | Joseph's Google Drive and laptop | Yes, on [Zenodo](https://doi.org/10.5281/zenodo.25788985) |
+| Raw replies from the hosted models | Joseph's laptop, with a copy in his Google Drive | Yes, on [Zenodo](https://doi.org/10.5281/zenodo.25788985) |
 | The conversations between Joseph and Claude | Joseph's Claude account and laptop | No |
 | Source datasets | Their publishers; see [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) | Yes, on their own terms |
